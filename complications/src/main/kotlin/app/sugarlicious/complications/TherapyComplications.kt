@@ -307,12 +307,16 @@ abstract class TherapyComplicationService(
 
         val description = PlainComplicationText.Builder(presentation?.contentDescription ?: pair.second).build()
         val tap =
-            PendingIntent.getActivity(
-                this,
-                kind.ordinal,
-                packageManager.getLaunchIntentForPackage(packageName) ?: Intent(),
-                PendingIntent.FLAG_IMMUTABLE,
-            )
+            if (kind == ProviderKind.DATE) {
+                calendarComplicationAction(this, now)
+            } else {
+                PendingIntent.getActivity(
+                    this,
+                    kind.ordinal,
+                    packageManager.getLaunchIntentForPackage(packageName) ?: Intent(),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
 
         if (kind == ProviderKind.LOOP && type == ComplicationType.MONOCHROMATIC_IMAGE) {
             val image = loopComplicationIcon(therapyState)
