@@ -89,6 +89,19 @@ class GraphScaleStrategyTest {
     }
 
     @Test
+    fun `a compact low range keeps the endpoints and round trips across the breakpoint`() {
+        for (maximum in listOf(200.0, 250.0, 300.0, 350.0, 400.0)) {
+            val scale = GraphAxisScale(CgmGraphScaleMode.STATIC, GraphBounds(40.0, maximum), lowerBand = GraphLowerBand(80.0, 0.03))
+            assertEquals(0.0, scale.ratio(40.0))
+            assertEquals(1.0, scale.ratio(maximum))
+            assertEquals(0.03, scale.ratio(80.0), 0.000001)
+            for (value in listOf(40.0, 60.0, 79.9, 80.0, 80.1, 120.0, maximum)) {
+                assertEquals(value, scale.inverseRatio(scale.ratio(value)), 0.000001)
+            }
+        }
+    }
+
+    @Test
     fun `positive logarithmic CGM uses true logarithmic transform and inverse`() {
         val scale =
             GraphAxisScale(

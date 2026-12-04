@@ -5,6 +5,7 @@ import kotlin.math.*
 
 internal fun configureApexProgress(root: Element, strings: Element) {
     val configs = root.need("UserConfigurations")
+    if (configs.one("ListConfiguration[@id='outer_progress_upper_left']") != null) return
     if (configs.one("ListConfiguration[@id='progressBars']") != null) return
     if (configs.one("BooleanConfiguration[@id='progressGap']") == null) {
         val next = configs.need("BooleanConfiguration[@id='progressGradient']").nextSibling
@@ -48,6 +49,7 @@ internal fun configureApexProgress(root: Element, strings: Element) {
 }
 
 internal fun fitOuterValueText(root: Element) {
+    val fixedOuterIcons = root.one("UserConfigurations/ListConfiguration[@id='outer_progress_upper_left']") != null
     val captions = mapOf("0" to listOf("337", "361", "START"), "1" to listOf("66", "90", "START"), "2" to listOf("181", "155", "END"), "3" to listOf("282", "246", "END"))
     val angles = mapOf("0" to 276, "1" to 6, "2" to 96, "3" to 186)
     val glucose = "[COMPLICATION.RANGED_VALUE_MIN] == 40 && [COMPLICATION.RANGED_VALUE_MAX] == 260"
@@ -56,7 +58,12 @@ internal fun fitOuterValueText(root: Element) {
         image.all("Transform").filter { it.attr("target") in listOf("x", "y", "width", "height") }.forEach { it.remove() }
     }
     root.all("Scene/ComplicationSlot").forEach { slot ->
-        val identity = slot.attr("slotId")
+        val identity =
+            when (val id = slot.attr("slotId")) {
+                "10" -> "0"
+                "11" -> "2"
+                else -> id
+            }
         if (identity in captions) {
             slot.all(".//Font").forEach { it.set("size" to "29.6") }
             val ranged = slot.need("Complication[@type='RANGED_VALUE']")
@@ -67,22 +74,24 @@ internal fun fitOuterValueText(root: Element) {
             val radius = track.attr("width").toDouble() / 2
             val cx = track.attr("centerX").toDouble() + radius * sin(angle)
             val cy = track.attr("centerY").toDouble() - radius * cos(angle)
-            ranged.all("PartImage").forEach { image ->
-                clearGeometry(image)
-                val normal = mapOf("x" to cx - 11, "y" to cy - 11, "width" to 22.0, "height" to 22.0)
-                normal.forEach { (key, value) -> image.set(key to pyRound(value)) }
-                mapOf("x" to cx - 26, "y" to cy - 26, "width" to 52.0, "height" to 52.0).forEach { (key, value) -> image.add("Transform", "target" to key, "value" to "$glucose ? ${fixed(value,4)} : ${fixed(normal.getValue(key),4)}") }
-            }
-            slot.all("Complication[@type='SHORT_TEXT']//PartImage").forEach { image ->
-                val width = image.attr("width").toDouble()
-                val height = image.attr("height").toDouble()
-                if (width > 25) {
-                    listOf("x" to (width - 25) / 2, "y" to (height - 25) / 2).forEach { (axis, delta) ->
-                        val position = image.attr(axis).toDouble() + delta
-                        image.set(axis to pyRound(position))
-                        image.add("Transform", "target" to axis, "value" to fixed(position, 4))
+            if (!fixedOuterIcons) {
+                ranged.all("PartImage").forEach { image ->
+                    clearGeometry(image)
+                    val normal = mapOf("x" to cx - 11, "y" to cy - 11, "width" to 22.0, "height" to 22.0)
+                    normal.forEach { (key, value) -> image.set(key to pyRound(value)) }
+                    mapOf("x" to cx - 26, "y" to cy - 26, "width" to 52.0, "height" to 52.0).forEach { (key, value) -> image.add("Transform", "target" to key, "value" to "$glucose ? ${fixed(value,4)} : ${fixed(normal.getValue(key),4)}") }
+                }
+                slot.all("Complication[@type='SHORT_TEXT']//PartImage").forEach { image ->
+                    val width = image.attr("width").toDouble()
+                    val height = image.attr("height").toDouble()
+                    if (width > 25) {
+                        listOf("x" to (width - 25) / 2, "y" to (height - 25) / 2).forEach { (axis, delta) ->
+                            val position = image.attr(axis).toDouble() + delta
+                            image.set(axis to pyRound(position))
+                            image.add("Transform", "target" to axis, "value" to fixed(position, 4))
+                        }
+                        image.set("width" to "25", "height" to "25")
                     }
-                    image.set("width" to "25", "height" to "25")
                 }
             }
         } else if (identity in listOf("4", "5", "6")) {

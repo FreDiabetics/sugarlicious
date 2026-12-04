@@ -45,11 +45,12 @@ class GraphPopupTargetsTest {
             val expressions = popup.all(".//Expression").map { it.textContent }
             assertTrue(expressions.all { "[CONFIGURATION.$configuration.0] == colorRgb(" in it || "[CONFIGURATION.$rangeConfiguration.0] == colorRgb(" in it })
             if (family == "orbit") {
-                assertTrue(popup.need("Condition/Expressions").children().all { "[CONFIGURATION.arcContent] == \"3\"" in it.textContent })
+                assertTrue(popup.need("Condition/Expressions").children().none { "[CONFIGURATION.arcContent]" in it.textContent })
                 val scene = root.need("Scene")
                 val drawOrder = scene.children()
                 assertSame(scene, popup.parentNode)
-                for (slot in listOf("8", "9")) assertTrue(drawOrder.indexOf(popup) > drawOrder.indexOf(scene.need("ComplicationSlot[@slotId='$slot']")))
+                assertTrue(drawOrder.indexOf(popup) > drawOrder.indexOf(scene.need("ComplicationSlot[@slotId='8']")))
+                assertNull(scene.one("ComplicationSlot[@slotId='9']"))
                 assertTrue(drawOrder.indexOf(popup) < drawOrder.indexOf(scene.need("PartDraw[@name='native-hands-center-tap']")))
             }
             assertNull(popup.one(".//Default"))

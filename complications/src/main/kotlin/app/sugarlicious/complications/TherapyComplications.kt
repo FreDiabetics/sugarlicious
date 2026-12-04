@@ -799,6 +799,7 @@ abstract class TherapyComplicationService(
                         ),
                     style =
                         SharedWearCgmGraphStyle(
+                            maximumScaleEnabled = false,
                             dotRadiusDp = graphStyle.cgmDotRadiusDp,
                             dotOutlineWidthDp = graphStyle.cgmDotOutlineWidthDp,
                             dotOutlineEnabled = graphStyle.cgmDotOutlineEnabled,
@@ -809,6 +810,7 @@ abstract class TherapyComplicationService(
                             scaleLaneOpacityPercent = graphStyle.scaleLaneOpacityPercent,
                         ),
                     emptyLabel = "No history",
+                    dynamicScale = true,
                 ),
         )
     }
@@ -1344,6 +1346,8 @@ object AllProviders {
             DeltaOnlyComplication::class.java,
             GlucoseAgeComplication::class.java,
             GlucoseDeltaComplication::class.java,
+            CgmDeltaRangedComplication::class.java,
+            CgmValueAgeRangedComplication::class.java,
             SensorAgeComplication::class.java,
             SensorAgeRangedValueComplication::class.java,
             BasalComplication::class.java,

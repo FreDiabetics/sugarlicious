@@ -2,6 +2,10 @@ package app.sugarlicious.wear
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.view.Window
+import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -29,6 +33,29 @@ import app.sugarlicious.complications.NativeOrbitGraphComplication
 import app.sugarlicious.complications.WatchfaceGraphProfile
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.function.Consumer
+
+private fun Window.configureGraphPopupBackground() {
+    addFlags(LayoutParams.FLAG_DIM_BEHIND or LayoutParams.FLAG_BLUR_BEHIND)
+    val manager = context.getSystemService(WindowManager::class.java)
+    val listener = Consumer<Boolean>(::setGraphPopupBlurEnabled)
+    listener.accept(manager.isCrossWindowBlurEnabled)
+    decorView.addOnAttachStateChangeListener(
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = manager.addCrossWindowBlurEnabledListener(listener)
+
+            override fun onViewDetachedFromWindow(view: View) = manager.removeCrossWindowBlurEnabledListener(listener)
+        },
+    )
+}
+
+internal fun Window.setGraphPopupBlurEnabled(enabled: Boolean) {
+    attributes =
+        attributes.apply {
+            dimAmount = if (enabled) 0.25f else 0.55f
+            blurBehindRadius = if (enabled) 20 else 0
+        }
+}
 
 /** A read-only destination for the editor-colored WFF graph tap. Back returns to the watchface. */
 @AndroidEntryPoint
@@ -39,12 +66,7 @@ class WatchfaceGraphActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!select(intent)) return
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND or android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-        window.attributes =
-            window.attributes.apply {
-                dimAmount = 0.35f
-                blurBehindRadius = (32 * resources.displayMetrics.density).toInt()
-            }
+        window.configureGraphPopupBackground()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
         setContent {

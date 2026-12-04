@@ -110,23 +110,25 @@ internal class WatchfaceGraphPopupView(
                 samples.none { it.measuredAtEpochMs in (state.nowEpochMs - HISTORY_MS)..state.nowEpochMs } -> "Keine Messwerte"
                 else -> null
             }
-        if (message != null) {
-            messagePaint.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
-            canvas.drawText(message, width / 2f, height / 2f - (messagePaint.ascent() + messagePaint.descent()) / 2f, messagePaint)
-            return
-        }
+        val preferences = state.snapshot.preferences
         WatchfaceCgmGraphRenderer.render(
             canvas,
             width,
             height,
-            samples,
+            if (message == null) samples else emptyList(),
             GraphTimeWindow.live(state.nowEpochMs, HISTORY_MS),
-            state.snapshot.preferences.cgmThresholds,
+            preferences.cgmThresholds,
             color = target.argb,
             inRangeColor = target.inRangeArgb,
-            semicircle = false,
+            showThresholdLabels = true,
             activeIdentity = CgmGraphHistoryPresentation.identity(state.displayTherapy?.glucose) ?: CgmGraphHistoryPresentation.latestIdentity(samples),
+            popupMaximumMgDl = preferences.graphPopupMaximumMgDl,
+            displayUnit = resolveWearGlucoseUnit(state.displayTherapy?.glucose?.displayUnit, preferences.glucoseUnit),
         )
+        if (message != null) {
+            messagePaint.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
+            canvas.drawText(message, width / 2f, height / 2f - (messagePaint.ascent() + messagePaint.descent()) / 2f, messagePaint)
+        }
     }
 
     private companion object {

@@ -57,6 +57,20 @@ class WatchFacePresetStoreTest {
     }
 
     @Test
+    fun `existing Apex and Orbit drafts follow the replacement outer slots`() {
+        val prefs = context.getSharedPreferences("sugarlicious_watchface_presets", Context.MODE_PRIVATE)
+        val ids = app.sugarlicious.model.SugarliciousComplicationIds
+        prefs
+            .edit()
+            .putString("face_0_native_slots", "0:${ids.IOB_RANGED},2:${ids.COB_RANGED},10:${ids.TIR_RANGED}")
+            .putString("face_2_native_slots", "0:${ids.IOB_RANGED},2:${ids.COB_RANGED}")
+            .commit()
+
+        assertEquals(mapOf(10 to ids.TIR_RANGED, 11 to ids.COB_RANGED), WatchFacePresetStore.readSlots(context, 0))
+        assertEquals(mapOf(10 to ids.IOB_RANGED, 11 to ids.COB_RANGED), WatchFacePresetStore.readSlots(context, 2))
+    }
+
+    @Test
     fun `isolated middle preview uses a padded circular backdrop`() {
         val slot =
             context.resources

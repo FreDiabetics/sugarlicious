@@ -2,14 +2,17 @@ package app.sugarlicious.wear
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.net.Uri
 import android.view.View
+import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import app.sugarlicious.complications.ActiveProviderUpdates
 import app.sugarlicious.complications.NativeApexGraphComplication
 import app.sugarlicious.complications.NativeOrbitGraphComplication
 import app.sugarlicious.complications.WatchfaceGraphProfile
+import app.sugarlicious.model.CgmThresholds
 import app.sugarlicious.model.GlucoseSample
 import app.sugarlicious.model.TherapyDisplayState
 import org.junit.Assert.*
@@ -102,7 +105,15 @@ class WatchfaceGraphPopupTest {
             val flags = activity.window.attributes.flags
             assertTrue(flags and android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0)
             assertTrue(flags and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0)
-            assertTrue(activity.window.attributes.blurBehindRadius > 0)
+            val blurEnabled = activity.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+            assertEquals(if (blurEnabled) 20 else 0, activity.window.attributes.blurBehindRadius)
+            assertEquals(if (blurEnabled) 0.25f else 0.55f, activity.window.attributes.dimAmount, 0f)
+            activity.window.setGraphPopupBlurEnabled(true)
+            assertEquals(20, activity.window.attributes.blurBehindRadius)
+            assertEquals(0.25f, activity.window.attributes.dimAmount, 0f)
+            activity.window.setGraphPopupBlurEnabled(false)
+            assertEquals(0, activity.window.attributes.blurBehindRadius)
+            assertEquals(0.55f, activity.window.attributes.dimAmount, 0f)
             val value = android.util.TypedValue()
             activity.theme.resolveAttribute(android.R.attr.windowIsTranslucent, value, true)
             assertTrue(value.data != 0)
@@ -151,6 +162,77 @@ class WatchfaceGraphPopupTest {
         assertEquals(131f, geometry.heightDp, 0.001f)
         assertEquals(19.76f, geometry.cornerRadiusDp, 0.001f)
         assertEquals(geometry, graphPopupGeometry(240, 200))
+    }
+
+    @Test fun `ApeX and Orbit compress 40 to 80 and leave all plot bands black`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val now = 50_000_000L
+        val history =
+            listOf(
+                GlucoseSample(40.0, now - 76 * 60_000L),
+                GlucoseSample(80.0, now - 52 * 60_000L),
+                GlucoseSample(120.0, now - 25 * 60_000L),
+                GlucoseSample(200.0, now),
+            )
+        val snapshot =
+            WearOverviewSnapshot(
+                therapy = TherapyDisplayState(receivedAtEpochMs = now, glucoseHistory = history),
+                preferences = WearDisplayPreferences(cgmThresholds = CgmThresholds(lowMgDl = 80.0, highMgDl = 160.0)),
+            )
+        for (profile in listOf("apex", "orbit")) {
+            val uri = Uri.parse("app://sugarlicious.watchface-graph/$profile?color=FF00FFFF&inRange=FF00FFFF&outline=FFFFFFFF")
+            val view =
+                WatchfaceGraphPopupView(context, requireNotNull(GraphPopupTarget.parse(uri))).apply {
+                    layout(0, 0, 320, 220)
+                    update(WearOverviewUiState(snapshot, now))
+                }
+            val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(image))
+            val centers =
+                listOf(35..68, 105..153, 183..247).map { columns ->
+                    val rows = (25 until image.height).filter { y -> columns.any { x -> image.getPixel(x, y) == Color.CYAN } }
+                    assertTrue("$profile: sample visible", rows.isNotEmpty())
+                    rows.average()
+                }
+            val lower = centers[0] - centers[1]
+            val upper = centers[1] - centers[2]
+            assertTrue("$profile: 40 and 80 have separate positions", lower > 0)
+            assertEquals("$profile: compact interval", upper * (0.03 * 320.0 / (0.97 * 40.0)), lower, 1.0)
+            val guideRows = (25..200).count { image.getPixel(96, it) != Color.BLACK }
+            assertTrue("$profile: visible guides and unfilled bands", guideRows in 2..12)
+            image.recycle()
+        }
+    }
+
+    @Test fun `both empty popups show aligned gray endpoints with the selected ceiling and unit`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val now = 50_000_000L
+        for (profile in listOf(WatchfaceGraphProfile.APEX, WatchfaceGraphProfile.ORBIT)) {
+            fun image(maximum: Int, unit: app.sugarlicious.protocol.WatchGlucoseUnit): Bitmap {
+                val snapshot = WearOverviewSnapshot(preferences = WearDisplayPreferences(glucoseUnit = unit, graphPopupMaximumMgDl = maximum))
+                val view =
+                    WatchfaceGraphPopupView(context, GraphPopupTarget(profile, Color.CYAN)).apply {
+                        layout(0, 0, 320, 220)
+                        update(WearOverviewUiState(snapshot, now))
+                    }
+                return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+            }
+            val default = image(400, app.sugarlicious.protocol.WatchGlucoseUnit.MG_DL)
+            val selected = image(250, app.sugarlicious.protocol.WatchGlucoseUnit.MG_DL)
+            val mmol = image(250, app.sugarlicious.protocol.WatchGlucoseUnit.MMOL_L)
+            assertFalse(default.sameAs(selected))
+            assertFalse(selected.sameAs(mmol))
+            for (bitmap in listOf(default, selected, mmol)) {
+                fun inkColumns(rows: IntRange) =
+                    (250 until bitmap.width).filter { x -> rows.any { y -> bitmap.getPixel(x, y) == Color.rgb(160, 160, 160) } }
+
+                val top = inkColumns(18..65)
+                val bottom = inkColumns(175..210)
+                assertTrue("$profile: both endpoints are visible", top.isNotEmpty() && bottom.isNotEmpty())
+                assertEquals("$profile: endpoints share a column", top.first().toDouble(), bottom.first().toDouble(), 4.0)
+                bitmap.recycle()
+            }
+        }
     }
 
     @Test fun `large graph uses the passed editor ink instead of application graph colors`() {

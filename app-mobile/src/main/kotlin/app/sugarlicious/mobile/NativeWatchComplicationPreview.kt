@@ -70,8 +70,9 @@ internal fun nativeDemoValue(demo: PhonePreview, hasTrendIcon: Boolean): String 
         }
 
 /** Collapse native alternative color/unit branches into one active title and one active value. */
-internal fun resolveNativeTemplateText(template: NativeSlotTemplate, title: String, value: String): List<NativeResolvedText> =
+internal fun resolveNativeTemplateText(template: NativeSlotTemplate, title: String, value: String, hasIcon: Boolean = false): List<NativeResolvedText> =
     template.texts
+        .filter { it.requiresIcon == null || it.requiresIcon == hasIcon }
         .mapNotNull { text ->
             var content =
                 when {
@@ -137,6 +138,20 @@ internal fun nativeDefaultVariant(slot: NativeWatchSlot): Int? {
         ?: eligibleNativeVariants(slot).firstOrNull { SugarliciousComplicationIds.baseId(it.id) == base }?.id
 }
 
+private data class NativeRangedPreview(
+    val demo: PhonePreview,
+    val icon: Int,
+    val progress: Float,
+    val neutral: Float = 0f,
+)
+
+private fun nativeRangedProviderPreview(slot: NativeWatchSlot): NativeRangedPreview? =
+    when (slot.provider.substringAfterLast('.')) {
+        "CgmDeltaRangedComplication" -> NativeRangedPreview(PhonePreview("Delta", "+5"), app.sugarlicious.uishared.R.drawable.ic_metadata_delta, .75f, .5f)
+        "CgmValueAgeRangedComplication" -> NativeRangedPreview(PhonePreview("Alter", "2m"), app.sugarlicious.uishared.R.drawable.ic_metadata_age, .4f)
+        else -> null
+    }
+
 /** Dynamic phone-side demo, using the text, icon and track geometry of the actual WFF template. */
 @Composable
 internal fun NativeWatchComplicationPreview(faceIndex: Int, slots: List<NativeWatchSlot>, assignments: Map<Int, Int>, modifier: Modifier = Modifier) {
@@ -196,7 +211,8 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
     val variant = eligibleNativeVariants(slot).firstOrNull { it.id == id }
     val type = variant?.type?.name ?: slot.providerType
     val originalTemplate = slot.templates[type] ?: slot.templates[slot.providerType] ?: return
-    val demo = id?.let { previewFor(it, null) }
+    val nativeRanged = if (id == null) nativeRangedProviderPreview(slot) else null
+    val demo = id?.let { previewFor(it, null) } ?: nativeRanged?.demo
     val circularTrend = type == "RANGED_VALUE" && id?.let(SugarliciousComplicationIds::baseId) == SugarliciousComplicationIds.GLUCOSE_TREND && slot.bounds.kind == "BoundingOval"
     val template = if (circularTrend && demo?.trend != null) nativeCircularGlucoseTrendTemplate(slot, originalTemplate, demo.trend) else originalTemplate
     val systemText =
@@ -205,6 +221,14 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
             "STEP_COUNT" -> "6.540"
             "NEXT_EVENT" -> "14:30 Termin"
             else -> "—"
+        }
+    val iconRes =
+        demo?.trend?.let(::nativeTrendIconResource) ?: id?.let(::catalogPreviewIcon) ?: nativeRanged?.icon ?: when (slot.systemProvider) {
+            "WATCH_BATTERY" -> R.drawable.ic_device_vendor_watch_battery
+            // DeviceVendor Health steps_complication_previews.xml uses setting_list_ic_step.png.
+            "STEP_COUNT" -> R.drawable.ic_device_vendor_health_steps_complication
+            "NEXT_EVENT" -> android.R.drawable.ic_menu_my_calendar
+            else -> null
         }
     drawIntoCanvas { composeCanvas ->
         val canvas = composeCanvas.nativeCanvas
@@ -219,7 +243,7 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = b.thickness
             paint.strokeCap = Paint.Cap.ROUND
-            val fraction = nativeDemoProgress(id, demo?.let { it.secondary.ifBlank { it.primary } } ?: systemText, slot.systemProvider)
+            val fraction = nativeRanged?.progress ?: nativeDemoProgress(id, demo?.let { it.secondary.ifBlank { it.primary } } ?: systemText, slot.systemProvider)
             val sweep = nativeArcSweep(b.startAngle, b.endAngle, template.trackClockwise)
             val remaining =
                 if (template.trackGapDegrees > 0f && fraction != null && fraction > 0f) {
@@ -231,15 +255,17 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
             if (remaining != 0f) canvas.drawArc(rect, b.startAngle - 90f, remaining, false, paint)
             paint.color = template.fillColor
             if (fraction != null) {
-                val fillSweep = kotlin.math.abs(sweep) * fraction * if (template.fillClockwise) 1f else -1f
-                canvas.drawArc(rect, (template.fillStartAngle ?: b.startAngle) - 90f, fillSweep, false, paint)
+                val fillSweep = kotlin.math.abs(sweep) * if (template.fillClockwise) 1f else -1f
+                val neutral = nativeRanged?.neutral ?: 0f
+                val start = (template.fillStartAngle ?: b.startAngle) - 90f + fillSweep * neutral
+                canvas.drawArc(rect, start, fillSweep * (fraction - neutral), false, paint)
             }
             paint.style = Paint.Style.FILL
         }
         val title = demo?.primary?.takeIf { demo.secondary.isNotBlank() }.orEmpty()
         val value =
             demo?.let { nativeDemoValue(it, template.icon != null && it.trend?.let(::nativeTrendIconResource) != null) } ?: systemText
-        resolveNativeTemplateText(template, title, value).forEach { resolved ->
+        resolveNativeTemplateText(template, title, value, hasIcon = template.icon != null && iconRes != null).forEach { resolved ->
             val text = resolved.template
             val value = resolved.value
             paint.color = text.color
@@ -283,14 +309,6 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
                 paint.style = Paint.Style.FILL
                 return@let
             }
-            val iconRes =
-                demo?.trend?.let(::nativeTrendIconResource) ?: id?.let(::catalogPreviewIcon) ?: when (slot.systemProvider) {
-                    "WATCH_BATTERY" -> R.drawable.ic_device_vendor_watch_battery
-                    // DeviceVendor Health steps_complication_previews.xml uses setting_list_ic_step.png.
-                    "STEP_COUNT" -> R.drawable.ic_device_vendor_health_steps_complication
-                    "NEXT_EVENT" -> android.R.drawable.ic_menu_my_calendar
-                    else -> null
-                }
             val icon = iconRes?.let { ContextCompat.getDrawable(context, it)?.mutate() }
             if (icon != null) {
                 val iconBounds =

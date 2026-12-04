@@ -84,6 +84,8 @@ object ComplicationUpdatePlanner {
             DeltaOnlyComplication::class.java,
             GlucoseAgeComplication::class.java,
             GlucoseDeltaComplication::class.java,
+            CgmDeltaRangedComplication::class.java,
+            CgmValueAgeRangedComplication::class.java,
             TherapyStatusComplication::class.java,
         )
 

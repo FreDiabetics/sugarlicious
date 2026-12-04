@@ -75,7 +75,9 @@ class OrbitHandsetTest {
         assertEquals(0, hour.getRGB(256, 150))
         val second = ImageIO.read(resources.resolve("drawable-nodpi/orbit_custom_second_4.png").toFile())
         assertEquals(-1, second.getRGB(256, 100))
-        assertEquals(if (face.all("ListConfiguration").any { it.getAttribute("id") == "secondsMotion" }) 6 else 3, hands.all("SecondHand").size)
+        val seconds = face.all("ListConfiguration").single { it.getAttribute("id") == "secondSweep" }
+        assertEquals(7, seconds.children().size)
+        assertEquals(6, hands.all("SecondHand").size)
         hands.all("SecondHand").forEach { secondHand ->
             assertEquals("0.5", secondHand.getAttribute("pivotX"))
             assertEquals("0.5", secondHand.getAttribute("pivotY"))

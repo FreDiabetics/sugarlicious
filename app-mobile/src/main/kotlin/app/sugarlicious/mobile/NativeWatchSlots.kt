@@ -37,6 +37,7 @@ internal data class NativeSlotText(
     val therapyUnitFormatting: Boolean = false,
     val color: Int = 0xFFFFFFFF.toInt(),
     val letterSpacing: Float = 0f,
+    val requiresIcon: Boolean? = null,
 )
 
 internal data class NativeSlotTemplate(
@@ -63,6 +64,30 @@ internal fun nativeArcSweep(start: Float, end: Float, clockwise: Boolean): Float
 private fun Element.elements(tag: String): List<Element> = getElementsByTagName(tag).let { nodes -> (0 until nodes.length).mapNotNull { nodes.item(it) as? Element } }
 
 private fun Element.num(name: String, default: Float = 0f): Float = getAttribute(name).toFloatOrNull() ?: default
+
+private fun Element.iconRequirement(): Boolean? {
+    val branches = generateSequence(parentNode as? Element) { it.parentNode as? Element }
+    return branches
+        .filter { it.tagName == "Compare" || it.tagName == "Default" }
+        .firstNotNullOfOrNull { branch ->
+            val condition = branch.parentNode as? Element ?: return@firstNotNullOfOrNull null
+            val fallback = branch.tagName == "Default"
+            val compare = if (fallback) condition.elements("Compare").singleOrNull { it.parentNode === condition } else branch
+            val name = compare?.getAttribute("expression") ?: return@firstNotNullOfOrNull null
+            val expression =
+                condition
+                    .elements("Expression")
+                    .firstOrNull {
+                        it.parentNode.parentNode === condition && it.getAttribute("name") == name
+                    }?.textContent
+                    ?.trim()
+            when (expression) {
+                "[COMPLICATION.MONOCHROMATIC_IMAGE] != null" -> !fallback
+                "[COMPLICATION.MONOCHROMATIC_IMAGE] == null" -> fallback
+                else -> null
+            }
+        }
+}
 
 private fun nativeLiteralColor(value: String): Int? =
     value
@@ -125,18 +150,29 @@ private fun templateFor(element: Element, palettes: Map<String, List<Int>>): Nat
                         expression.contains("COMPLICATION.TITLE") -> "[COMPLICATION.TITLE]"
                         else -> "[COMPLICATION.TEXT]"
                     }
-                NativeSlotText(bounds, font.num("size", 24f), contentExpression, circular?.getAttribute("direction") != "COUNTER_CLOCKWISE", circular?.getAttribute("align") ?: "CENTER", emptyTitleY, expression.contains("numberFormat"), resolveNativeFontColor(font.getAttribute("color"), palettes), font.num("letterSpacing", 0f))
-            }.distinctBy { it.bounds to it.expression }
-            .distinctBy { it.bounds }
+                NativeSlotText(bounds, font.num("size", 24f), contentExpression, circular?.getAttribute("direction") != "COUNTER_CLOCKWISE", circular?.getAttribute("align") ?: "CENTER", emptyTitleY, expression.contains("numberFormat"), resolveNativeFontColor(font.getAttribute("color"), palettes), font.num("letterSpacing", 0f), part.iconRequirement())
+            }.distinctBy { it.bounds to it.requiresIcon }
     val image = element.elements("PartImage").firstOrNull { it.elements("Image").any { image -> image.getAttribute("resource").contains("COMPLICATION") } }
+    val maskFill = image?.takeIf { it.getAttribute("renderMode") == "MASK" }?.let { (it.parentNode as? Element)?.elements("Fill")?.firstOrNull() }
     val track = element.elements("Arc").firstOrNull { it.num("startAngle") != it.num("endAngle") }
-    val fill = element.elements("Arc").firstOrNull { it.num("startAngle") == it.num("endAngle") }
+    val fill =
+        element
+            .elements("PartDraw")
+            .firstOrNull { it.getAttribute("name") == "filled-progress" }
+            ?.elements("Arc")
+            ?.firstOrNull()
+            ?: element.elements("Arc").firstOrNull { it.num("startAngle") == it.num("endAngle") }
     return NativeSlotTemplate(
         texts,
-        image?.let { NativeSlotBounds("BoundingBox", it.num("x"), it.num("y"), it.num("width"), it.num("height")) },
+        image?.let { icon ->
+            val artwork = generateSequence(icon) { it.parentNode as? Element }.takeWhile { it !== element }.toList()
+            val x = artwork.sumOf { it.num("x").toDouble() }.toFloat()
+            val y = artwork.sumOf { it.num("y").toDouble() }.toFloat()
+            NativeSlotBounds("BoundingBox", x, y, icon.num("width"), icon.num("height"))
+        },
         track?.let { NativeSlotBounds("BoundingArc", it.num("centerX") - it.num("width") / 2, it.num("centerY") - it.num("height") / 2, it.num("width"), it.num("height"), it.num("startAngle"), it.num("endAngle"), it.elements("Stroke").firstOrNull()?.num("thickness", 10f) ?: 10f) },
         image?.num("angle") ?: 0f,
-        iconColor = artworkColor(image, "tintColor"),
+        iconColor = if (maskFill != null) artworkColor(maskFill, "color") else artworkColor(image, "tintColor"),
         trackColor = artworkColor(track?.elements("Stroke")?.firstOrNull(), "color"),
         fillColor = artworkColor(fill?.elements("Stroke")?.firstOrNull(), "color"),
         trackClockwise = track?.getAttribute("direction") != "COUNTER_CLOCKWISE",
@@ -175,9 +211,24 @@ internal fun nativeSlotPreviewContentBounds(bounds: NativeSlotBounds, siblings: 
 
 internal fun nativeSlotPreviewEntries(slots: List<NativeWatchSlot>): List<NativeWatchSlot> = slots.filterNot { it.providerType in setOf("SMALL_IMAGE", "LARGE_IMAGE") }
 
+private const val OUTER_DELTA_SLOT = 10
+private const val OUTER_VALUE_AGE_SLOT = 11
+
+internal fun currentNativeSlotId(legacyId: Int): Int =
+    when (legacyId) {
+        0 -> OUTER_DELTA_SLOT
+        2 -> OUTER_VALUE_AGE_SLOT
+        else -> legacyId
+    }
+
 /** Display order only; IDs and their provider assignments remain unchanged. */
 internal fun nativeSlotEditorOrder(faceIndex: Int, slots: List<NativeWatchSlot>): List<NativeWatchSlot> {
-    val order = if (faceIndex == 0) listOf(0, 1, 4, 5, 3, 2, 6) else listOf(0, 7, 4, 5, 3, 2)
+    val order =
+        if (faceIndex == 0) {
+            listOf(OUTER_DELTA_SLOT, 1, 4, 5, 3, OUTER_VALUE_AGE_SLOT, 6)
+        } else {
+            listOf(OUTER_DELTA_SLOT, 7, 4, 5, 3, OUTER_VALUE_AGE_SLOT)
+        }
     val entries = nativeSlotPreviewEntries(slots)
     return order.mapNotNull { id -> entries.firstOrNull { it.id == id } } + entries.filter { it.id !in order }
 }

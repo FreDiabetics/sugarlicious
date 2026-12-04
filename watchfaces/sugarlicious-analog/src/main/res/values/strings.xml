@@ -105,6 +105,7 @@
   <string name="reference_olive_dull">Olive Dull</string>
   <string name="reference_olive_vibrant">Olive Vibrant</string>
   <string name="progress_gradient">Farbverlauf</string>
+  <string name="progress_gradient_toggle">Farbverlauf</string>
   <string name="glucose_color">Glukosefarbe</string>
   <string name="progress_marker">Anzeiger</string>
   <string name="upper_right_markers">Teilstriche</string>
