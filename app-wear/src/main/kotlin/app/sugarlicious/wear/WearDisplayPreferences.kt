@@ -17,15 +17,6 @@ import app.sugarlicious.protocol.WatchGraphStyle
 import app.sugarlicious.protocol.WatchUiColors
 import app.sugarlicious.storage.TrendArrowStylePreferences
 import app.sugarlicious.storage.ensureSettingsSchema
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-
-internal fun shouldApplyCgmCollectorSourceTransition(
-    previous: WatchDataSource,
-    current: WatchDataSource,
-): Boolean = previous != current
 
 internal data class WearDisplayPreferences(
     val graphHours: Int = 6,
@@ -272,14 +263,13 @@ internal data class WearDisplayPreferences(
          * Records operational sync metadata without changing this app's display settings.
          *
          * Wear appearance, graph scale, units and visibility options are independent local state.
-         * A phone may still provide data and select the active source, but routine synchronization
-         * must never act as a remote appearance editor.
+         * The phone provides data and sync metadata. Routine synchronization leaves
+         * Wear appearance settings under local control.
          */
         fun save(
             context: Context,
             config: WatchConfig,
         ) {
-            val previousSource = read(context).dataSource
             val preferences =
                 context.getSharedPreferences(
                     PREFS,
@@ -294,7 +284,6 @@ internal data class WearDisplayPreferences(
                     putLong(KEY_SYNCED_AT, syncedAt)
                         .putString(KEY_DATA_SOURCE, WatchDataSource.PHONE.name)
                 }
-            notifyCgmCollectorSourceTransition(context, previousSource, WatchDataSource.PHONE)
         }
 
         fun saveLocal(
@@ -328,17 +317,6 @@ internal data class WearDisplayPreferences(
                     putAppearanceProfile(AppearanceMode.LIGHT, sync.lightProfile ?: fallback)
                     putAppearanceProfile(AppearanceMode.DARK, sync.darkProfile ?: fallback)
                 }
-        }
-
-        private fun notifyCgmCollectorSourceTransition(
-            context: Context,
-            previous: WatchDataSource,
-            current: WatchDataSource,
-        ) {
-            if (!shouldApplyCgmCollectorSourceTransition(previous, current)) return
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                resolveAndPublishCurrentCgmAlertMode(context.applicationContext, current)
-            }
         }
 
         private fun write(

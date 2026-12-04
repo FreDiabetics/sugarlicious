@@ -11,10 +11,6 @@ dependencies {
 
 application { mainClass.set("app.sugarlicious.tools.maintenance.MaintenanceCliKt") }
 
-if (rootProject.file("app-sugarwear/build.gradle.kts").isFile) {
-    kotlin.sourceSets.named("test") { kotlin.srcDir("src/standaloneTest/kotlin") }
-}
-
 // Windows resolves Cairo's dependent DLLs through PATH, even for an absolute library path.
 val cairoLibrary = providers.environmentVariable("SUGARLICIOUS_CAIRO_LIBRARY")
 val nativePath =

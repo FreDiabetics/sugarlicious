@@ -129,7 +129,7 @@ internal class AndroidWearOverviewRepository(
         withContext(Dispatchers.IO) {
             if (snapshot.error != null) return@withContext snapshot
             snapshot.copy(
-                therapy = DirectSensorReadingResolver.resolve(context, snapshot.therapy, now, snapshot.preferences.dataSource),
+                therapy = DirectSensorReadingResolver.resolvePhone(context, snapshot.therapy, now),
             )
         }
 

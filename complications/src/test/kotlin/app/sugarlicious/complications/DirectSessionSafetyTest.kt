@@ -1,7 +1,6 @@
 package app.sugarlicious.complications
 
 import android.content.Context
-import android.database.MatrixCursor
 import androidx.test.core.app.ApplicationProvider
 import app.sugarlicious.model.*
 import app.sugarlicious.protocol.WatchDataSource
@@ -19,16 +18,9 @@ class DirectSessionSafetyTest {
         DirectReading(sensor, session, 1, 123.0, now - 60_000L, now, 1.0, Trend.FLAT, CgmQuality.VALID)
 
     private fun provider(rows: List<DirectReading>, sensor: String? = "current", session: String? = "session", statePresent: Boolean = true): DirectCgmProvider =
-        AndroidDirectCgmProvider(context) { uri ->
-            if (uri.lastPathSegment == "state") {
-                MatrixCursor(arrayOf("sensor_state", "session_state", "collector_enabled", "sensor_id", "session_id")).apply {
-                    if (statePresent) addRow(arrayOf<Any?>("ACTIVE", "ACTIVE", 1, sensor, session))
-                }
-            } else {
-                MatrixCursor(arrayOf("status", "glucose", "sensor_id", "session_id", "sequence_number", "measured_at", "received_at", "delta", "trend", "trend_rate")).apply {
-                    rows.forEach { addRow(arrayOf<Any?>(it.quality.name, it.value, it.sensorId, it.sessionId, it.sequenceNumber, it.measuredAt, it.receivedAt, it.delta, it.trend.name, null)) }
-                }
-            }
+        DirectCgmProvider {
+            val status = if (statePresent) DirectStatus("ACTIVE", "ACTIVE", sensorId = sensor, sessionId = session) else null
+            DirectProviderOutcome.Success(DirectSnapshot(rows, status))
         }
 
     private fun resolve(provider: DirectCgmProvider, mode: WatchDataSource = WatchDataSource.DEXCOM_G7_WATCH, mobileMinutesAgo: Long? = null): TherapyDisplayState? {

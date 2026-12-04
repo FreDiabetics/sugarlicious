@@ -34,7 +34,7 @@ internal fun vigilMarkers(args: List<String>, root: Path) {
         svgPng(writer.toString().replace(Regex("#[0-9a-fA-F]{6}"), "#ffffff"), destination.resolve("$name.png"), 450)
     }
     for (name in listOf("hour_hand_transparent.png", "minute_hand_transparent.png", "second_hand_transparent.png")) {
-        copy(root.resolve("shared/sugarlicious/watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi/$name"), destination.resolve(name))
+        copy(root.resolve("watchfaces/apex/src/main/res/drawable-nodpi/$name"), destination.resolve(name))
     }
 }
 

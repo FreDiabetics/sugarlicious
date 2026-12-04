@@ -178,12 +178,7 @@ abstract class TherapyComplicationService(
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         ActiveProviderUpdates.activate(this, javaClass, request.complicationInstanceId)
         ActiveComplicationRegistry.activate(this, request.complicationInstanceId, catalogId)
-        val resolved =
-            if (packageName == "app.sugarwear") {
-                DirectSensorReadingResolver.resolveWatchDirect(this)
-            } else {
-                DirectSensorReadingResolver.resolve(this, TherapyStateStore(this).state.first())
-            }
+        val resolved = DirectSensorReadingResolver.resolvePhone(this, TherapyStateStore(this).state.first())
         return build(if (kind == ProviderKind.GRAPH && request.complicationType == ComplicationType.LONG_TEXT) request.complicationType else declaredType ?: request.complicationType, resolved)
     }
 
@@ -272,7 +267,6 @@ abstract class TherapyComplicationService(
                 ProviderKind.PHONE_BATTERY -> percent(therapyState?.device?.phoneBatteryPercent) to "Phone battery"
                 ProviderKind.SOURCE ->
                     when (state?.source) {
-                        DataSourceId.DEXCOM_G7_WATCH -> "SugarWear"
                         DataSourceId.ANDROID_APS -> "AndroidAPS"
                         DataSourceId.DEXCOM_G7_APP -> "Dexcom G7 App"
                         DataSourceId.DEXCOM_SHARE -> "Dexcom Share"
@@ -280,7 +274,7 @@ abstract class TherapyComplicationService(
                         DataSourceId.XDRIP_PLUS -> "xDrip+"
                         DataSourceId.LIBRE_PATCHED -> "Libre patched app"
                         DataSourceId.OTHER -> "Other"
-                        null -> "No data"
+                        DataSourceId.DEXCOM_G7_WATCH, null -> "No data"
                     } to freshnessLabel(freshness)
                 ProviderKind.AAPS_STATUS -> "$glucoseText$trendText" to compactTherapyStatus(therapyState)
                 ProviderKind.LONG_STATUS ->

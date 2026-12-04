@@ -2,14 +2,15 @@ package app.sugarlicious.wear
 
 import android.app.Notification
 import android.app.Service
-import android.content.ContextWrapper
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,11 +63,15 @@ class WearRuntimeLifecycleTest {
         }
     }
 
-    @Test fun `G7 reading receiver escapes the restricted receiver context`() {
+    @Test fun `Sugarlicious Wear has no collector reading receiver or permissions`() {
         val application = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val receiverContext = ContextWrapper(application)
-
-        assertSame(application, cgmReadingUpdateApplicationContext(receiverContext))
+        val packageManager = application.packageManager
+        val receiver = ComponentName(application, "app.sugarlicious.wear.CgmReadingUpdateReceiver")
+        assertThrows(PackageManager.NameNotFoundException::class.java) {
+            packageManager.getReceiverInfo(receiver, PackageManager.ComponentInfoFlags.of(0L))
+        }
+        val packageInfo = packageManager.getPackageInfo(application.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()))
+        assertFalse(packageInfo.requestedPermissions.orEmpty().any { it.startsWith("app.sugarwear.") })
     }
 
     @Test fun `runtime restores after boot and package replacement only`() {

@@ -17,7 +17,6 @@ import app.sugarlicious.model.TherapyDisplayState
 import app.sugarlicious.model.Trend
 import app.sugarlicious.protocol.DirectToWatchGraphColorDefaults
 import app.sugarlicious.protocol.DirectToWatchSettingsContract
-import app.sugarlicious.protocol.WatchDataSource
 import app.sugarlicious.protocol.WatchGraphColors
 import app.sugarlicious.uishared.SharedWearCgmGraphStyle
 import org.junit.Assert.assertEquals
@@ -75,11 +74,10 @@ class DirectToWatchComplicationsTest {
             )
 
         val resolved =
-            DirectSensorReadingResolver.resolve(
+            DirectSensorReadingResolver.resolvePhone(
                 context = context,
                 fallback = fallback,
                 nowEpochMs = now,
-                dataSource = WatchDataSource.PHONE,
             )
 
         assertEquals(DataSourceId.ANDROID_APS, resolved?.source)

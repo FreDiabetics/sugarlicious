@@ -15,41 +15,35 @@ import org.junit.Test
 
 class ComplicationUpdatePlannerTest {
     @Test
-    fun `sensor lifecycle change refreshes warning footer and analog header without a glucose change`() {
-        val old = state().copy(sourceContract = "CANONICAL_CGM_V2:WATCH_DIRECT:test:SENSOR_ACTIVE")
-        val changed = old.copy(sourceContract = "CANONICAL_CGM_V2:NO_SOURCE:test:SENSOR_NOT_ACTIVE")
+    fun `phone source contract change refreshes local glucose status without a glucose change`() {
+        val old = state().copy(sourceContract = "PHONE_READY")
+        val changed = old.copy(sourceContract = "PHONE_UNAVAILABLE")
         val providers = ComplicationUpdatePlanner.affectedProviders(old, changed)
-        assertTrue(DirectToWatchClockComplication::class.java in providers)
-        assertTrue(DirectToWatchAnalogHeaderComplication::class.java in providers)
-        assertTrue(DirectToWatchGraphComplication::class.java in providers)
+        assertEquals(listOf(TherapyStatusComplication::class.java), providers)
     }
 
     @Test
-    fun `managed provider set includes fixed direct to watch providers`() {
+    fun `managed provider set contains only local Sugarlicious providers`() {
         val providers = ComplicationUpdatePlanner.allManagedProviders
 
-        assertTrue(DirectToWatchHeaderComplication::class.java in providers)
-        assertTrue(DirectToWatchGraphComplication::class.java in providers)
-        assertTrue(DirectToWatchStatusComplication::class.java in providers)
-        assertTrue(DirectToWatchClockComplication::class.java in providers)
-        assertTrue(DirectToWatchAmbientClockComplication::class.java in providers)
-        assertTrue(DirectToWatchAmbientHeaderComplication::class.java in providers)
-        assertTrue(DirectToWatchAmbientGraphComplication::class.java in providers)
+        assertTrue(NativeApexGraphComplication::class.java in providers)
+        assertTrue(NativeOrbitGraphComplication::class.java in providers)
+        assertFalse(providers.any { it.simpleName.startsWith("DirectToWatch") })
         assertEquals(providers.size, providers.distinct().size)
     }
 
     @Test
-    fun `minute refresh includes every glucose trend graph and Vigil surface`() {
+    fun `minute refresh includes local glucose trend graph and TIR surfaces`() {
         val providers = ComplicationUpdatePlanner.timeSensitiveProviders
 
         assertTrue(GlucoseRangedValueComplication::class.java in providers)
         assertTrue(GlucoseTrendRangedValueComplication::class.java in providers)
         assertTrue(TrendOnlyComplication::class.java in providers)
         assertTrue(GlucoseGraphComplication::class.java in providers)
-        assertTrue(DirectToWatchHeaderComplication::class.java in providers)
-        assertTrue(DirectToWatchGraphComplication::class.java in providers)
-        assertTrue(DirectToWatchAmbientHeaderComplication::class.java in providers)
-        assertTrue(DirectToWatchAmbientGraphComplication::class.java in providers)
+        assertTrue(NativeApexGraphComplication::class.java in providers)
+        assertTrue(NativeOrbitGraphComplication::class.java in providers)
+        assertTrue(OrbitDailyTirComplication::class.java in providers)
+        assertFalse(providers.any { it.simpleName.startsWith("DirectToWatch") })
         assertEquals(providers.size, providers.distinct().size)
     }
 
@@ -60,16 +54,15 @@ class ComplicationUpdatePlannerTest {
     }
 
     @Test
-    fun `glucose changes update regular and G6 glucose graph providers`() {
+    fun `glucose changes update standard glucose and native graph providers`() {
         val old = state()
         val new = old.copy(glucose = old.glucose!!.copy(valueMgDl = 124.0))
         val affected = ComplicationUpdatePlanner.affectedProviders(old, new)
 
         assertTrue(GlucoseComplication::class.java in affected)
         assertTrue(GlucoseGraphComplication::class.java in affected)
-        assertTrue(DirectToWatchHeaderComplication::class.java in affected)
-        assertTrue(DirectToWatchGraphComplication::class.java in affected)
-        assertTrue(DirectToWatchStatusComplication::class.java in affected)
+        assertTrue(NativeApexGraphComplication::class.java in affected)
+        assertTrue(NativeOrbitGraphComplication::class.java in affected)
         assertFalse(IobComplication::class.java in affected)
         assertFalse(CobComplication::class.java in affected)
         assertFalse(BasalComplication::class.java in affected)
@@ -117,7 +110,7 @@ class ComplicationUpdatePlannerTest {
     }
 
     @Test
-    fun `history changes update regular and G6 graph without glucose header`() {
+    fun `history changes update standard and native graphs without glucose header`() {
         val old = state()
         val new =
             old.copy(
@@ -131,10 +124,10 @@ class ComplicationUpdatePlannerTest {
         val affected = ComplicationUpdatePlanner.affectedProviders(old, new)
 
         assertTrue(GlucoseGraphComplication::class.java in affected)
-        assertTrue(DirectToWatchGraphComplication::class.java in affected)
+        assertTrue(NativeApexGraphComplication::class.java in affected)
+        assertTrue(NativeOrbitGraphComplication::class.java in affected)
         assertTrue(TirComplication::class.java in affected)
         assertFalse(GlucoseComplication::class.java in affected)
-        assertFalse(DirectToWatchHeaderComplication::class.java in affected)
     }
 
     private fun state() =

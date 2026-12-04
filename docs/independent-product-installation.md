@@ -14,17 +14,17 @@ Installs only Mobile and its Wear companion (`app.sugarlicious`). The optional P
 
 ## SugarWear and Vigil
 
-Clone [FreDiabetics/sugarwear](https://github.com/FreDiabetics/sugarwear) with `git clone --recurse-submodules https://github.com/FreDiabetics/sugarwear.git`. From that checkout, with one connected watch:
+From a checkout of [FreDiabetics/sugarwear](https://github.com/FreDiabetics/sugarwear), with one connected watch:
 
 ```powershell
 .\gradlew.bat installSugarWearDebug
 ```
 
-Installs only `app.sugarwear` and `app.sugarwear.watchfacepush.vigil`. Neither installer clears data or changes the other product.
+Installs `app.sugarwear` and SugarWear's Vigil, ApeX and Orbit packages.
 
-## Shared source ownership
+## Source ownership
 
-SugarWear pins this repository as `shared/sugarlicious`. Only core-model, dexcom-g7, wear-protocol, wear-storage, ui-shared and complications are included as library projects. Shared conventions, artwork resources and generic tools also have one canonical source here; they are not copied into SugarWear. Product app modules, Vigil and its artwork/tests belong exclusively to SugarWear. Updating the gitlink is an explicit, tested shared-library upgrade.
+Each checkout contains its own Gradle modules, artwork, tooling and app code. ApeX and Orbit each have separate package IDs and sources for SugarWear and Sugarlicious.
 
 ## Legacy identity migration
 

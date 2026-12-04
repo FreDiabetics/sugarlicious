@@ -431,7 +431,6 @@ class WearActivity : ComponentActivity() {
         if (firstRender || previousState?.source != state?.source || previousState?.sourceVersion != state?.sourceVersion) {
             source.text =
                 when (state?.source) {
-                    DataSourceId.DEXCOM_G7_WATCH -> "SugarWear"
                     DataSourceId.ANDROID_APS -> "AndroidAPS"
                     DataSourceId.DEXCOM_G7_APP -> "Dexcom G7 App"
                     DataSourceId.DEXCOM_SHARE -> "Dexcom Share"
@@ -439,7 +438,7 @@ class WearActivity : ComponentActivity() {
                     DataSourceId.XDRIP_PLUS -> "xDrip+"
                     DataSourceId.LIBRE_PATCHED -> "Libre patched app"
                     DataSourceId.OTHER -> "Other"
-                    null -> "Datenquelle nicht verfügbar"
+                    DataSourceId.DEXCOM_G7_WATCH, null -> "Datenquelle nicht verfügbar"
                 }
         }
 

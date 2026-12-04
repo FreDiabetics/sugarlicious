@@ -297,7 +297,7 @@ abstract class SugarliciousTileService : TileService() {
 
     private suspend fun buildTile(requestParams: RequestBuilders.TileRequest): Tile {
         val phoneState = TherapyStateStore(this@SugarliciousTileService).state.first()
-        val state = DirectSensorReadingResolver.resolve(this@SugarliciousTileService, phoneState)
+        val state = DirectSensorReadingResolver.resolvePhone(this@SugarliciousTileService, phoneState)
         val colors = WearTileAppearanceStore.read(this, tileKind)
         val content = WearTileContentStore.read(this, tileKind)
         val therapySelection = TherapyTileSelectionStore.read(this)
