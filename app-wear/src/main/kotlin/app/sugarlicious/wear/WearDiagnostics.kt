@@ -30,7 +30,12 @@ internal suspend fun sendWatchDiagnostics(
     context: Context,
     nodeId: String,
 ) {
-    val events = DiagnosticEventStore(context).snapshot().distinctBy(DiagnosticEvent::id).sortedBy(DiagnosticEvent::occurredAtEpochMs).takeLast(1_000)
+    val events =
+        DiagnosticEventStore(context)
+            .snapshot()
+            .distinctBy(DiagnosticEvent::id)
+            .sortedBy(DiagnosticEvent::occurredAtEpochMs)
+            .takeLast(1_000)
     Wearable
         .getMessageClient(context)
         .sendMessage(
