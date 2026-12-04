@@ -116,12 +116,8 @@ abstract class PrepareDefaultWatchFaceTask
         }
     }
 
-val generatedWatchFaceAssets = layout.buildDirectory.dir("generated/watchfacePushAssets")
-val generatedWatchFaceResources = layout.buildDirectory.dir("generated/watchfacePushRes")
-val defaultWatchFaceApk =
-    rootProject.layout.projectDirectory.file(
-        "watchfaces/sugarlicious-digital/build/outputs/apk/release/sugarlicious-digital-release.apk",
-    )
+val generatedWatchFaceAssets = layout.buildDirectory.dir("generated/sugarliciousWatchFaceAssets")
+val generatedWatchFaceResources = layout.buildDirectory.dir("generated/sugarliciousWatchFaceResources")
 val analogWatchFaceApk =
     rootProject.layout.projectDirectory.file(
         "watchfaces/sugarlicious-analog/build/outputs/apk/release/sugarlicious-analog-release.apk",
@@ -131,34 +127,6 @@ val orbitWatchFaceApk =
     rootProject.layout.projectDirectory.file(
         "watchfaces/sugarlicious-orbit/build/outputs/apk/release/sugarlicious-orbit-release.apk",
     )
-
-val prepareDefaultWatchFace =
-    tasks.register<PrepareDefaultWatchFaceTask>("prepareDefaultWatchFace") {
-        dependsOn(
-            ":watchfaces:sugarlicious-digital:assembleRelease",
-            ":prepareWatchFaceValidatorCli",
-        )
-
-        watchFaceApk.set(defaultWatchFaceApk)
-        validatorJars.from(
-            rootProject.fileTree(validatorDirectory) {
-                include("validator-push-cli-*.jar")
-            },
-        )
-        outputApk.set(generatedWatchFaceAssets.map { it.file("default_watchface.apk") })
-        selectableApk.set(
-            generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_digital.apk") },
-        )
-        selectableToken.set(
-            generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_digital_token.txt") },
-        )
-        outputTokenResource.set(
-            generatedWatchFaceResources.map {
-                it.file("values/default_watchface_token.xml")
-            },
-        )
-        tokenResourceName.set("default_wf_token")
-    }
 
 val prepareAnalogWatchFace =
     tasks.register<PrepareDefaultWatchFaceTask>("prepareAnalogWatchFace") {
@@ -170,11 +138,11 @@ val prepareAnalogWatchFace =
         validatorJars.from(
             rootProject.fileTree(validatorDirectory) { include("validator-push-cli-*.jar") },
         )
-        outputApk.set(generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_analog.apk") })
-        outputTokenResource.set(
-            generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_analog_token.txt") },
-        )
-        tokenResourceName.set("")
+        outputApk.set(generatedWatchFaceAssets.map { it.file("default_watchface.apk") })
+        selectableApk.set(generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_analog.apk") })
+        selectableToken.set(generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_analog_token.txt") })
+        outputTokenResource.set(generatedWatchFaceResources.map { it.file("values/default_watchface_token.xml") })
+        tokenResourceName.set("default_wf_token")
     }
 
 val prepareOrbitWatchFace =
@@ -189,7 +157,6 @@ val prepareOrbitWatchFace =
 
 tasks.configureEach {
     if (
-        name != prepareDefaultWatchFace.name &&
         name != prepareAnalogWatchFace.name &&
         name != prepareOrbitWatchFace.name &&
         (
@@ -198,7 +165,7 @@ tasks.configureEach {
                 name.endsWith("SourceSetPaths")
         )
     ) {
-        dependsOn(prepareDefaultWatchFace, prepareAnalogWatchFace, prepareOrbitWatchFace)
+        dependsOn(prepareAnalogWatchFace, prepareOrbitWatchFace)
     }
 }
 

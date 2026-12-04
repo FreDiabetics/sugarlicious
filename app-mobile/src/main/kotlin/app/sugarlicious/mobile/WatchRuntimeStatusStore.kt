@@ -1,7 +1,6 @@
 package app.sugarlicious.mobile
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.sugarlicious.protocol.WatchRuntimeStatus
 
@@ -31,7 +30,7 @@ internal object WatchRuntimeStatusStore {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val face =
             if (prefs.contains(FACE)) {
-                prefs.getInt(FACE, 0).coerceIn(sugarliciousWatchFaceCards.indices)
+                prefs.getInt(FACE, 0).takeIf { it in sugarliciousWatchFaceCards }
             } else {
                 null
             }
@@ -43,23 +42,5 @@ internal object WatchRuntimeStatusStore {
                 .mapNotNull(String::toIntOrNull)
                 .distinct()
         return WatchRuntimeStatus(face, ids, prefs.getLong(SENT, 0L))
-    }
-
-    fun registerListener(
-        context: Context,
-        listener: SharedPreferences.OnSharedPreferenceChangeListener,
-    ) {
-        context
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .registerOnSharedPreferenceChangeListener(listener)
-    }
-
-    fun unregisterListener(
-        context: Context,
-        listener: SharedPreferences.OnSharedPreferenceChangeListener,
-    ) {
-        context
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .unregisterOnSharedPreferenceChangeListener(listener)
     }
 }

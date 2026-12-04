@@ -113,7 +113,7 @@ data class DashboardUiPreferences(
     val liveNotification: Boolean = true,
     val notificationGraphEnabled: Boolean = true,
     val notificationGraphHours: Int = DashboardSystemDefaults.NOTIFICATION_GRAPH_HOURS,
-    val watchFaceIndex: Int = 1,
+    val watchFaceIndex: Int = 0,
     val dataSource: DataSourcePreference = DataSourcePreference.ANDROID_APS,
     val themeMode: DashboardThemeMode = DashboardThemeMode.SYSTEM,
     val cgmThresholds: CgmThresholds = CgmThresholds.DEFAULT,
@@ -203,7 +203,7 @@ data class DashboardUiPreferences(
                 notificationGraphEnabled = preferences.getBoolean(PersistentBridgeService.PREFERENCE_NOTIFICATION_GRAPH_ENABLED, true),
                 notificationGraphHours =
                     preferences.getInt(PersistentBridgeService.PREFERENCE_NOTIFICATION_GRAPH_HOURS, DashboardSystemDefaults.NOTIFICATION_GRAPH_HOURS).takeIf { it in 1..3 } ?: DashboardSystemDefaults.NOTIFICATION_GRAPH_HOURS,
-                watchFaceIndex = preferences.getInt("watchFaceIndex", 1).coerceIn(sugarliciousWatchFaceCards.indices),
+                watchFaceIndex = supportedSugarliciousFaceIndex(preferences.getInt("watchFaceIndex", 0)),
                 dataSource = DataSourcePreference.ANDROID_APS,
                 themeMode =
                     runCatching {

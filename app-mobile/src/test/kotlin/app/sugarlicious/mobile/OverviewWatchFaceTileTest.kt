@@ -77,17 +77,14 @@ class OverviewWatchFaceTileTest {
     }
 
     @Test
-    fun `mobile watch previews use the fixed requested hand positions`() {
-        assertEquals(303.5f, fixedWatchPreviewHandAngles.hour, 0.001f)
-        assertEquals(42f, fixedWatchPreviewHandAngles.minute, 0.001f)
-        assertEquals(192f, fixedWatchPreviewHandAngles.second, 0.001f)
+    fun `carousel skips the retired face while preserving Orbit ID`() {
+        assertEquals(listOf(0, 2, 0, 2), (200..203).map(::watchFaceIdForCarouselPage))
     }
 
     @Test
     fun `watch menu lists every installable Sugarlicious face as a card`() {
-        assertEquals(sugarliciousWatchFaceNames, sugarliciousWatchFaceCards.map { it.name })
-        assertEquals(sugarliciousWatchFaceNames.size, sugarliciousWatchFaceCards.size)
-        assertTrue(sugarliciousWatchFaceCards.all { it.slots > 0 && "AOD" in it.features })
+        assertEquals(listOf("ApeX", "Orbit"), sugarliciousWatchFaceCards.values.map { it.name })
+        assertTrue(sugarliciousWatchFaceCards.values.all { it.slots > 0 && "AOD" in it.features })
     }
 
     @Test

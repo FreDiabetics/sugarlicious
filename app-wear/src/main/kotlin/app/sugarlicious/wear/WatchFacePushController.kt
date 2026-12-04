@@ -25,8 +25,6 @@ internal fun selectManagedWatchFaceSlot(
         ?: slots.firstOrNull { it.packageName == requestedPackageName }
         ?: slots.firstOrNull()
 
-internal const val SUGARLICIOUS_MANAGED_FACE_COUNT = 3
-
 internal object SugarliciousWatchFacePush {
     const val ACTIVE_PERMISSION =
         "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
@@ -42,6 +40,7 @@ internal object SugarliciousWatchFacePush {
     private const val TAG = "WatchFacePush"
 
     internal data class FaceSpec(
+        val index: Int,
         val packageName: String,
         val apkAsset: String,
         val tokenAsset: String,
@@ -50,16 +49,13 @@ internal object SugarliciousWatchFacePush {
     internal val activeFaceSpecs =
         listOf(
             FaceSpec(
+                0,
                 "app.sugarlicious.watchfacepush.apex",
                 "watchfaces/sugarlicious_analog.apk",
                 "watchfaces/sugarlicious_analog_token.txt",
             ),
             FaceSpec(
-                "app.sugarlicious.watchfacepush.digital",
-                "watchfaces/sugarlicious_digital.apk",
-                "watchfaces/sugarlicious_digital_token.txt",
-            ),
-            FaceSpec(
+                2,
                 "app.sugarlicious.watchfacepush.orbit",
                 "watchfaces/sugarlicious_orbit.apk",
                 "watchfaces/sugarlicious_orbit_token.txt",
@@ -91,14 +87,14 @@ internal object SugarliciousWatchFacePush {
                         .installedWatchFaceDetails
 
                 faces
-                    .indexOfFirst { face ->
+                    .firstOrNull { face ->
                         installed.any { details ->
                             details.packageName == face.packageName &&
                                 runCatching {
                                     manager.isWatchFaceActive(details.packageName)
                                 }.getOrDefault(false)
                         }
-                    }.takeIf { it >= 0 }
+                    }?.index
             }.getOrNull()
 
         if (detected != null) return detected
@@ -108,20 +104,17 @@ internal object SugarliciousWatchFacePush {
         if (System.currentTimeMillis() - appliedAt !in 0..SETTLING_WINDOW_MS) return null
         return prefs
             .getInt(LAST_APPLIED_FACE, -1)
-            .takeIf { it in 0 until SUGARLICIOUS_MANAGED_FACE_COUNT }
+            .takeIf { index -> faces.any { it.index == index } }
     }
 
     suspend fun apply(
         context: Context,
         index: Int,
     ): String {
+        val spec = faces.firstOrNull { it.index == index } ?: return "Unbekanntes Watchface"
         if (!isSupported()) {
             return "Direktwechsel braucht Wear OS 6 oder neuer"
         }
-
-        val spec =
-            faces.getOrNull(index)
-                ?: return "Unbekanntes Watchface"
 
         val token =
             runCatching {

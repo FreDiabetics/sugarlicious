@@ -27,7 +27,6 @@ include(
     ":app-mobile",
     ":app-wear",
     ":watchfaces:test-wff",
-    ":watchfaces:sugarlicious-digital",
     ":watchfaces:sugarlicious-analog",
     ":watchfaces:sugarlicious-orbit",
     ":tools:watchface-package-parser",

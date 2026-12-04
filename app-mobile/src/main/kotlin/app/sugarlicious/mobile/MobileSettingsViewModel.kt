@@ -197,7 +197,7 @@ internal class MobileSettingsViewModel(
 
     fun setNotificationGraphHours(hours: Int) = repository.write(PersistentBridgeService.PREFERENCE_NOTIFICATION_GRAPH_HOURS, hours.coerceIn(1, 3))
 
-    fun setWatchFaceIndex(index: Int) = repository.write("watchFaceIndex", index.coerceIn(sugarliciousWatchFaceCards.indices))
+    fun setWatchFaceIndex(index: Int) = repository.write("watchFaceIndex", supportedSugarliciousFaceIndex(index))
 
     fun saveThresholds(value: CgmThresholds) {
         operations.launch(io) { repository.saveThresholds(value) }

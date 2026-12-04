@@ -9,8 +9,8 @@ internal object WatchFacePresetStore {
     private const val GLOBAL_PRESET_PREFS = "complication_setup"
     private const val GLOBAL_PRESET_KEY = "selected_ids"
 
-    internal val supportedFaceIndices: IntRange
-        get() = sugarliciousWatchFaceCards.indices
+    internal val supportedFaceIndices: List<Int>
+        get() = sugarliciousWatchFaceIds
 
     /** Phone-side editor draft only; native provider assignment remains owned by Wear OS. */
     fun readSlots(context: Context, faceIndex: Int): Map<Int, Int> {
@@ -94,7 +94,7 @@ internal object WatchFacePresetStore {
 
     private fun key(faceIndex: Int): String = "face_${faceIndex}_complications"
 
-    private fun normalizeFaceIndex(faceIndex: Int): Int = faceIndex.coerceIn(supportedFaceIndices.first, supportedFaceIndices.last)
+    private fun normalizeFaceIndex(faceIndex: Int): Int = supportedSugarliciousFaceIndex(faceIndex)
 
     private fun decode(value: String): List<Int> =
         value

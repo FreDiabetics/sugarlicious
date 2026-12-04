@@ -2,6 +2,7 @@ package app.sugarlicious.wear
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -118,24 +119,34 @@ class WatchFacePushControllerTest {
         }
 
         val pickerApk = context.assets.open("default_watchface.apk").use { it.readBytes() }
-        val selectableApk = context.assets.open("watchfaces/sugarlicious_digital.apk").use { it.readBytes() }
+        val selectableApk = context.assets.open("watchfaces/sugarlicious_analog.apk").use { it.readBytes() }
         assertArrayEquals(
-            "The picker and the selectable Digital asset must be the same freshly built WFF",
+            "The picker and the selectable ApeX asset must be the same freshly built WFF",
             pickerApk,
             selectableApk,
         )
     }
 
     @Test
-    fun `ApeX Digital and Orbit align with the visible selection cards`() {
+    fun `old Digital apply requests cannot activate another face`() =
+        runBlocking {
+            assertEquals("Unbekanntes Watchface", SugarliciousWatchFacePush.apply(context, 1))
+        }
+
+    @Test
+    fun `ApeX and Orbit align with the visible selection cards`() {
         val active = SugarliciousWatchFacePush.activeFaceSpecs
 
-        assertEquals(SUGARLICIOUS_MANAGED_FACE_COUNT, active.size)
-        assertEquals(3, active.size)
+        assertEquals(listOf(0, 2), active.map { it.index })
+        assertTrue(
+            context.assets
+                .list("watchfaces")
+                .orEmpty()
+                .none { it.contains("digital") },
+        )
         assertEquals(
             listOf(
                 "app.sugarlicious.watchfacepush.apex",
-                "app.sugarlicious.watchfacepush.digital",
                 "app.sugarlicious.watchfacepush.orbit",
             ),
             active.map { it.packageName },

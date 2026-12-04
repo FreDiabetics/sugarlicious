@@ -114,7 +114,6 @@ jobs:
         run: >-
           ./gradlew verifyArchitecture test assembleDebug
           :watchfaces:test-wff:assembleRelease
-          :watchfaces:sugarlicious-digital:assembleRelease
           :watchfaces:sugarlicious-analog:assembleRelease
           :watchfaces:sugarlicious-orbit:assembleRelease
 

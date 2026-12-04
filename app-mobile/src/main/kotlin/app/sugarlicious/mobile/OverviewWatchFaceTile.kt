@@ -1,7 +1,6 @@
 package app.sugarlicious.mobile
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -30,14 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +57,7 @@ import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.abs
 
-internal val sugarliciousWatchFaceNames = sugarliciousWatchFaceCards.map { it.name }
+internal fun watchFaceIdForCarouselPage(page: Int): Int = sugarliciousWatchFaceIds[page % sugarliciousWatchFaceIds.size]
 
 private const val carouselPages = 400
 
@@ -179,42 +174,12 @@ internal fun OverviewWatchFaceTile(
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    var runtime by remember { mutableStateOf(WatchRuntimeStatusStore.read(appContext)) }
-
-    DisposableEffect(appContext) {
-        val listener =
-            SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-                runtime = WatchRuntimeStatusStore.read(appContext)
-            }
-        WatchRuntimeStatusStore.registerListener(appContext, listener)
-        onDispose { WatchRuntimeStatusStore.unregisterListener(appContext, listener) }
-    }
-
     LaunchedEffect(appContext) {
         runCatching { requestWatchRuntimeStatus(appContext) }
     }
 
-    // SugarWear has its own installer; reserved slot 1 is not a Sugarlicious carousel choice.
-    val directToWatchRelevant = false
-    val savedFaceIndex = SugarliciousWatchFaceSelectionStore.read(appContext, selectedFaceIndex)
-    val selectableSavedFaceIndex =
-        SugarliciousWatchFaceSelectionStore.resolveSelectableFallback(
-            savedFaceIndex = savedFaceIndex,
-            legacyFallback = selectedFaceIndex,
-            directToWatchRelevant = directToWatchRelevant,
-        )
-    // Runtime status may refresh complications and connectivity, but only local user input owns
-    // carousel selection. This prevents G7/CGM Data-Layer traffic from jumping the visible face.
-    val selected = selectableSavedFaceIndex.coerceIn(0, sugarliciousWatchFaceNames.lastIndex)
-    val activeComplicationIds =
-        runtime.activeComplicationIds
-            .takeIf { runtime.activeSugarliciousFaceIndex == selected }
-            .orEmpty()
-            .ifEmpty {
-                WatchFacePresetStore.read(appContext, selected).ifEmpty {
-                    loadComplicationPreset(appContext)
-                }
-            }
+    val selected = SugarliciousWatchFaceSelectionStore.read(appContext, selectedFaceIndex)
+    val selectedPageOffset = sugarliciousWatchFaceIds.indexOf(selected)
     val faceSize =
         if (constrainedLayout) {
             101.dp
@@ -232,28 +197,23 @@ internal fun OverviewWatchFaceTile(
             carouselHeight
         }
     val midpoint = carouselPages / 2
-    val aligned = midpoint - midpoint % sugarliciousWatchFaceNames.size
+    val aligned = midpoint - midpoint % sugarliciousWatchFaceIds.size
     val pager =
         rememberPagerState(
-            initialPage = aligned + selected,
+            initialPage = aligned + selectedPageOffset,
             pageCount = { carouselPages },
         )
     val carouselScope = rememberCoroutineScope()
 
     LaunchedEffect(selected) {
-        val currentIndex = pager.settledPage % sugarliciousWatchFaceNames.size
-        if (currentIndex != selected) pager.scrollToPage(aligned + selected)
+        if (watchFaceIdForCarouselPage(pager.settledPage) != selected) pager.scrollToPage(aligned + selectedPageOffset)
     }
 
-    LaunchedEffect(pager.settledPage, directToWatchRelevant) {
-        val index = pager.settledPage % sugarliciousWatchFaceNames.size
+    LaunchedEffect(pager.settledPage) {
+        val index = watchFaceIdForCarouselPage(pager.settledPage)
         if (index != selected) {
-            if (SugarliciousWatchFaceSelectionStore.isSelectable(index, directToWatchRelevant)) {
-                SugarliciousWatchFaceSelectionStore.write(appContext, index)
-                onSelectedFace(index)
-            } else {
-                pager.scrollToPage(aligned + selected)
-            }
+            SugarliciousWatchFaceSelectionStore.write(appContext, index)
+            onSelectedFace(index)
         }
     }
 
@@ -267,7 +227,7 @@ internal fun OverviewWatchFaceTile(
             contentAlignment = Alignment.Center,
         ) {
             val oneStepSwipe =
-                Modifier.pointerInput(pager.settledPage, directToWatchRelevant) {
+                Modifier.pointerInput(pager.settledPage) {
                     var dragDistance = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { dragDistance = 0f },
@@ -277,11 +237,7 @@ internal fun OverviewWatchFaceTile(
                         },
                         onDragEnd = {
                             val target = carouselTargetPage(pager.settledPage, dragDistance)
-                            val targetIndex = target % sugarliciousWatchFaceNames.size
-                            if (
-                                target != pager.settledPage &&
-                                SugarliciousWatchFaceSelectionStore.isSelectable(targetIndex, directToWatchRelevant)
-                            ) {
+                            if (target != pager.settledPage) {
                                 carouselScope.launch { pager.animateScrollToPage(target) }
                             }
                         },
@@ -301,7 +257,7 @@ internal fun OverviewWatchFaceTile(
                 userScrollEnabled = false,
                 verticalAlignment = Alignment.CenterVertically,
             ) { page ->
-                val index = page % sugarliciousWatchFaceNames.size
+                val index = watchFaceIdForCarouselPage(page)
                 Box(
                     modifier =
                         Modifier
@@ -316,16 +272,9 @@ internal fun OverviewWatchFaceTile(
                             }.clickable(onClick = onEdit),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val pageComplications =
-                        if (index == selected) {
-                            activeComplicationIds
-                        } else {
-                            WatchFacePresetStore.read(appContext, index)
-                        }
                     FaceDial(
                         index = index,
                         state = state,
-                        activeComplicationIds = pageComplications,
                         modifier = Modifier.size(faceSize),
                     )
                     if (index == selected && slotAssignments.isNotEmpty()) {
@@ -395,21 +344,11 @@ internal fun FaceDial(
     index: Int,
     state: TherapyDisplayState?,
     modifier: Modifier = Modifier,
-    activeComplicationIds: List<Int> = emptyList(),
 ) {
     val faceModifier = modifier.clip(CircleShape)
-    when (index) {
-        0 -> SugarliciousAnalogFacePreview(state = state, modifier = faceModifier)
-        // Slot 1 stays hidden until its Digital preview/editor is exposed.
-        DIRECT_TO_WATCH_FACE_INDEX -> SugarliciousAnalogFacePreview(state = state, modifier = faceModifier)
+    when (supportedSugarliciousFaceIndex(index)) {
         2 -> OrbitFacePreview(modifier = faceModifier)
-        else ->
-            SugarliciousFacePreview(
-                index = index,
-                state = state,
-                complicationIds = activeComplicationIds,
-                modifier = faceModifier,
-            )
+        else -> SugarliciousAnalogFacePreview(state = state, modifier = faceModifier)
     }
 }
 

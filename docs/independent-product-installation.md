@@ -10,7 +10,7 @@ From [FreDiabetics/sugarlicious](https://github.com/FreDiabetics/sugarlicious), 
 .\gradlew.bat installSugarliciousDebug
 ```
 
-Installs only Mobile and its Wear companion (`app.sugarlicious`). The optional Push catalog contains Digital, ApeX and Orbit. It never installs SugarWear or Vigil.
+Installs only Mobile and its Wear companion (`app.sugarlicious`). The optional Push catalog contains ApeX and Orbit. It never installs SugarWear or Vigil.
 
 ## SugarWear and Vigil
 

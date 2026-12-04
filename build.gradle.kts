@@ -48,7 +48,6 @@ extra["productInstallTaskName"] = "installSugarliciousDebug"
 extra["productPhoneApks"] = listOf("app-mobile/build/outputs/apk/debug/app-mobile-debug.apk")
 extra["productWatchApks"] = listOf(
     "app-wear/build/outputs/apk/debug/app-wear-debug.apk",
-    "watchfaces/sugarlicious-digital/build/outputs/apk/release/sugarlicious-digital-release.apk",
     "watchfaces/sugarlicious-analog/build/outputs/apk/release/sugarlicious-analog-release.apk",
     "watchfaces/sugarlicious-orbit/build/outputs/apk/release/sugarlicious-orbit-release.apk",
 )
@@ -58,7 +57,6 @@ tasks.named("installSugarliciousDebug") {
     dependsOn(
         ":app-mobile:assembleDebug",
         ":app-wear:assembleDebug",
-        ":watchfaces:sugarlicious-digital:assembleRelease",
         ":watchfaces:sugarlicious-analog:assembleRelease",
         ":watchfaces:sugarlicious-orbit:assembleRelease",
     )
