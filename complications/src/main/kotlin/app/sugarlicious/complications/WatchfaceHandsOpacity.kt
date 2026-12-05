@@ -17,6 +17,9 @@ internal object WatchfaceHandsOpacity {
             context,
             if (profile == WatchfaceGraphProfile.ORBIT) NativeOrbitGraphComplication::class.java else NativeApexGraphComplication::class.java,
         )
+        if (profile == WatchfaceGraphProfile.ORBIT) {
+            ActiveProviderUpdates.request(context, NativeOrbitLayeredGraphComplication::class.java)
+        }
         // Existing native instances may retain their previous graph component
         // during the in-place migration; refresh it only while it is active.
         ActiveProviderUpdates.requestKnownActive(

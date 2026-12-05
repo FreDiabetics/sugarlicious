@@ -7,36 +7,70 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import android.view.View
+import androidx.compose.ui.geometry.Rect
 import app.sugarlicious.complications.WatchfaceGraphProfile
 import app.sugarlicious.model.CgmGraphHistoryPresentation
 import app.sugarlicious.model.GlucoseSample
 import app.sugarlicious.model.GraphTimeWindow
 import app.sugarlicious.uishared.SystemTypography
 import app.sugarlicious.uishared.WatchfaceCgmGraphRenderer
+import app.sugarlicious.uishared.WatchfaceGraphRangeInk
 
 internal data class GraphPopupTarget(
     val profile: WatchfaceGraphProfile,
     val argb: Int,
     val inRangeArgb: Int? = null,
     val outlineArgb: Int? = null,
+    val rangeInk: WatchfaceGraphRangeInk? = null,
+    val inset: Boolean = false,
 ) {
     companion object {
+        private val opaqueArgb = Regex("FF[0-9A-Fa-f]{6}")
+
         fun parse(uri: Uri?): GraphPopupTarget? {
             if (uri == null || !uri.isHierarchical || uri.scheme != "app" || uri.host != "sugarlicious.watchface-graph" || uri.port != -1 || uri.userInfo != null || uri.fragment != null) return null
-            if ("color" !in uri.queryParameterNames || uri.queryParameterNames.any { it !in setOf("color", "inRange", "outline") } || uri.getQueryParameters("color").size != 1) return null
             val profile =
                 when (uri.path) {
                     "/orbit" -> WatchfaceGraphProfile.ORBIT
                     "/apex" -> WatchfaceGraphProfile.APEX
                     else -> return null
                 }
-            val color = uri.getQueryParameter("color") ?: return null
-            if (!Regex("FF[0-9A-Fa-f]{6}").matches(color)) return null
-            val inRange = uri.getQueryParameter("inRange")
-            if (inRange != null && (!Regex("FF[0-9A-Fa-f]{6}").matches(inRange) || uri.getQueryParameters("inRange").size != 1)) return null
-            val outline = uri.getQueryParameter("outline")
-            if (outline != null && (!Regex("FF[0-9A-Fa-f]{6}").matches(outline) || uri.getQueryParameters("outline").size != 1)) return null
-            return GraphPopupTarget(profile, color.toLong(16).toInt(), inRange?.toLong(16)?.toInt(), outline?.toLong(16)?.toInt())
+            if (profile == WatchfaceGraphProfile.ORBIT && uri.getQueryParameters("style") == listOf("normal")) {
+                val ink = WatchfaceGraphRangeInk.ORBIT_NORMAL
+                val normalInk =
+                    when (uri.queryParameterNames) {
+                        setOf("style") -> ink
+                        setOf("style", "accent") -> {
+                            val accent = uri.getQueryParameters("accent").singleOrNull() ?: return null
+                            if (!opaqueArgb.matches(accent)) return null
+                            ink.copy(guideColor = accent.toLong(16).toInt())
+                        }
+                        else -> return null
+                    }
+                return GraphPopupTarget(profile, Color.WHITE, outlineArgb = Color.WHITE, rangeInk = normalInk)
+            }
+            val baseKeys = setOf("color", "inRange", "outline")
+            val keys = if (profile == WatchfaceGraphProfile.APEX) baseKeys + setOf("low", "high") else baseKeys
+            val parameters = mutableMapOf<String, Int>()
+            var inset = false
+            for (name in uri.queryParameterNames) {
+                val value = uri.getQueryParameters(name).singleOrNull() ?: return null
+                if (profile == WatchfaceGraphProfile.APEX && name == "inset" && value == "1") {
+                    inset = true
+                    continue
+                }
+                if (name !in keys || !opaqueArgb.matches(value)) return null
+                parameters[name] = value.toLong(16).toInt()
+            }
+            val color = parameters["color"] ?: return null
+            if (profile == WatchfaceGraphProfile.ORBIT) return GraphPopupTarget(profile, color, parameters["inRange"], parameters["outline"])
+
+            val low = parameters["low"]
+            val high = parameters["high"]
+            if ((low == null) != (high == null)) return null
+            if (low == null || high == null) return GraphPopupTarget(profile, color, parameters["inRange"], parameters["outline"], inset = inset)
+            val ink = WatchfaceGraphRangeInk(low, Color.WHITE, high)
+            return GraphPopupTarget(profile, Color.WHITE, outlineArgb = Color.LTGRAY, rangeInk = ink, inset = inset)
         }
     }
 }
@@ -52,6 +86,26 @@ internal fun graphPopupGeometry(screenWidthDp: Int, screenHeightDp: Int): GraphP
     val shortest = minOf(screenWidthDp.takeIf { it > 0 } ?: 192, screenHeightDp.takeIf { it > 0 } ?: 192)
     val side = shortest * 0.76f
     return GraphPopupGeometry(side, (side - 21f).coerceAtLeast(1f), side * 0.13f)
+}
+
+private const val WATCHFACE_SIDE = 512f
+private const val GRAPH_START = 91f
+private const val GRAPH_WIDTH = 330f
+private const val APEX_GRAPH_HEIGHT = 97f
+private const val ORBIT_GRAPH_HEIGHT = 153f
+private const val APEX_INSET_SCALE = 0.91f
+
+/** Projects the WFF graph panel into the translucent popup window's coordinates. */
+internal fun graphPopupComplicationBounds(target: GraphPopupTarget, width: Float, height: Float): Rect {
+    val scale = if (target.inset) APEX_INSET_SCALE else 1f
+    val inset = WATCHFACE_SIDE * (1f - scale) / 2f
+    val graphHeight = if (target.profile == WatchfaceGraphProfile.APEX) APEX_GRAPH_HEIGHT else ORBIT_GRAPH_HEIGHT
+    return Rect(
+        left = (GRAPH_START * scale + inset) * (width / WATCHFACE_SIDE),
+        top = (GRAPH_START * scale + inset) * (height / WATCHFACE_SIDE),
+        right = ((GRAPH_START + GRAPH_WIDTH) * scale + inset) * (width / WATCHFACE_SIDE),
+        bottom = ((GRAPH_START + graphHeight) * scale + inset) * (height / WATCHFACE_SIDE),
+    )
 }
 
 /** Rendering only; the existing overview ViewModel owns source selection and lifecycle. */
@@ -122,7 +176,11 @@ internal class WatchfaceGraphPopupView(
             inRangeColor = target.inRangeArgb,
             showThresholdLabels = true,
             activeIdentity = CgmGraphHistoryPresentation.identity(state.displayTherapy?.glucose) ?: CgmGraphHistoryPresentation.latestIdentity(samples),
-            popupMaximumMgDl = preferences.graphPopupMaximumMgDl,
+            maximumMgDl = preferences.graphPopupMaximumMgDl,
+            showMaximum = true,
+            compactLowRange = true,
+            showTimeAxis = true,
+            rangeInk = target.rangeInk,
             displayUnit = resolveWearGlucoseUnit(state.displayTherapy?.glucose?.displayUnit, preferences.glucoseUnit),
         )
         if (message != null) {

@@ -19,20 +19,25 @@ val syncNativeWatchSlots =
         val sourceFiles = nativeSlotSources
         val targetDirectory = generatedNativeSlotRes
         inputs.files(sourceFiles.values)
-        inputs.files(sourceFiles.values.map { it.parentFile.parentFile.resolve("values/strings.xml") })
+        inputs.files(sourceFiles.values.map { it.parentFile.parentFile.resolve("values") })
         outputs.dir(targetDirectory)
         doLast {
             val factory =
                 javax.xml.parsers.DocumentBuilderFactory
                     .newInstance()
             sourceFiles.forEach { (name, source) ->
-                val labelsDocument = factory.newDocumentBuilder().parse(source.parentFile.parentFile.resolve("values/strings.xml"))
-                val labels = labelsDocument.getElementsByTagName("string")
                 val displayNames =
-                    (0 until labels.length).associate { index ->
-                        val element = labels.item(index) as org.w3c.dom.Element
-                        element.getAttribute("name") to element.textContent
-                    }
+                    source.parentFile.parentFile
+                        .resolve("values")
+                        .listFiles { file -> file.extension == "xml" }
+                        .orEmpty()
+                        .flatMap { file ->
+                            val labels = factory.newDocumentBuilder().parse(file).getElementsByTagName("string")
+                            (0 until labels.length).map { index ->
+                                val element = labels.item(index) as org.w3c.dom.Element
+                                element.getAttribute("name") to element.textContent
+                            }
+                        }.toMap()
                 val input = factory.newDocumentBuilder().parse(source)
                 val output = factory.newDocumentBuilder().newDocument()
                 val root = output.createElement("WatchFaceSlots")
@@ -40,6 +45,20 @@ val syncNativeWatchSlots =
                 val colorConfigurations = input.getElementsByTagName("ColorConfiguration")
                 (0 until colorConfigurations.length).forEach { colorIndex ->
                     root.appendChild(output.importNode(colorConfigurations.item(colorIndex), true))
+                }
+                val listConfigurations = input.getElementsByTagName("ListConfiguration")
+                (0 until listConfigurations.length).forEach { index ->
+                    val config = listConfigurations.item(index) as org.w3c.dom.Element
+                    if (config.getAttribute("id") in setOf("complicationColorStyle", "orbitDisplayMode")) {
+                        root.appendChild(output.importNode(config, false))
+                    }
+                }
+                val references = input.getElementsByTagName("Reference")
+                (0 until references.length).forEach { index ->
+                    val reference = references.item(index) as org.w3c.dom.Element
+                    if (reference.getAttribute("name").startsWith("orbit")) {
+                        root.appendChild(output.importNode(reference.parentNode, true))
+                    }
                 }
                 val scene = input.getElementsByTagName("Scene").item(0) as org.w3c.dom.Element
                 val slots = scene.getElementsByTagName("ComplicationSlot")
@@ -93,7 +112,12 @@ android {
     buildFeatures { compose = true }
 
     namespace = "app.sugarlicious.mobile"
-    compileSdk = 37
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
+    }
     defaultConfig {
         applicationId = "app.sugarlicious"
         minSdk = 26
@@ -115,13 +139,13 @@ tasks.matching { task -> task.name == "preBuild" }.configureEach {
 }
 
 dependencies {
-    implementation("com.google.dagger:hilt-android:2.60.1")
-    ksp("com.google.dagger:hilt-compiler:2.60.1")
+    implementation("com.google.dagger:hilt-android:2.61")
+    ksp("com.google.dagger:hilt-compiler:2.61")
     implementation("androidx.core:core:1.19.1")
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.fragment:fragment-ktx:1.9.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

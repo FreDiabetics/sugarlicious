@@ -80,9 +80,9 @@ class NativeWatchSlotsTest {
         assertEquals(0xFFFFCCB1.toInt(), apex.iconColor)
         assertEquals(0x4DFF935C, apex.trackColor)
         assertEquals(0xFFFF5F0D.toInt(), apex.fillColor)
-        assertEquals(0xFFD4DAB6.toInt(), orbit.iconColor)
-        assertEquals(0x4DA4AF73, orbit.trackColor)
-        assertEquals(0xFF758544.toInt(), orbit.fillColor)
+        assertEquals(0xFFFF5F0D.toInt(), orbit.iconColor)
+        assertEquals(0xFF191919.toInt(), orbit.trackColor)
+        assertEquals(0xFFFF5F0D.toInt(), orbit.fillColor)
     }
 
     @Test
@@ -99,7 +99,7 @@ class NativeWatchSlotsTest {
         val orbit = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
         val steps = orbit.single { it.systemProvider == "STEP_COUNT" }.templates.getValue("RANGED_VALUE")
         assertEquals(NativeSlotBounds("BoundingBox", 308f, 64f, 32f, 32f), steps.icon)
-        assertEquals(0xFFD4DAB6.toInt(), steps.iconColor)
+        assertEquals(0xFFFF5F0D.toInt(), steps.iconColor)
     }
 
     @Test
@@ -161,8 +161,8 @@ class NativeWatchSlotsTest {
                 .single { it.id == 3 }
                 .templates
                 .getValue("SHORT_TEXT")
-        assertEquals(0xFFD4DAB6.toInt(), orbit.texts.single { it.expression.contains("TEXT") }.color)
-        assertEquals(0xFFA4AF73.toInt(), orbit.texts.single { it.expression.contains("TITLE") }.color)
+        assertEquals(0xFFFFFFFF.toInt(), orbit.texts.single { it.expression.contains("TEXT") }.color)
+        assertEquals(0xFFFFFFFF.toInt(), orbit.texts.single { it.expression.contains("TITLE") }.color)
         assertEquals(0xFF123456.toInt(), resolveNativeFontColor("#FF123456", emptyMap()))
         assertEquals(0xFF123456.toInt(), resolveNativeFontColor("[COMPLICATION.RANGED_VALUE_COLORS]", mapOf("materialAccent" to listOf(0xFF123456.toInt()))))
     }
@@ -181,7 +181,7 @@ class NativeWatchSlotsTest {
             assertEquals(1, resolved.size)
             assertEquals("1.2\u2009U", resolved.single().value)
             assertEquals(
-                232.5f,
+                if (type == "SHORT_TEXT") 245f else 232.5f,
                 resolved
                     .single()
                     .template.bounds.y,
@@ -280,9 +280,9 @@ class NativeWatchSlotsTest {
 
     @Test
     fun `slot previews omit fixed graph and retain native editor names and scene order`() {
-        val slots = source("sugarlicious-analog").inputStream().use(::readNativeWatchSlots)
+        val slots = projectFile("app-mobile/build/generated/nativeWatchSlotRes/raw/native_apex_slots.xml").inputStream().use(::readNativeWatchSlots)
         assertEquals(setOf(10, 1, 11, 3, 4, 5, 6), nativeSlotPreviewEntries(slots).map { it.id }.toSet())
-        assertEquals("Outer upper left", slots.single { it.id == 10 }.displayName)
+        assertEquals("Oben links", slots.single { it.id == 10 }.displayName)
         val orbit = projectFile("app-mobile/build/generated/nativeWatchSlotRes/raw/native_orbit_slots.xml").inputStream().use(::readNativeWatchSlots)
         assertEquals(listOf(10, 7, 11, 3, 4, 5), nativeSlotPreviewEntries(orbit).map { it.id })
         assertEquals(listOf("Oben links", "Oben rechts", "Unten rechts", "Unten links", "Innen außen", "Innen"), nativeSlotPreviewEntries(orbit).map { it.displayName })
@@ -316,9 +316,9 @@ class NativeWatchSlotsTest {
         assertEquals(90f, arc.bounds.endAngle, 0f)
         assertEquals(440f, arc.bounds.width, 0f)
         val circle = slots.single { it.id == 4 }
-        assertEquals(83f, circle.bounds.x, 0f)
-        assertEquals(195f, circle.bounds.y, 0f)
-        assertEquals(123f, circle.bounds.width, 0f)
+        assertEquals(77f, circle.bounds.x, 0f)
+        assertEquals(189f, circle.bounds.y, 0f)
+        assertEquals(135f, circle.bounds.width, 0f)
     }
 
     private fun source(face: String): File = projectFile("watchfaces/$face/src/main/res/raw/watchface.xml")

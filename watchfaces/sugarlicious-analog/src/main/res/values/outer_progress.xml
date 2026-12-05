@@ -6,7 +6,16 @@
     <string name="outer_progress_upper_right">Progressbar oben rechts</string>
     <string name="outer_progress_lower_right">Progressbar unten rechts</string>
     <string name="outer_progress_lower_left">Progressbar unten links</string>
-    <string name="watchface_color_one">Farbe 1</string>
-    <string name="watchface_color_two">Farbe 2</string>
-    <string name="watchface_color_three">Farbe 3</string>
+    <string name="watchface_color_one">Akzentfarbe</string>
+    <string name="watchface_color_two">Detailfarbe</string>
+    <string name="watchface_color_three">Indexfarbe</string>
+    <string name="apex_complication_color_style">Modus</string>
+    <string name="apex_complication_color_custom">Benutzer · Eigene Farben</string>
+    <string name="apex_complication_color_normal">Normal · Schwarz</string>
+    <string name="apex_index_areas">Indizes</string>
+    <string name="apex_index_areas_plain">Einfarbig</string>
+    <string name="apex_index_areas_large">Große gefärbt</string>
+    <string name="apex_index_areas_outer">Außen gefärbt</string>
+    <string name="apex_index_areas_both">Beide gefärbt</string>
+    <string name="outer_index_ring_compass">Kompass</string>
 </resources>

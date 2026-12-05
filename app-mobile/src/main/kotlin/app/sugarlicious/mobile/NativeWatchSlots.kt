@@ -104,22 +104,72 @@ internal fun resolveNativeFontColor(value: String, palettes: Map<String, List<In
     return 0xFFFFFFFF.toInt()
 }
 
-private fun templateFor(element: Element, palettes: Map<String, List<Int>>): NativeSlotTemplate {
+private val orbitModeColor = Regex("""\[CONFIGURATION\.orbitDisplayMode]\s*(==|!=)\s*"normal"\s*\?\s*(.+?)\s*:\s*(.+)""")
+
+private fun selectedOrbitColor(value: String, metallic: Boolean): String {
+    val result = orbitModeColor.matchEntire(value) ?: return value
+    val takeFirst = (result.groupValues[1] == "==") == metallic
+    return result.groupValues[if (takeFirst) 2 else 3]
+}
+
+private val orbitOpacity = Regex("""\[CONFIGURATION\.orbitDisplayMode]\s*==\s*"normal"\s*\?\s*(\d+)\s*:\s*(\d+)""")
+
+private fun Element.directTransforms() = elements("Transform").filter { it.parentNode === this }
+
+private fun Element.previewColor(attribute: String, metallic: Boolean): String {
+    val transform = directTransforms().firstOrNull { it.getAttribute("target") == attribute }
+    return transform?.getAttribute("value")?.let { value ->
+        selectedOrbitColor(value, metallic).takeIf { it != value || nativeLiteralColor(it) != null }
+    } ?: getAttribute(attribute)
+}
+
+private fun templateFor(
+    element: Element,
+    color: (String) -> Int,
+    defaultApexPalette: String,
+    orbitMetallic: Boolean,
+): NativeSlotTemplate {
+    val paletteNames = setOf("apex-normal-palette", "apex-user-palette")
+
+    fun Element.inSelectedPalette(): Boolean =
+        generateSequence(this) { it.parentNode as? Element }
+            .takeWhile { it !== element }
+            .none { it.getAttribute("name") in paletteNames && it.getAttribute("name") != defaultApexPalette }
+
+    fun Element.parentOffset(axis: String): Float =
+        generateSequence(parentNode as? Element) { it.parentNode as? Element }
+            .takeWhile { it !== element }
+            .sumOf { it.num(axis).toDouble() }
+            .toFloat()
+
+    fun NativeSlotBounds.inComplication(node: Element): NativeSlotBounds =
+        copy(x = x + node.parentOffset("x"), y = y + node.parentOffset("y"))
+
     fun artworkColor(node: Element?, attribute: String): Int {
         var owner = node
-        var expression = node?.getAttribute(attribute).orEmpty()
+        var expression = node?.previewColor(attribute, orbitMetallic).orEmpty()
         var alpha = 1f
         while (owner != null && owner !== element) {
-            if (expression.isBlank()) expression = owner.getAttribute("tintColor")
-            alpha *= owner.getAttribute("alpha").toFloatOrNull()?.div(255f) ?: 1f
+            if (expression.isBlank()) expression = owner.previewColor("tintColor", orbitMetallic)
+            val modeOpacity =
+                owner
+                    .directTransforms()
+                    .firstOrNull { it.getAttribute("target") == "alpha" }
+                    ?.getAttribute("value")
+                    ?.let(orbitOpacity::find)
+                    ?.groupValues
+                    ?.get(if (orbitMetallic) 1 else 2)
+                    ?.toFloatOrNull()
+            alpha *= (modeOpacity ?: owner.getAttribute("alpha").toFloatOrNull())?.div(255f) ?: 1f
             owner = owner.parentNode as? Element
         }
-        val color = resolveNativeFontColor(expression, palettes)
-        return (color and 0x00FFFFFF) or ((((color ushr 24) * alpha).roundToInt().coerceIn(0, 255)) shl 24)
+        val argb = color(expression)
+        return (argb and 0x00FFFFFF) or ((((argb ushr 24) * alpha).roundToInt().coerceIn(0, 255)) shl 24)
     }
     val texts =
         element
             .elements("PartText")
+            .filter { it.inSelectedPalette() }
             .mapNotNull { part ->
                 val circular = part.elements("TextCircular").firstOrNull()
                 val font = part.elements("Font").firstOrNull() ?: return@mapNotNull null
@@ -137,7 +187,7 @@ private fun templateFor(element: Element, palettes: Map<String, List<Int>>): Nat
                         .firstOrNull { it.getAttribute("target") == "y" }
                         ?.getAttribute("value")
                         ?.let { value ->
-                            Regex("\\[COMPLICATION\\.TITLE]\\s*==\\s*\"\"\\s*\\?\\s*(-?[0-9.]+)\\s*:")
+                            Regex("""\[COMPLICATION\.TITLE]\s*==\s*""(?:\s*\|\|[^?]*)?\s*\)*\s*\?\s*(-?[0-9.]+)\s*:""")
                                 .find(value)
                                 ?.groupValues
                                 ?.get(1)
@@ -150,18 +200,18 @@ private fun templateFor(element: Element, palettes: Map<String, List<Int>>): Nat
                         expression.contains("COMPLICATION.TITLE") -> "[COMPLICATION.TITLE]"
                         else -> "[COMPLICATION.TEXT]"
                     }
-                NativeSlotText(bounds, font.num("size", 24f), contentExpression, circular?.getAttribute("direction") != "COUNTER_CLOCKWISE", circular?.getAttribute("align") ?: "CENTER", emptyTitleY, expression.contains("numberFormat"), resolveNativeFontColor(font.getAttribute("color"), palettes), font.num("letterSpacing", 0f), part.iconRequirement())
+                NativeSlotText(bounds.inComplication(part), font.num("size", 24f), contentExpression, circular?.getAttribute("direction") != "COUNTER_CLOCKWISE", circular?.getAttribute("align") ?: "CENTER", emptyTitleY?.plus(part.parentOffset("y")), expression.contains("numberFormat"), color(font.previewColor("color", orbitMetallic)), font.num("letterSpacing", 0f), part.iconRequirement())
             }.distinctBy { it.bounds to it.requiresIcon }
-    val image = element.elements("PartImage").firstOrNull { it.elements("Image").any { image -> image.getAttribute("resource").contains("COMPLICATION") } }
+    val image = element.elements("PartImage").firstOrNull { it.inSelectedPalette() && it.elements("Image").any { image -> image.getAttribute("resource").contains("COMPLICATION") } }
     val maskFill = image?.takeIf { it.getAttribute("renderMode") == "MASK" }?.let { (it.parentNode as? Element)?.elements("Fill")?.firstOrNull() }
-    val track = element.elements("Arc").firstOrNull { it.num("startAngle") != it.num("endAngle") }
+    val track = element.elements("Arc").firstOrNull { it.inSelectedPalette() && it.num("startAngle") != it.num("endAngle") }
     val fill =
         element
             .elements("PartDraw")
-            .firstOrNull { it.getAttribute("name") == "filled-progress" }
+            .firstOrNull { it.inSelectedPalette() && it.getAttribute("name") == "filled-progress" }
             ?.elements("Arc")
             ?.firstOrNull()
-            ?: element.elements("Arc").firstOrNull { it.num("startAngle") == it.num("endAngle") }
+            ?: element.elements("Arc").firstOrNull { it.inSelectedPalette() && it.num("startAngle") == it.num("endAngle") }
     return NativeSlotTemplate(
         texts,
         image?.let { icon ->
@@ -170,7 +220,7 @@ private fun templateFor(element: Element, palettes: Map<String, List<Int>>): Nat
             val y = artwork.sumOf { it.num("y").toDouble() }.toFloat()
             NativeSlotBounds("BoundingBox", x, y, icon.num("width"), icon.num("height"))
         },
-        track?.let { NativeSlotBounds("BoundingArc", it.num("centerX") - it.num("width") / 2, it.num("centerY") - it.num("height") / 2, it.num("width"), it.num("height"), it.num("startAngle"), it.num("endAngle"), it.elements("Stroke").firstOrNull()?.num("thickness", 10f) ?: 10f) },
+        track?.let { NativeSlotBounds("BoundingArc", it.num("centerX") - it.num("width") / 2, it.num("centerY") - it.num("height") / 2, it.num("width"), it.num("height"), it.num("startAngle"), it.num("endAngle"), it.elements("Stroke").firstOrNull()?.num("thickness", 10f) ?: 10f).inComplication(it) },
         image?.num("angle") ?: 0f,
         iconColor = if (maskFill != null) artworkColor(maskFill, "color") else artworkColor(image, "tintColor"),
         trackColor = artworkColor(track?.elements("Stroke")?.firstOrNull(), "color"),
@@ -248,6 +298,11 @@ internal fun eligibleNativeVariants(slot: NativeWatchSlot): List<ComplicationVar
 
 internal fun readNativeWatchSlots(input: InputStream): List<NativeWatchSlot> {
     val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(input)
+    val root = document.documentElement
+    val listDefaults = root.elements("ListConfiguration").associate { it.getAttribute("id") to it.getAttribute("defaultValue") }
+    val defaultApexMode = listDefaults["complicationColorStyle"]
+    val orbitMetallic = listDefaults["orbitDisplayMode"] == "normal"
+    val defaultApexPalette = if (defaultApexMode == "normal") "apex-normal-palette" else "apex-user-palette"
     val palettes =
         document.documentElement.elements("ColorConfiguration").associate { configuration ->
             val option = configuration.elements("ColorOption").firstOrNull { it.getAttribute("id") == configuration.getAttribute("defaultValue") }
@@ -258,7 +313,21 @@ internal fun readNativeWatchSlots(input: InputStream): List<NativeWatchSlot> {
                     .split(Regex("\\s+"))
                     .mapNotNull(::nativeLiteralColor)
         }
-    val scene = document.getElementsByTagName("Scene").item(0) ?: document.documentElement
+    val orbitReferences =
+        root.elements("Reference").filter { it.getAttribute("name").startsWith("orbit") }.associate { reference ->
+            val owner = reference.parentNode as Element
+            "[REFERENCE.${reference.getAttribute("name")}]" to owner.previewColor(reference.getAttribute("source"), orbitMetallic)
+        }
+
+    fun color(value: String): Int {
+        var expression = value.removeSurrounding("(", ")")
+        repeat(orbitReferences.size) {
+            expression = orbitReferences[expression] ?: return resolveNativeFontColor(expression, palettes)
+        }
+        return resolveNativeFontColor(expression, palettes)
+    }
+
+    val scene = document.getElementsByTagName("Scene").item(0) ?: root
     return (0 until scene.childNodes.length).mapNotNull { index ->
         val slot = scene.childNodes.item(index) as? Element ?: return@mapNotNull null
         if (slot.tagName != "ComplicationSlot" || slot.getAttribute("isCustomizable") != "TRUE") return@mapNotNull null
@@ -280,7 +349,7 @@ internal fun readNativeWatchSlots(input: InputStream): List<NativeWatchSlot> {
             templates =
                 slot.elements("Complication").associate { element ->
                     fun NativeSlotBounds.global() = copy(x = x + slot.number("x"), y = y + slot.number("y"))
-                    val template = templateFor(element, palettes)
+                    val template = templateFor(element, ::color, defaultApexPalette, orbitMetallic)
                     element.getAttribute("type") to template.copy(texts = template.texts.map { it.copy(bounds = it.bounds.global(), emptyTitleY = it.emptyTitleY?.plus(slot.number("y"))) }, icon = template.icon?.global(), track = template.track?.global())
                 },
             bounds =

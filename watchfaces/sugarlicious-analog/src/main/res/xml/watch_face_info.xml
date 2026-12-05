@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WatchFaceInfo>
-    <Preview value="@drawable/preview" />
+    <Preview value="@drawable/apex_template_preview" />
     <MultipleInstancesAllowed value="true" />
     <FlavorsSupported value="true" />
     <Editable value="true" />

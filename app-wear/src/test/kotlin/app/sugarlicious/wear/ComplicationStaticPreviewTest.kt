@@ -71,6 +71,7 @@ class ComplicationStaticPreviewTest {
             ComplicationType.SHORT_TEXT,
             ComplicationType.LONG_TEXT,
             ComplicationType.RANGED_VALUE,
+            ComplicationType.RANGED_VALUE,
             ComplicationType.SHORT_TEXT,
             ComplicationType.LONG_TEXT,
             ComplicationType.SHORT_TEXT,
@@ -114,7 +115,7 @@ class ComplicationStaticPreviewTest {
 
     @Test
     fun `all providers expose their declared dynamic preview type`() {
-        assertEquals(45, publicProviders().size)
+        assertEquals(46, publicProviders().size)
         assertEquals(publicProviders().size, expectedTypes.size)
 
         publicProviders().zip(expectedTypes).forEach { (provider, expectedType) ->
@@ -171,8 +172,8 @@ class ComplicationStaticPreviewTest {
             assertMatchingFields(provider, staticData, dynamicData)
         }
 
-        assertEquals(41, staticResourceIds.size)
-        assertEquals(42, providerIconIds.size)
+        assertEquals(42, staticResourceIds.size)
+        assertEquals(43, providerIconIds.size)
     }
 
     private fun assertMatchingFields(

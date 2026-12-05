@@ -90,16 +90,16 @@ class SugarliciousAnalogPreviewGeometryTest {
         val groups = document().getElementsByTagName("Group")
         val hands = (0 until groups.length).map { groups.item(it) as Element }.single { it.getAttribute("name") == "hands-and-indicators" }
         assertEquals("switch visibility without rebuilding the editor listener map", 0, hands.getElementsByTagName("ListConfiguration").length)
-        assertEquals(3, hands.getElementsByTagName("HourHand").length)
-        assertEquals(3, hands.getElementsByTagName("MinuteHand").length)
-        assertEquals(9, hands.getElementsByTagName("SecondHand").length)
+        assertEquals(8, hands.getElementsByTagName("HourHand").length)
+        assertEquals(8, hands.getElementsByTagName("MinuteHand").length)
+        assertEquals(12, hands.getElementsByTagName("SecondHand").length)
     }
 
     @Test
-    fun `smooth seconds use highest supported WFF1 sweep frequency for all hand sets`() {
+    fun `smooth seconds follow the device refresh rate for all hand sets`() {
         val sweeps = document().getElementsByTagName("Sweep")
-        assertEquals(9, sweeps.length)
-        (0 until sweeps.length).forEach { assertEquals("15", (sweeps.item(it) as Element).getAttribute("frequency")) }
+        assertEquals(12, sweeps.length)
+        (0 until sweeps.length).forEach { assertEquals("SYNC_TO_DEVICE", (sweeps.item(it) as Element).getAttribute("frequency")) }
     }
 
     @Test
@@ -147,24 +147,14 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `only image graph receives a pattern knockout behind its transparent artwork`() {
         val content = slot("7").nodes("Complication").single { it.getAttribute("type") == "LONG_TEXT" }
         val group = content.nodes("Group").single { it.getAttribute("name") == "graph-clipped-content" }
+        val mask = group.nodes("PartImage").single { it.getAttribute("renderMode") == "MASK" }
+        assertEquals("apex_graph_panel", mask.nodes("Image").single().getAttribute("resource"))
         val capInk = group.nodes("Group").single { it.getAttribute("name") == "graph-cap-ink" }
-        val backing = capInk.nodes("Rectangle").single()
-        val draw = backing.parentNode as Element
-        assertEquals("97", draw.getAttribute("height"))
-        assertEquals("91", draw.getAttribute("y"))
-        assertEquals("#FF000000", backing.nodes("Fill").single().getAttribute("color"))
-        val mask = group.nodes("PartDraw").first { it.getAttribute("renderMode") == "MASK" }
-        val arc = mask.nodes("Arc").single()
-        near(256.0, arc, "centerX")
-        near(256.0, arc, "centerY")
-        near(165.0, arc, "width")
-        near(165.0, arc.nodes("Stroke").single(), "thickness")
-        val rangeInk = group.nodes("Group").single { it.getAttribute("name") == "graph-range-ink" }
-        assertEquals("[CONFIGURATION.materialAccent.0]", capInk.getAttribute("tintColor"))
+        assertEquals("#FF000000", capInk.nodes("Fill").single().getAttribute("color"))
         assertEquals("[COMPLICATION.MONOCHROMATIC_IMAGE]", capInk.nodes("Image").single().getAttribute("resource"))
-        assertEquals("[CONFIGURATION.materialSubTheme.0]", rangeInk.getAttribute("tintColor"))
+        val rangeInk = group.nodes("Group").single { it.getAttribute("name") == "graph-range-ink" }
         assertEquals("[COMPLICATION.SMALL_IMAGE]", rangeInk.nodes("Image").single().getAttribute("resource"))
-        (0..6).forEach { id -> assertTrue(slot(id.toString()).nodes("Rectangle").isEmpty()) }
+        (0..6).forEach { id -> assertTrue(slot(id.toString()).nodes("Image").none { it.getAttribute("resource") == "apex_graph_panel" }) }
     }
 
     @Test
@@ -243,14 +233,14 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `minute markers reuse measured dial gaps rather than drawing over wide hour numerals`() {
         val groups = document().getElementsByTagName("Group")
         val dots = (0 until groups.length).map { groups.item(it) as Element }.single { it.getAttribute("name") == "minute-dots" }
-        assertEquals(26, dots.getElementsByTagName("Ellipse").length)
+        assertEquals(48, dots.getElementsByTagName("Ellipse").length)
     }
 
     @Test
     fun `short text uses vivid theme tone while bottom trend uses title accent`() {
         (0..3).forEach { id ->
             val variants = slot(id.toString()).getElementsByTagName("Complication")
-            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }
+            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }.userPalette()
             assertEquals("[CONFIGURATION.materialAccent.2]", (short.getElementsByTagName("Font").item(0) as Element).getAttribute("color"))
         }
         assertEquals("[CONFIGURATION.materialSubTheme.1]", (ranged("6").getElementsByTagName("PartImage").item(0) as Element).getAttribute("tintColor"))
@@ -273,7 +263,7 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `opaque decoration cleanup precedes graph and clinical ink`() {
         val root = document()
         val cleanup = root.getElementsByTagName("PartDraw").let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element }.single { it.getAttribute("name") == "erase-baked-circles" } }
-        assertEquals("Scene", cleanup.parentNode.nodeName)
+        assertEquals("Scene", cleanup.parentNode.parentNode.nodeName)
         assertEquals(3, cleanup.nodes("Ellipse").size)
         assertEquals("0", cleanup.nodes("Variant").single().getAttribute("value"))
         val graph = root.getElementsByTagName("ComplicationSlot").let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element }.single { it.getAttribute("slotId") == "7" && it.parentNode.nodeName == "Scene" } }
@@ -288,7 +278,7 @@ class SugarliciousAnalogPreviewGeometryTest {
         val user = root.getElementsByTagName("UserConfigurations").item(0) as Element
         val ids = (0 until user.childNodes.length).mapNotNull { user.childNodes.item(it) as? Element }.map { it.getAttribute("id") }.filter(String::isNotEmpty)
         assertEquals(
-            setOf("indexStyle", "handStyle", "secondStyle", "materialAccent", "materialSubTheme", "backgroundPattern", "indexInk", "progressGradient") +
+            setOf("indexStyle", "handStyle", "secondStyle", "materialAccent", "materialSubTheme", "backgroundPattern", "indexInk", "progressGradient", "complicationColorStyle", "indexColorAreas", "outerIndexRing") +
                 outerPositions.map { "outer_progress_$it" },
             ids.toSet(),
         )
@@ -386,7 +376,7 @@ class SugarliciousAnalogPreviewGeometryTest {
                 val alpha = progressGroup(index, option).children().first().getAttribute("value")
                 assertTrue("$position $option must use its own setting", alpha.contains("[CONFIGURATION.$id] == \"$option\""))
             }
-            assertEquals(30, progressGroup(index, "ticks").nodes("Line").size)
+            assertEquals(listOf(28, 20, 20, 20)[index], progressGroup(index, "ticks").nodes("Line").size)
         }
     }
 
@@ -394,23 +384,19 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `progress gradients stay within their measured sweeps and retain round caps`() {
         val root = document().documentElement
         val gradients = root.nodes("SweepGradient")
-        assertEquals(15, gradients.size)
+        assertEquals(17, gradients.size)
         gradients.forEach { shader ->
             val span = shader.getAttribute("endAngle").toDouble() - shader.getAttribute("startAngle").toDouble()
-            assertTrue(span == 48.0 || span == 280.0)
-            assertEquals("0 1", shader.getAttribute("positions"))
+            assertTrue(span in setOf(56.0, 292.0, 294.0))
+            val positions = shader.getAttribute("positions").split(" ").map(String::toDouble)
+            assertEquals(0.0, positions.first(), 0.0)
+            assertEquals(1.0, positions.last(), 0.0)
+            assertTrue(positions.zipWithNext().all { (left, right) -> left < right })
             assertTrue(shader.nodes("Transform").isEmpty())
         }
-        val centerGradients = root.nodes("Group").filter { it.getAttribute("name") == "fixed-gradient-content" }
+        val centerGradients = gradients.filter { it.getAttribute("endAngle").toDouble() - it.getAttribute("startAngle").toDouble() > 280 }
         assertEquals(3, centerGradients.size)
-        centerGradients.forEach { group ->
-            for (endpoint in listOf("start", "end")) {
-                val cap = group.nodes("PartDraw").single { it.getAttribute("name") == "$endpoint-rounded-cap-base" }
-                val ellipse = cap.nodes("Ellipse").single()
-                assertEquals(ellipse.getAttribute("width"), ellipse.getAttribute("height"))
-                assertTrue(ellipse.nodes("Fill").isNotEmpty())
-            }
-        }
+        centerGradients.forEach { assertEquals("ROUND", (it.parentNode as Element).getAttribute("cap")) }
         for (index in outerPositions.indices) {
             for (mode in listOf("gap", "indicator")) {
                 assertTrue(progressGroup(index, mode).nodes("Arc").flatMap { it.nodes("Stroke") }.all { it.getAttribute("cap") == "ROUND" })
@@ -433,14 +419,10 @@ class SugarliciousAnalogPreviewGeometryTest {
 
     @Test
     fun `center contour strokes follow the selected theme`() {
-        val root = document()
-        val draws = root.getElementsByTagName("PartDraw")
-        listOf("center-left-contour", "center-right-contour", "center-bottom-contour").forEach { name ->
-            val draw = (0 until draws.length).map { draws.item(it) as Element }.singleOrNull { it.getAttribute("name") == name }
-            assertTrue("missing themed contour $name", draw != null)
-            val stroke = draw!!.getElementsByTagName("Stroke").item(0) as Element
-            assertTrue(stroke.getAttribute("color").startsWith("[CONFIGURATION.material"))
-        }
+        val groups = document().documentElement.nodes("Group").filter { it.getAttribute("name") == "apex-user-palette" }
+        val outlines = groups.flatMap { it.nodes("Stroke") }.filter { it.getAttribute("color") == "[CONFIGURATION.materialSubTheme.1]" }
+        assertTrue(outlines.isNotEmpty())
+        assertTrue(outlines.all { it.getAttribute("thickness").toDouble() > 0 })
     }
 
     @Test
@@ -480,7 +462,8 @@ class SugarliciousAnalogPreviewGeometryTest {
         assertEquals(8, nodes.length)
         assertEquals((outerSlotIds + listOf("4", "5", "6", "7")).toSet(), (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("slotId") }.toSet())
         (0..6).forEach { id ->
-            assertEquals("RANGED_VALUE SHORT_TEXT EMPTY", slot(id.toString()).getAttribute("supportedTypes"))
+            val types = if (id == 1) "RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY" else "RANGED_VALUE SHORT_TEXT EMPTY"
+            assertEquals(types, slot(id.toString()).getAttribute("supportedTypes"))
         }
         assertEquals("LONG_TEXT EMPTY", slot("7").getAttribute("supportedTypes"))
     }
@@ -489,16 +472,16 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `center short text places the native icon above centered text`() {
         listOf("4", "5", "6").forEach { id ->
             val variants = slot(id).getElementsByTagName("Complication")
-            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }
+            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }.userPalette()
             val image = short.nodes("PartImage").single()
             assertEquals("[COMPLICATION.MONOCHROMATIC_IMAGE]", image.nodes("Image").single().getAttribute("resource"))
-            assertEquals(slot(id).getAttribute("width").toFloat() / 2, image.getAttribute("x").toFloat() + image.getAttribute("width").toFloat() / 2, .5f)
+            assertEquals((slot(id).getAttribute("width").toFloat() - 24f) / 2, image.getAttribute("x").toFloat() + image.getAttribute("width").toFloat() / 2, .5f)
             assertTrue(image.getAttribute("y").toFloat() < 30f)
             assertEquals(0, short.getElementsByTagName("InlineImage").length)
             val parts = short.getElementsByTagName("PartText")
             (0 until parts.length).forEach { index ->
                 val part = parts.item(index) as Element
-                assertEquals(slot(id).getAttribute("width").toFloat() / 2, part.getAttribute("x").toFloat() + part.getAttribute("width").toFloat() / 2, .01f)
+                assertEquals((slot(id).getAttribute("width").toFloat() - 24f) / 2, part.getAttribute("x").toFloat() + part.getAttribute("width").toFloat() / 2, .01f)
             }
         }
     }
@@ -507,7 +490,7 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `outer short text keeps provider image and centered text within the same slot`() {
         (0..3).forEach { id ->
             val variants = slot(id.toString()).getElementsByTagName("Complication")
-            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }
+            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }.userPalette()
             assertEquals(1, short.getElementsByTagName("PartImage").length)
             val circular = short.getElementsByTagName("TextCircular").item(0) as Element
             assertEquals("CENTER", circular.getAttribute("align"))
@@ -528,9 +511,10 @@ class SugarliciousAnalogPreviewGeometryTest {
     @Test
     fun `all monochromatic complication icons follow their selected theme`() {
         (0..6).forEach { id ->
-            val images = slot(id.toString()).getElementsByTagName("PartImage")
-            (0 until images.length)
-                .map { images.item(it) as Element }
+            slot(id.toString())
+                .nodes("Complication")
+                .filter { it.getAttribute("type") in setOf("SHORT_TEXT", "RANGED_VALUE") }
+                .flatMap { it.userPalette().nodes("PartImage") }
                 .filter {
                     it
                         .getElementsByTagName("Image")
@@ -565,9 +549,8 @@ class SugarliciousAnalogPreviewGeometryTest {
     @Test
     fun `titles and values use different tones even with identical theme selections`() {
         listOf("4", "5", "6").forEach { id ->
-            val fonts = slot(id).getElementsByTagName("Font")
-            (0 until fonts.length).forEach {
-                val font = fonts.item(it) as Element
+            val fonts = slot(id).nodes("Complication").filter { it.getAttribute("type") in setOf("SHORT_TEXT", "RANGED_VALUE") }.flatMap { it.userPalette().nodes("Font") }
+            fonts.forEach { font ->
                 val parameter = font.getElementsByTagName("Parameter").item(0) as Element
                 val title = parameter.getAttribute("expression").contains("[COMPLICATION.TITLE]")
                 if (font.getAttribute("color") == "[COMPLICATION.RANGED_VALUE_COLORS]") {
@@ -630,17 +613,22 @@ class SugarliciousAnalogPreviewGeometryTest {
         listOf("0", "1", "2", "3").forEach { id ->
             val variants = slot(id).getElementsByTagName("Complication")
             listOf("SHORT_TEXT", "RANGED_VALUE").forEach { type ->
-                val variant = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == type }
+                val variant = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == type }.userPalette()
                 assertTrue("slot $id $type needs an icon", variant.getElementsByTagName("PartImage").length + variant.getElementsByTagName("InlineImage").length > 0)
                 assertEquals("slot $id $type needs exclusive formatted, generic and optional glucose-color paths", if (type == "RANGED_VALUE") 3 else 2, variant.getElementsByTagName("TextCircular").length)
                 if (type == "RANGED_VALUE") {
                     val position = outerPositions[id.toInt()]
-                    val expected = mapOf("gap" to 3, "indicator" to 2, "ticks" to 1)
+                    val expected =
+                        when (id) {
+                            "0" -> mapOf("gap" to 4, "indicator" to 2, "ticks" to 0)
+                            "2" -> mapOf("gap" to 3, "indicator" to 2, "ticks" to 0)
+                            else -> mapOf("gap" to 3, "indicator" to 2, "ticks" to 1)
+                        }
                     expected.forEach { (mode, arcs) ->
                         assertEquals(
                             arcs,
                             variant
-                                .children()
+                                .nodes("Group")
                                 .single { it.getAttribute("name") == "outer-$position-$mode" }
                                 .nodes("Arc")
                                 .size,
@@ -655,11 +643,11 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `center ranged slots contain curved progress title value and open segment icon`() {
         listOf("4", "5", "6").forEach { id ->
             val variants = slot(id).getElementsByTagName("Complication")
-            val ranged = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "RANGED_VALUE" }
-            assertEquals("slot $id needs circular rather than linear progress with a separate remainder", 5, ranged.getElementsByTagName("Arc").length)
+            val ranged = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "RANGED_VALUE" }.userPalette()
+            assertEquals("slot $id needs circular rather than linear progress with a separate remainder", 6, ranged.getElementsByTagName("Arc").length)
             assertEquals(0, ranged.getElementsByTagName("Line").length)
             val parameters = ranged.getElementsByTagName("Parameter")
-            assertTrue((0 until parameters.length).any { (parameters.item(it) as Element).getAttribute("expression") == "[COMPLICATION.TITLE]" })
+            assertEquals(id != "6", (0 until parameters.length).any { (parameters.item(it) as Element).getAttribute("expression") == "[COMPLICATION.TITLE]" })
             val fonts = ranged.getElementsByTagName("Font")
             (0 until fonts.length).forEach {
                 val font = fonts.item(it) as Element
@@ -667,7 +655,7 @@ class SugarliciousAnalogPreviewGeometryTest {
             }
             if (id == "6") {
                 val image = ranged.getElementsByTagName("PartImage").item(0) as Element
-                assertTrue("icon below text in open segment", image.getAttribute("y").toFloat() > slot(id).getAttribute("height").toFloat() * .75f)
+                assertTrue("icon below text in open segment", image.getAttribute("y").toFloat() > 110f)
             } else {
                 assertEquals(
                     "[COMPLICATION.MONOCHROMATIC_IMAGE]",
@@ -686,21 +674,22 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `source typography and provider bindings remain intact`() {
         listOf("4", "5").forEach { id ->
             val variants = slot(id).getElementsByTagName("Complication")
-            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }
+            val short = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "SHORT_TEXT" }.userPalette()
             val fonts = short.getElementsByTagName("Font")
             assertEquals("BOLD", (fonts.item(0) as Element).getAttribute("weight"))
             assertEquals("BOLD", (fonts.item(1) as Element).getAttribute("weight"))
             val title =
-                (0 until fonts.length).map { fonts.item(it) as Element }.single { font ->
+                (0 until fonts.length).map { fonts.item(it) as Element }.filter { font ->
                     (font.getElementsByTagName("Parameter").item(0) as Element).getAttribute("expression") == "[COMPLICATION.TITLE]"
                 }
-            assertEquals("[CONFIGURATION.materialSubTheme.1]", title.getAttribute("color"))
+            assertTrue(title.isNotEmpty())
+            assertTrue(title.all { it.getAttribute("color") == "[CONFIGURATION.materialSubTheme.1]" })
         }
         val graphPolicy = slot("7").getElementsByTagName("DefaultProviderPolicy").item(0) as Element
         assertEquals("app.sugarlicious/app.sugarlicious.complications.NativeApexGraphComplication", graphPolicy.getAttribute("primaryProvider"))
         assertEquals("LONG_TEXT", graphPolicy.getAttribute("primaryProviderType"))
         val bottomPolicy = slot("6").getElementsByTagName("DefaultProviderPolicy").item(0) as Element
-        assertEquals("app.sugarlicious/app.sugarlicious.complications.GlucoseTrendRangedValueComplication", bottomPolicy.getAttribute("primaryProvider"))
+        assertEquals("app.sugarlicious/app.sugarlicious.complications.ApexGlucoseRangeComplication", bottomPolicy.getAttribute("primaryProvider"))
     }
 
     @Test
@@ -708,7 +697,7 @@ class SugarliciousAnalogPreviewGeometryTest {
         val root = document()
         listOf("HourHand", "MinuteHand", "SecondHand").forEach { tag ->
             val nodes = root.getElementsByTagName(tag)
-            assertEquals(if (tag == "SecondHand") 9 else 3, nodes.length)
+            assertEquals(if (tag == "SecondHand") 12 else 8, nodes.length)
             (0 until nodes.length).forEach { index ->
                 val hand = nodes.item(index) as Element
                 val resource = hand.getAttribute("resource")
@@ -772,7 +761,7 @@ class SugarliciousAnalogPreviewGeometryTest {
     fun `curved text paths are independent of progress sweeps`() {
         listOf(337.0, 66.0, 181.0, 282.0).forEachIndexed { index, start ->
             val variants = slot(index.toString()).getElementsByTagName("Complication")
-            val ranged = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "RANGED_VALUE" }
+            val ranged = (0 until variants.length).map { variants.item(it) as Element }.single { it.getAttribute("type") == "RANGED_VALUE" }.userPalette()
             val texts = ranged.getElementsByTagName("TextCircular")
             (0 until texts.length).forEach { n ->
                 val text = texts.item(n) as Element
@@ -780,7 +769,7 @@ class SugarliciousAnalogPreviewGeometryTest {
                 near(if (index == 3) 391.3956 else 390.2578, text, "width")
                 assertEquals(if (index < 2) "CLOCKWISE" else "COUNTER_CLOCKWISE", text.getAttribute("direction"))
                 assertEquals(if (index < 2) "START" else "END", text.getAttribute("align"))
-                if (index == 1) near(90.0, text, "endAngle")
+                if (index == 1) assertTrue(text.getAttribute("endAngle") in setOf("90", "101"))
             }
         }
     }
@@ -801,12 +790,14 @@ class SugarliciousAnalogPreviewGeometryTest {
     @Test
     fun `bottom ring retains WFS center stroke and open segment icon`() {
         val arcs = ranged("6").nodes("Arc").filter { it.getAttribute("centerX") == "75" }
-        assertEquals(3, arcs.size)
+        assertEquals(5, arcs.size)
         arcs.forEach { arc ->
             near(75.0, arc, "centerX")
             near(76.2622, arc, "centerY")
             near(125.1556, arc, "width")
-            near(if (arc.getAttribute("direction") == "COUNTER_CLOCKWISE") 500.0 else 220.0, arc, "startAngle")
+            if (arc.getAttribute("startAngle") != arc.getAttribute("endAngle")) {
+                near(if (arc.getAttribute("direction") == "COUNTER_CLOCKWISE") 500.0 else 220.0, arc, "startAngle")
+            }
             near(11.3778, arc.nodes("Stroke").single(), "thickness")
         }
         val ranged = slot("6").nodes("Complication").single { it.getAttribute("type") == "RANGED_VALUE" }
@@ -818,15 +809,14 @@ class SugarliciousAnalogPreviewGeometryTest {
     }
 
     @Test
-    fun `three hand packages retain stable style IDs`() {
-        val nodes = document().getElementsByTagName("AnalogClock")
-        val clocks = (0 until nodes.length).map { nodes.item(it) as Element }.filter { it.getElementsByTagName("HourHand").length > 0 }
-        assertEquals(3, clocks.size)
-        listOf("hour_hand", "hour_hand_transparent", "hour_hand_tblack").forEachIndexed { index, resource ->
-            val clock = clocks[index]
-            assertEquals(resource, (clock.getElementsByTagName("HourHand").item(0) as Element).getAttribute("resource"))
-            val visibility = (clock.parentNode as Element).getElementsByTagName("Transform").item(0) as Element
-            assertEquals("[CONFIGURATION.handStyle] == \"$index\" ? 255 : 0", visibility.getAttribute("value"))
+    fun `four hand packages retain stable style IDs`() {
+        val groups = document().documentElement.nodes("Group")
+        listOf("hour_hand", "hour_hand_transparent", "hour_hand_tblack", "orbit_custom_hour_4").forEachIndexed { index, resource ->
+            val hands = groups.single { it.getAttribute("name") == "hand-style-$index" }
+            assertEquals(setOf(resource), hands.nodes("HourHand").map { it.getAttribute("resource") }.toSet())
+            val compare = hands.parentNode as Element
+            assertEquals("Compare", compare.tagName)
+            assertTrue((compare.parentNode as Element).nodes("Expression").any { it.getAttribute("name") == compare.getAttribute("expression") && it.textContent.contains("[CONFIGURATION.handStyle] == \"$index\"") })
         }
     }
 
@@ -848,10 +838,12 @@ class SugarliciousAnalogPreviewGeometryTest {
 
     private fun Element.children(): List<Element> = (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
 
-    private fun ranged(id: String): Element = slot(id).children().single { it.tagName == "Complication" && it.getAttribute("type") == "RANGED_VALUE" }
+    private fun Element.userPalette(): Element = nodes("Group").single { it.getAttribute("name") == "apex-user-palette" }
+
+    private fun ranged(id: String): Element = slot(id).children().single { it.tagName == "Complication" && it.getAttribute("type") == "RANGED_VALUE" }.userPalette()
 
     private fun progressGroup(index: Int, mode: String): Element =
-        ranged(index.toString()).children().single { it.getAttribute("name") == "outer-${outerPositions[index]}-$mode" }
+        ranged(index.toString()).nodes("Group").single { it.getAttribute("name") == "outer-${outerPositions[index]}-$mode" }
 
     private fun sourceArcs(id: String): List<Element> =
         progressGroup(id.toInt(), "gap").children().filter { it.getAttribute("name") in setOf("remainder-after-progress", "filled-progress") }.flatMap { it.nodes("Arc") }

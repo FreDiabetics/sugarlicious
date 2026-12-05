@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<complications>
+    <complication type="RANGED_VALUE" value="123" min="40" max="400" monochromaticImage="@drawable/ic_trend_fortyfiveup">
+        <text><plain value="123" valueType="integer"/></text>
+        <title><plain value="ApexGlucoseTarget"/></title>
+    </complication>
+</complications>

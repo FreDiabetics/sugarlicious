@@ -4,6 +4,7 @@ import org.w3c.dom.Element
 
 internal fun restoreNativeHands(root: Element, family: String) {
     val scene = root.need("Scene")
+    if (scene.one(".//Reference[@name='nativeHandsOpacity']") != null) return
     val identity = if (family == "orbit") "8" else "7"
     val slot = scene.one("ComplicationSlot[@slotId='$identity']") ?: return
     slot.one("Complication[@type='LONG_TEXT']")?.let { content ->

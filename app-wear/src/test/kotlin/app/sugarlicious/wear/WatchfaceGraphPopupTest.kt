@@ -44,6 +44,7 @@ class WatchfaceGraphPopupTest {
                     .visible()
             val before = shadow.broadcastIntents.size
             controller.get().onBackPressedDispatcher.onBackPressed()
+            advancePopupAnimation()
             controller.pause().stop().destroy()
             val requests = shadow.broadcastIntents.drop(before).filter { it.action == ComplicationDataSourceUpdateRequester.ACTION_REQUEST_UPDATE }
             assertEquals(1, requests.size)
@@ -77,11 +78,17 @@ class WatchfaceGraphPopupTest {
                 val card = findGraphCard(activity.window.decorView)
                 assertNotNull(card)
                 assertTrue(card!!.performClick())
+                advancePopupAnimation()
                 assertTrue(activity.isFinishing)
             } finally {
                 controller.pause().stop().destroy()
             }
         }
+    }
+
+    private fun advancePopupAnimation() {
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        repeat(64) { looper.idleFor(java.time.Duration.ofMillis(16)) }
     }
 
     private fun findGraphCard(view: View): WatchfaceGraphPopupView? {
@@ -106,14 +113,17 @@ class WatchfaceGraphPopupTest {
             assertTrue(flags and android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0)
             assertTrue(flags and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0)
             val blurEnabled = activity.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
-            assertEquals(if (blurEnabled) 20 else 0, activity.window.attributes.blurBehindRadius)
-            assertEquals(if (blurEnabled) 0.25f else 0.55f, activity.window.attributes.dimAmount, 0f)
-            activity.window.setGraphPopupBlurEnabled(true)
-            assertEquals(20, activity.window.attributes.blurBehindRadius)
-            assertEquals(0.25f, activity.window.attributes.dimAmount, 0f)
-            activity.window.setGraphPopupBlurEnabled(false)
+            val strength = activity.window.configureGraphPopupBackdrop()
+            val blur = if (blurEnabled) (16 * activity.resources.displayMetrics.density + 0.5f).toInt() else 0
+            val dim = if (blurEnabled) 0.32f else 0.55f
+            strength(1f)
+            assertEquals(blur, activity.window.attributes.blurBehindRadius)
+            assertEquals(dim, activity.window.attributes.dimAmount, 0.001f)
+            strength(0.5f)
+            assertEquals(dim / 2f, activity.window.attributes.dimAmount, 0.001f)
+            strength(0f)
             assertEquals(0, activity.window.attributes.blurBehindRadius)
-            assertEquals(0.55f, activity.window.attributes.dimAmount, 0f)
+            assertEquals(0f, activity.window.attributes.dimAmount, 0f)
             val value = android.util.TypedValue()
             activity.theme.resolveAttribute(android.R.attr.windowIsTranslucent, value, true)
             assertTrue(value.data != 0)
@@ -139,6 +149,7 @@ class WatchfaceGraphPopupTest {
                 assertEquals(!valid, activity.isFinishing)
                 if (valid) {
                     activity.onBackPressedDispatcher.onBackPressed()
+                    advancePopupAnimation()
                     assertTrue(activity.isFinishing)
                 }
             } finally {
@@ -204,7 +215,7 @@ class WatchfaceGraphPopupTest {
         }
     }
 
-    @Test fun `both empty popups show aligned gray endpoints with the selected ceiling and unit`() {
+    @Test fun `both empty popups show aligned endpoints in the selected graph color, scale and unit`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val now = 50_000_000L
         for (profile in listOf(WatchfaceGraphProfile.APEX, WatchfaceGraphProfile.ORBIT)) {
@@ -224,12 +235,17 @@ class WatchfaceGraphPopupTest {
             assertFalse(selected.sameAs(mmol))
             for (bitmap in listOf(default, selected, mmol)) {
                 fun inkColumns(rows: IntRange) =
-                    (250 until bitmap.width).filter { x -> rows.any { y -> bitmap.getPixel(x, y) == Color.rgb(160, 160, 160) } }
+                    (250 until bitmap.width - 6).filter { x ->
+                        rows.any { y ->
+                            val pixel = bitmap.getPixel(x, y)
+                            Color.red(pixel) == 0 && Color.green(pixel) >= 70 && Color.green(pixel) == Color.blue(pixel)
+                        }
+                    }
 
-                val top = inkColumns(18..65)
-                val bottom = inkColumns(175..210)
+                val top = inkColumns(17..80)
+                val bottom = inkColumns(140..211)
                 assertTrue("$profile: both endpoints are visible", top.isNotEmpty() && bottom.isNotEmpty())
-                assertEquals("$profile: endpoints share a column", top.first().toDouble(), bottom.first().toDouble(), 4.0)
+                assertEquals("$profile: endpoints share a column", top.last().toDouble(), bottom.last().toDouble(), 4.0)
                 bitmap.recycle()
             }
         }

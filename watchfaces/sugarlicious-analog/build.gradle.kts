@@ -6,7 +6,7 @@ android {
     defaultConfig {
         applicationId = "app.sugarlicious.watchfacepush.apex"
         minSdk = 36
-        targetSdk = 36
+        targetSdk = 37
         versionCode = rootProject.extra["sugarliciousSuiteVersionCode"] as Int
         versionName = rootProject.extra["sugarliciousSuiteVersionName"] as String
     }

@@ -73,6 +73,7 @@ object ComplicationUpdatePlanner {
             GlucoseTrendComplication::class.java,
             GlucoseTrendLongTextComplication::class.java,
             GlucoseTrendRangedValueComplication::class.java,
+            ApexGlucoseRangeComplication::class.java,
             GlucosePlusDeltaComplication::class.java,
             GlucosePlusDeltaLongTextComplication::class.java,
             GlucoseTrendAgeComplication::class.java,
@@ -95,6 +96,7 @@ object ComplicationUpdatePlanner {
             OrbitGlucoseGraphComplication::class.java,
             NativeApexGraphComplication::class.java,
             NativeOrbitGraphComplication::class.java,
+            NativeOrbitLayeredGraphComplication::class.java,
             GlucoseGraphLargeComplication::class.java,
         )
 

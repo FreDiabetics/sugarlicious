@@ -105,7 +105,6 @@
   <string name="reference_olive_dull">Olive Dull</string>
   <string name="reference_olive_vibrant">Olive Vibrant</string>
   <string name="progress_gradient">Farbverlauf</string>
-  <string name="progress_gradient_toggle">Farbverlauf</string>
   <string name="glucose_color">Glukosefarbe</string>
   <string name="progress_marker">Anzeiger</string>
   <string name="upper_right_markers">Teilstriche</string>
@@ -249,4 +248,6 @@
   <string name="native_profile_polar">Polar</string>
   <string name="native_profile_aurora">Aurora</string>
   <string name="native_profile_solar">Solarsturm</string>
+<string name="progress_gradient_toggle">Farbverlauf</string>
+  <string name="hand_style_orbit_four">Orbit · 4</string>
 </resources>

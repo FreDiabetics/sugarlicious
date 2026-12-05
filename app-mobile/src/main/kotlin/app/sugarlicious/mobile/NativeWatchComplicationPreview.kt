@@ -129,7 +129,7 @@ internal fun nativeDefaultVariant(slot: NativeWatchSlot): Int? {
             "TirRangedValueComplication" -> SugarliciousComplicationIds.TIR
             "IobRangedValueComplication" -> SugarliciousComplicationIds.IOB
             "CobRangedValueComplication" -> SugarliciousComplicationIds.COB
-            "GlucoseTrendRangedValueComplication" -> SugarliciousComplicationIds.GLUCOSE_TREND
+            "GlucoseTrendRangedValueComplication", "ApexGlucoseRangeComplication" -> SugarliciousComplicationIds.GLUCOSE_TREND
             "GlucoseDeltaComplication" -> SugarliciousComplicationIds.TIME_DELTA
             "DateComplication" -> SugarliciousComplicationIds.DATE
             else -> return null

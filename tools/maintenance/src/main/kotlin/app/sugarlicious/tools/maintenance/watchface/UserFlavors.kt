@@ -14,6 +14,9 @@ internal fun watchfaceRepositoryRoot(): Path {
 
 internal fun replaceUserFlavors(root: Element, strings: Element, face: String, repositoryRoot: Path = watchfaceRepositoryRoot()) {
     val configs = root.need("UserConfigurations")
+    // The current faces have authored presets for their expanded mode and provider selections.
+    // The capture below belongs to the legacy layouts and would overwrite those selections.
+    if (configs.one("Flavors/Flavor") != null && configs.one("*[@id='complicationColorStyle' or @id='orbitDisplayMode']") != null) return
     val captured = Json.parseToJsonElement(Files.readString(repositoryRoot.resolve("tools/watchface-assets/captured_native_defaults.json"))).jsonObject[face]?.jsonObject
     val retired = setOf("arcContent", "weatherLaunch", "progressBars", "glucoseColor", "batteryIndicator")
     captured?.get("configurations")?.jsonObject?.forEach { (identity, value) ->

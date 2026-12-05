@@ -22,8 +22,12 @@ class SecondsMotionTest {
             assertEquals("0.1", hand.need("Tick").attr("duration"))
             assertEquals("0.2", hand.need("Tick").attr("strength"))
             assertEquals("0", hand.need("Variant[@mode='AMBIENT']").attr("value"))
-            val wrapper = hand.parentNode.parentNode as org.w3c.dom.Element
-            assertTrue("[CONFIGURATION.secondSweep]" in wrapper.need("Transform").attr("value"))
+            val gates =
+                generateSequence(hand.parentNode) { it.parentNode }
+                    .filterIsInstance<org.w3c.dom.Element>()
+                    .filter { it.tagName == "Condition" }
+                    .flatMap { it.all("Expressions/Expression").asSequence() }
+            assertTrue(gates.any { "[CONFIGURATION.secondSweep]" in it.textContent })
         }
         assertEquals(4, face.need("UserConfigurations/ListConfiguration[@id='apexHands']").children().size)
         assertNull(face.one("UserConfigurations/ListConfiguration[@id='secondsMotion']"))

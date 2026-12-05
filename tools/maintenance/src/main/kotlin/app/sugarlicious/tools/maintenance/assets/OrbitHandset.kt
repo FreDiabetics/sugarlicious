@@ -65,12 +65,32 @@ internal fun importOrbitHandset(source: Path, resources: Path) {
     listOf("orbit_custom_hour_4_accent.png", "orbit_custom_minute_4_accent.png", "orbit_custom_top_4.png")
         .forEach { Files.deleteIfExists(output.resolve(it)) }
 
+    configureOrbitHandset(resources)
+
+    val preview = parseXml("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#000000\"/></svg>")
+    listOf(0, 1, 3, 2).forEach { index ->
+        val layer = handsetSvg(source.resolve(handsetFiles[index]))
+        val rotation = mapOf(0 to 304, 1 to 48, 3 to 192)[index]
+        val target = preview.createElementNS("http://www.w3.org/2000/svg", "g")
+        rotation?.let { target.setAttribute("transform", "rotate($it 256 256)") }
+        layer.documentElement.children().forEach { shape ->
+            target.appendChild(preview.importNode(shape, true))
+        }
+        preview.documentElement.appendChild(target)
+    }
+    render(preview, "orbit_hand_preview_18", 300)
+    require(ImageIO.read(output.resolve("orbit_custom_hub_4.png").toFile()).width == 512)
+}
+
+private fun configureOrbitHandset(resources: Path) {
     val path = resources.resolve("raw/watchface.xml")
     val face = parseFace(path)
     require(face.getAttribute("width") == "512" && face.getAttribute("height") == "512")
     val config = face.requireNode("UserConfigurations/ListConfiguration[@id='apexHands']")
     if (config.selectOne("ListOption[@id='3']") == null) config.addNode("ListOption", "id" to "3", "displayName" to "apexHands_3", "icon" to "orbit_hand_preview_18")
     val hands = face.requireNode("Scene/Group[@name='hands']")
+    // Current faces already select the fourth handset through an editor-safe condition.
+    if (hands.selectOne("Condition/Compare/Group[@name='hands-3']") != null) return
     hands.selectOne("Group[@name='hands-3']")?.let(hands::removeChild)
     val group = hands.requireNode("Group[@name='hands-2']").cloneNode(true) as Element
     group.setAttrs("name" to "hands-3")
@@ -103,18 +123,4 @@ internal fun importOrbitHandset(source: Path, resources: Path) {
     val strings = parseFace(stringsPath)
     if (strings.selectOne("string[@name='apexHands_3']") == null) strings.addNode("string", "name" to "apexHands_3").textContent = "Orbit · 4"
     writeFace(strings, stringsPath)
-
-    val preview = parseXml("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#000000\"/></svg>")
-    listOf(0, 1, 3, 2).forEach { index ->
-        val layer = handsetSvg(source.resolve(handsetFiles[index]))
-        val rotation = mapOf(0 to 304, 1 to 48, 3 to 192)[index]
-        val target = preview.createElementNS("http://www.w3.org/2000/svg", "g")
-        rotation?.let { target.setAttribute("transform", "rotate($it 256 256)") }
-        layer.documentElement.children().forEach { shape ->
-            target.appendChild(preview.importNode(shape, true))
-        }
-        preview.documentElement.appendChild(target)
-    }
-    render(preview, "orbit_hand_preview_18", 300)
-    require(ImageIO.read(output.resolve("orbit_custom_hub_4.png").toFile()).width == 512)
 }

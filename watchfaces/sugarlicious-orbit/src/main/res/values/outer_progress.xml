@@ -1,13 +1,17 @@
 <resources>
+    <string name="orbit_style">Modus</string>
+    <string name="orbit_style_normal">Metallic</string>
+    <string name="orbit_style_custom">Normal</string>
+    <string name="orbit_normal_accent">Akzentfarbe (Metallic)</string>
     <string name="outer_progress_style_gap">Füllung mit Abstand</string>
     <string name="outer_progress_style_indicator">Voller Balken mit Anzeiger</string>
     <string name="outer_progress_style_ticks">Teilstriche</string>
     <string name="outer_progress_upper_left">Progressbar oben links</string>
     <string name="outer_progress_upper_right">Progressbar oben rechts</string>
     <string name="outer_progress_lower_right">Progressbar unten rechts</string>
-    <string name="watchface_color_one">Farbe 1</string>
-    <string name="watchface_color_two">Farbe 2</string>
-    <string name="watchface_color_three">Farbe 3</string>
+    <string name="watchface_color_one">Zifferblattfarbe</string>
+    <string name="watchface_color_two">Balkenfarbe</string>
+    <string name="watchface_color_three">Index- und Zeigerfarbe</string>
     <string name="seconds_0_smooth">Weiß · Gleitend</string>
     <string name="seconds_0_tick">Weiß · Tickend</string>
     <string name="seconds_1_smooth">Theme · Gleitend</string>

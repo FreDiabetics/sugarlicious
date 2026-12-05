@@ -3,6 +3,7 @@ package app.sugarlicious.uishared
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import app.sugarlicious.model.CgmGraphHistoryPresentation
 import app.sugarlicious.model.CgmGraphPolicy
@@ -119,6 +120,12 @@ object WearCgmGraphScale {
     fun ratio(valueMgDl: Double): Double = GlucoseGraphScale.ratio(valueMgDl)
 
     fun normalizeMaximumMgDl(value: Int): Int = value.takeIf(maximumOptionsMgDl::contains) ?: MAXIMUM_MG_DL.toInt()
+
+    internal fun fixedAxis(maximumMgDl: Int): GraphAxisScale =
+        GraphAxisScale(
+            CgmGraphScaleMode.STATIC,
+            GraphBounds(CgmGraphYScale.DEFAULT_MINIMUM_MG_DL, normalizeMaximumMgDl(maximumMgDl).toDouble()),
+        )
 
     internal fun popupAxis(maximumMgDl: Int): GraphAxisScale =
         GraphAxisScale(
@@ -618,3 +625,11 @@ object SharedWearCgmGraphRenderer {
         canvas.drawText(label, layout.labelX, baseline, text)
     }
 }
+
+internal fun GraphAxisScale.includes(valueMgDl: Double): Boolean = valueMgDl in bounds.minimum..bounds.maximum
+
+internal fun Paint.graphLabelInk(text: String): Rect = Rect().apply { getTextBounds(text, 0, text.length, this) }
+
+internal fun graphScaleEndpointColor(rangeColor: Int): Int =
+    androidx.core.graphics.ColorUtils
+        .setAlphaComponent(rangeColor, 179)
