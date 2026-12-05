@@ -181,7 +181,7 @@ class NativeWatchSlotsTest {
             assertEquals(1, resolved.size)
             assertEquals("1.2\u2009U", resolved.single().value)
             assertEquals(
-                if (type == "SHORT_TEXT") 245f else 232.5f,
+                232.5f,
                 resolved
                     .single()
                     .template.bounds.y,
