@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="outer_index_ring_title">Außenindizes</string>
+  <string name="outer_index_ring_off">Aus</string>
+  <string name="outer_index_ring_static">Feste Außenindizes</string>
+</resources>

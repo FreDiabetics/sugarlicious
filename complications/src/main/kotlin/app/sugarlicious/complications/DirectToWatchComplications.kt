@@ -36,6 +36,7 @@ import app.sugarlicious.model.Trend
 import app.sugarlicious.model.cgmBoundaryDisplay
 import app.sugarlicious.protocol.DirectToWatchGraphColorDefaults
 import app.sugarlicious.protocol.WatchGraphColors
+import app.sugarlicious.storage.TherapyStateStore
 import app.sugarlicious.storage.TrendArrowStylePreferences
 import app.sugarlicious.uishared.DirectToWatchGraphDefaults
 import app.sugarlicious.uishared.SharedWearCgmGraphInput
@@ -43,6 +44,7 @@ import app.sugarlicious.uishared.SharedWearCgmGraphPalette
 import app.sugarlicious.uishared.SharedWearCgmGraphRenderer
 import app.sugarlicious.uishared.SharedWearCgmGraphStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.Date
 import java.util.Locale
@@ -568,7 +570,6 @@ object DirectToWatchPreferences {
     }
 
     fun requestUpdates(context: Context) {
-        SugarWearComplicationUpdates.request(context)
         listOf(
             DirectToWatchHeaderComplication::class.java,
             DirectToWatchAnalogHeaderComplication::class.java,
@@ -598,8 +599,11 @@ abstract class DirectToWatchComplicationService : TrackedComplicationService() {
 
     final override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData =
         withContext(Dispatchers.IO) {
-            ActiveProviderUpdates.activate(this@DirectToWatchComplicationService, this@DirectToWatchComplicationService.javaClass, request.complicationInstanceId)
-            build(DirectSensorReadingResolver.resolveWatchDirect(this@DirectToWatchComplicationService), System.currentTimeMillis())
+            val service = this@DirectToWatchComplicationService
+            ActiveProviderUpdates.activate(service, service.javaClass, request.complicationInstanceId)
+            val now = System.currentTimeMillis()
+            val state = DirectSensorReadingResolver.resolvePhone(service, TherapyStateStore(service).state.first(), now)
+            build(state, now)
         }
 
     protected abstract fun build(

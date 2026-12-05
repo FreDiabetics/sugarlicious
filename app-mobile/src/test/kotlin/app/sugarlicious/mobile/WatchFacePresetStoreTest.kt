@@ -24,7 +24,7 @@ class WatchFacePresetStoreTest {
 
     @Test
     fun `preset list stays aligned with every Sugarlicious watch face`() {
-        assertEquals(sugarliciousWatchFaceCards.indices, WatchFacePresetStore.supportedFaceIndices)
+        assertEquals(listOf(0, 2), WatchFacePresetStore.supportedFaceIndices)
         assertEquals(sugarliciousWatchFaceCards.size, WatchFacePresetStore.readAll(context).size)
         assertEquals(List(sugarliciousWatchFaceCards.size) { emptyList<Int>() }, WatchFacePresetStore.readAll(context))
     }
@@ -54,6 +54,20 @@ class WatchFacePresetStoreTest {
         val outer = slots.first { it.bounds.kind == "BoundingArc" }
         WatchFacePresetStore.saveSlots(context, 0, mapOf(999 to 1, outer.id to app.sugarlicious.model.SugarliciousComplicationIds.GRAPH))
         assertEquals(emptyMap<Int, Int>(), WatchFacePresetStore.readSlots(context, 0))
+    }
+
+    @Test
+    fun `existing Apex and Orbit drafts follow the replacement outer slots`() {
+        val prefs = context.getSharedPreferences("sugarlicious_watchface_presets", Context.MODE_PRIVATE)
+        val ids = app.sugarlicious.model.SugarliciousComplicationIds
+        prefs
+            .edit()
+            .putString("face_0_native_slots", "0:${ids.IOB_RANGED},2:${ids.COB_RANGED},10:${ids.TIR_RANGED}")
+            .putString("face_2_native_slots", "0:${ids.IOB_RANGED},2:${ids.COB_RANGED}")
+            .commit()
+
+        assertEquals(mapOf(10 to ids.TIR_RANGED, 11 to ids.COB_RANGED), WatchFacePresetStore.readSlots(context, 0))
+        assertEquals(mapOf(10 to ids.IOB_RANGED, 11 to ids.COB_RANGED), WatchFacePresetStore.readSlots(context, 2))
     }
 
     @Test

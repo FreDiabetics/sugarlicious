@@ -4,6 +4,7 @@ import org.w3c.dom.Element
 
 internal fun unifyApexProgressSettings(root: Element, strings: Element) {
     val configs = root.need("UserConfigurations")
+    if (configs.one("ListConfiguration[@id='outer_progress_upper_left']") != null) return
     val expressions = linkedMapOf("progressMarker" to choices(4, 5, 6, 7), "progressGradient" to choices(1, 3, 5, 7), "upperRightMarkers" to choices(2, 3, 6, 7))
     expressions["progressGap"] = "!${expressions.getValue("progressMarker")}"
 

@@ -48,23 +48,14 @@ class OrbitHandsetTest {
                 .filter { it.tagName == "ListOption" }
         assertEquals(listOf("0", "1", "2", "3"), options.map { it.getAttribute("id") })
         val hands = face.all("Group").single { it.getAttribute("name") == "hands-3" }
-        val clock = hands.all("AnalogClock").first()
+        val clock = hands.children().single { it.tagName == "AnalogClock" }
         assertEquals(1, clock.all("HourHand").size)
         assertEquals(1, clock.all("MinuteHand").size)
         assertEquals("orbit_custom_hour_4", clock.all("HourHand").single().getAttribute("resource"))
         assertEquals("orbit_custom_minute_4", clock.all("MinuteHand").single().getAttribute("resource"))
-        assertTrue((hands.all("HourHand") + hands.all("MinuteHand")).none { it.hasAttribute("tintColor") })
-        assertEquals(
-            listOf(
-                "#FFFFFFFF",
-                "#FFFFFFFF",
-                "[CONFIGURATION.tertiary.1]",
-                "[CONFIGURATION.tertiary.1]",
-                "#FFFF4040",
-                "#FFFF4040",
-            ),
-            hands.all("SecondHand").map { it.getAttribute("tintColor") },
-        )
+        assertTrue((clock.all("HourHand") + clock.all("MinuteHand")).none { it.hasAttribute("tintColor") })
+        assertTrue(hands.all("SecondHand").all { it.getAttribute("resource") == "orbit_custom_second_4" })
+        assertEquals(6, hands.all("Transform").count { it.getAttribute("target") == "tintColor" && it.getAttribute("value").contains("normalAccent") })
         assertEquals("custom-hub-4", hands.children().last().getAttribute("name"))
         assertTrue(hands.all("PartImage").none { it.getAttribute("name") == "custom-top-4" })
         val hub = ImageIO.read(resources.resolve("drawable-nodpi/orbit_custom_hub_4.png").toFile())
@@ -75,7 +66,9 @@ class OrbitHandsetTest {
         assertEquals(0, hour.getRGB(256, 150))
         val second = ImageIO.read(resources.resolve("drawable-nodpi/orbit_custom_second_4.png").toFile())
         assertEquals(-1, second.getRGB(256, 100))
-        assertEquals(if (face.all("ListConfiguration").any { it.getAttribute("id") == "secondsMotion" }) 6 else 3, hands.all("SecondHand").size)
+        val seconds = face.all("ListConfiguration").single { it.getAttribute("id") == "secondSweep" }
+        assertEquals(7, seconds.children().size)
+        assertEquals(6, hands.all("SecondHand").size)
         hands.all("SecondHand").forEach { secondHand ->
             assertEquals("0.5", secondHand.getAttribute("pivotX"))
             assertEquals("0.5", secondHand.getAttribute("pivotY"))

@@ -1,7 +1,6 @@
 package app.sugarlicious.complications
 
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -17,12 +16,10 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
 
 internal object DirectToWatchActions {
     fun collector(context: Context): PendingIntent {
-        val component = ComponentName("app.sugarwear", "app.sugarwear.CgmWatchActivity")
         val intent =
-            context.packageManager.getLaunchIntentForPackage(component.packageName)?.apply {
-                this.component = component
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            } ?: Intent().setComponent(component)
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.packageName)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(context, 701, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
@@ -47,7 +44,7 @@ abstract class VigilActionComplication(
         SmallImageComplicationData
             .Builder(
                 transparentImage,
-                PlainComplicationText.Builder(if (collector) "SugarWear öffnen" else "Graphzeitraum wechseln").build(),
+                PlainComplicationText.Builder(if (collector) "Sugarlicious öffnen" else "Graphzeitraum wechseln").build(),
             ).setTapAction(if (collector) DirectToWatchActions.collector(this) else DirectToWatchActions.graphScale(this))
             .build()
 

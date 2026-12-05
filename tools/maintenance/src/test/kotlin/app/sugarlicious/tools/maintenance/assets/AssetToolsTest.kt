@@ -127,7 +127,7 @@ class AssetToolsTest {
         val artwork = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 450"><g fill="none" stroke="#282828" stroke-width="10" stroke-linecap="round"><line x1="225" y1="411" x2="225" y2="415"/><line x1="225" y1="35" x2="225" y2="39"/></g><circle fill="#282828" cx="40" cy="225" r="3"/></svg>"""
         val names = listOf("vigil_minutemarkers_close", "vigil_minutemarkers_wide", "vigil_hourmarkers_close", "vigil_hourmarkers_wide")
         names.forEach { Files.writeString(source.resolve("$it.svg"), artwork) }
-        val hands = root.resolve("shared/sugarlicious/watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi")
+        val hands = root.resolve("watchfaces/apex/src/main/res/drawable-nodpi")
         Files.createDirectories(hands)
         for (kind in listOf("hour", "minute", "second")) ImageIO.write(BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), "png", hands.resolve("${kind}_hand_transparent.png").toFile())
         vigilMarkers(listOf("--source", source.toString()), root)
@@ -145,7 +145,7 @@ class AssetToolsTest {
         Files.createDirectories(source)
         val names = listOf("vigil_minutemarkers_close", "vigil_minutemarkers_wide", "vigil_hourmarkers_close", "vigil_hourmarkers_wide")
         names.forEach { name -> javaClass.getResourceAsStream("/assets/vigil/$name.svg")!!.use { Files.copy(it, source.resolve("$name.svg")) } }
-        val hands = root.resolve("shared/sugarlicious/watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi")
+        val hands = root.resolve("watchfaces/apex/src/main/res/drawable-nodpi")
         Files.createDirectories(hands)
         for (kind in listOf("hour", "minute", "second")) ImageIO.write(BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), "png", hands.resolve("${kind}_hand_transparent.png").toFile())
         vigilMarkers(emptyList(), root)

@@ -1,5 +1,6 @@
 package app.sugarlicious.wear
 
+import app.sugarlicious.complications.withoutDirectToWatchInput
 import app.sugarlicious.model.DataSourceId
 import app.sugarlicious.model.Freshness
 import app.sugarlicious.model.GlucoseState

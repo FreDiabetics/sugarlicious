@@ -30,6 +30,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sugarlicious.datasource.manufacturer.ManufacturerBroadcastAdapter
 
+// These fields use value-based TextField to save changes immediately through the ViewModel.
+@Suppress("DEPRECATION")
+private val legacyPasswordMask = PasswordVisualTransformation()
+
 /** Embedded in General, sharing its scroll and header instead of launching another window. */
 @Composable internal fun MobileDataSourceSettingsPanel(settings: MobileSettingsViewModel, model: MobileSourceSettingsViewModel) {
     val context = LocalContext.current
@@ -209,7 +213,7 @@ import app.sugarlicious.datasource.manufacturer.ManufacturerBroadcastAdapter
             androidx.compose.ui.text
                 .TextStyle(fontSize = 16.sp),
         shape = RoundedCornerShape(16.dp),
-        visualTransformation = PasswordVisualTransformation(),
+        visualTransformation = legacyPasswordMask,
         singleLine = true,
         colors = colors,
         modifier = Modifier.fillMaxWidth(),
@@ -245,7 +249,7 @@ import app.sugarlicious.datasource.manufacturer.ManufacturerBroadcastAdapter
     val colors = TextFieldDefaults.colors(focusedContainerColor = OneUiWidgetStyle.secondary.copy(alpha = .08f), unfocusedContainerColor = OneUiWidgetStyle.secondary.copy(alpha = .08f), focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, focusedTextColor = OneUiWidgetStyle.primary, unfocusedTextColor = OneUiWidgetStyle.primary)
     TextField(url, { model.updateCloudEndpoint(url = it) }, label = { Text("HTTPS-Adresse") }, singleLine = true, shape = RoundedCornerShape(16.dp), colors = colors, modifier = Modifier.fillMaxWidth())
     OneUiWidgetChoiceRow("Zugang", authMode, CloudEndpointAuthMode.entries, { if (it == CloudEndpointAuthMode.API_SECRET) "API-Secret" else "Zugriffstoken" }) { model.updateCloudEndpoint(authMode = it) }
-    TextField(secret, { model.updateCloudEndpoint(secret = it) }, label = { Text("Zugang gespeichert / neu eingeben") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(16.dp), colors = colors, modifier = Modifier.fillMaxWidth())
+    TextField(secret, { model.updateCloudEndpoint(secret = it) }, label = { Text("Zugang gespeichert / neu eingeben") }, visualTransformation = legacyPasswordMask, singleLine = true, shape = RoundedCornerShape(16.dp), colors = colors, modifier = Modifier.fillMaxWidth())
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = model::cancelCloudEndpoint, enabled = !draft.saving) { Text("Abbrechen") }
         TextButton(onClick = model::saveCloudEndpoint, enabled = !draft.saving) { Text("Speichern", fontWeight = FontWeight.Bold) }

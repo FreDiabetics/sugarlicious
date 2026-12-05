@@ -1,7 +1,6 @@
 package app.sugarlicious.wear
 
 import android.content.Context
-import androidx.core.net.toUri
 import app.sugarlicious.model.DiagnosticBatch
 import app.sugarlicious.model.DiagnosticEvent
 import app.sugarlicious.model.DiagnosticSeverity
@@ -31,9 +30,12 @@ internal suspend fun sendWatchDiagnostics(
     context: Context,
     nodeId: String,
 ) {
-    val localEvents = DiagnosticEventStore(context).snapshot()
-    val cgmEvents = readCgmDiagnostics(context)
-    val events = (localEvents + cgmEvents).distinctBy(DiagnosticEvent::id).sortedBy(DiagnosticEvent::occurredAtEpochMs).takeLast(1_000)
+    val events =
+        DiagnosticEventStore(context)
+            .snapshot()
+            .distinctBy(DiagnosticEvent::id)
+            .sortedBy(DiagnosticEvent::occurredAtEpochMs)
+            .takeLast(1_000)
     Wearable
         .getMessageClient(context)
         .sendMessage(
@@ -42,40 +44,3 @@ internal suspend fun sendWatchDiagnostics(
             WearProtocol.encodeDiagnostics(DiagnosticBatch(events, System.currentTimeMillis())),
         ).await()
 }
-
-private fun readCgmDiagnostics(context: Context): List<DiagnosticEvent> =
-    runCatching {
-        context.contentResolver
-            .query(
-                "content://app.sugarwear.readings/diagnostics".toUri(),
-                null,
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                buildList {
-                    while (cursor.moveToNext()) {
-                        add(
-                            DiagnosticEvent(
-                                id = cursor.getString(cursor.getColumnIndexOrThrow("id")),
-                                occurredAtEpochMs = cursor.getLong(cursor.getColumnIndexOrThrow("occurred_at")),
-                                origin = cursor.getString(cursor.getColumnIndexOrThrow("origin")),
-                                module = cursor.getString(cursor.getColumnIndexOrThrow("module")),
-                                code = cursor.getString(cursor.getColumnIndexOrThrow("code")),
-                                severity =
-                                    runCatching {
-                                        DiagnosticSeverity.valueOf(cursor.getString(cursor.getColumnIndexOrThrow("severity")))
-                                    }.getOrDefault(DiagnosticSeverity.WARNING),
-                                message = cursor.getString(cursor.getColumnIndexOrThrow("message")),
-                                metadata =
-                                    cursor
-                                        .getString(cursor.getColumnIndexOrThrow("metadata"))
-                                        .takeIf(String::isNotBlank)
-                                        ?.let { mapOf("details" to it) }
-                                        .orEmpty(),
-                            ),
-                        )
-                    }
-                }
-            }.orEmpty()
-    }.getOrDefault(emptyList())

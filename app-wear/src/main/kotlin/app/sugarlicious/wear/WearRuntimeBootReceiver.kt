@@ -31,16 +31,6 @@ class WearRuntimeBootReceiver : BroadcastReceiver() {
                             mapOf("error" to error.javaClass.simpleName, "action" to intent.action),
                         )
                     }
-                runCatching { resolveAndPublishCurrentCgmAlertMode(context.applicationContext) }
-                    .onFailure { error ->
-                        context.applicationContext.recordWatchDiagnostic(
-                            "SOURCE",
-                            "SRC-ALARM-MODE-503",
-                            "Canonical G7 alarm mode could not be restored",
-                            DiagnosticSeverity.WARNING,
-                            mapOf("error" to error.javaClass.simpleName, "action" to intent.action),
-                        )
-                    }
             } finally {
                 pending.finish()
             }

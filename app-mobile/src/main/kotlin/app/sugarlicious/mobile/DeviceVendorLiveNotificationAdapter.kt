@@ -1,6 +1,7 @@
 package app.sugarlicious.mobile
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -80,24 +81,28 @@ internal object DeviceVendorLiveNotificationAdapter {
         return texts
     }
 
-    /** Read the device palette directly, before Sugarlicious theme overrides. */
-    internal fun systemAccentColor(context: Context): Int {
+    internal fun systemAccentColor(context: Context): Int = systemAccentColor(context, isNightMode(context))
+
+    /** Notification badges use the counterpart shade of the device accent. */
+    internal fun systemNotificationIconColor(context: Context): Int = systemAccentColor(context, dark = !isNightMode(context))
+
+    private fun systemAccentColor(
+        context: Context,
+        dark: Boolean,
+    ): Int {
         if (Build.VERSION.SDK_INT >= 31) {
-            val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                // One UI applies the selected palette to the tonal accents. Material primary can still use stock blue.
+                return context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
+            }
             return (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb()
         }
         val value = TypedValue()
         return if (context.theme.resolveAttribute(android.R.attr.colorAccent, value, true)) value.data else context.getColor(android.R.color.holo_blue_light)
     }
 
-    /** Notification badges need the counterpart shade, independently of the app's own theme. */
-    internal fun systemNotificationIconColor(context: Context): Int {
-        if (Build.VERSION.SDK_INT >= 31) {
-            val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            return (if (dark) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)).primary.toArgb()
-        }
-        return systemAccentColor(context)
-    }
+    private fun isNightMode(context: Context): Boolean =
+        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     fun texts(presentation: NotificationPresentation): DeviceVendorLiveTexts {
         val primary = presentation.compactPrimaryText ?: presentation.statusText ?: "Keine Quelle"

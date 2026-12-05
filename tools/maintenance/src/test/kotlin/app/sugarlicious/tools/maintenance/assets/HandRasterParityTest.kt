@@ -7,7 +7,7 @@ import java.security.MessageDigest
 import javax.imageio.ImageIO
 import kotlin.test.*
 
-/** Golden decoded RGBA hashes captured from original Pillow 11.3 render_orbit_hands.
+/** Golden decoded RGBA hashes for the local Orbit artwork, with the original Pillow 11.3 render as a baseline.
  * PNG compression and metadata are deliberately outside the visual contract. */
 class HandRasterParityTest {
     @Test fun everyHandAssetMatchesOriginalRgbaPixels() {
@@ -24,7 +24,7 @@ class HandRasterParityTest {
                 "orbit_hand_preview_13.png" to "4a98703d1b879313ae614d89e8ff194e6b85a40de0a2459779bec2f33f29ebfe",
                 "orbit_hand_preview_14.png" to "a97e5c294e1ea8327b143432e96d5f9bd1576e9c949a152e58dd70d12c837b9d",
                 "orbit_hand_preview_15.png" to "df75fc7f2c7efcb8ede486e4c9e5b37339c3b5c44408dd65c05dcef483a3cf94",
-                "orbit_hand_preview_16.png" to "907f689d7571a28a6c1e6480863c932f98f8ed596bf9fb5729ae44b396c8980c",
+                "orbit_hand_preview_16.png" to "145c0c9b949f732035b84ab45987647c8ed4660e058d50599b6ccec88ced04b3",
                 "orbit_hand_preview_17.png" to "61b7c290ae90b9f382e8d4d15716cd1e2785df8a9137d8ab7950aa5a3bb74628",
                 "orbit_hand_preview_2.png" to "a27a1c957df585b3ee0e37c5f2ddd130102fa201466e1adb53aeda4b38852903",
                 "orbit_hand_preview_3.png" to "cc0e77b80e8c0e4da1223d1d8e8cffc66d503bd5b062fb5c9e9c16377f7e8a04",

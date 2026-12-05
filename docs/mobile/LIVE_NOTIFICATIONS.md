@@ -29,10 +29,13 @@ The manifest declares `com.samsung.android.support.ongoing_activity`. Samsung no
 - `android.ongoingActivityNoti.style`
 - `android.ongoingActivityNoti.primaryInfo`
 - `android.ongoingActivityNoti.secondaryInfo`
+- `android.ongoingActivityNoti.chipBgColor`
 - `android.ongoingActivityNoti.chipIcon`
 - `android.ongoingActivityNoti.chipExpandedText`
 - `android.ongoingActivityNoti.nowbarPrimaryInfo`
 - `android.ongoingActivityNoti.nowbarSecondaryInfo`
+
+On Samsung devices running Android 12 or later, the chip background follows the active One UI tonal accent. The notification badge uses the counterpart shade of the same palette. Both use `system_accent1` resources, which One UI can overlay independently of the Material primary colors.
 
 ## Diagnostics and validation
 

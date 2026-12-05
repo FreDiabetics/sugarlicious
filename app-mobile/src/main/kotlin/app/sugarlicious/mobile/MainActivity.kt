@@ -543,8 +543,7 @@ class MainActivity : ComponentActivity() {
     private fun updateTopBar() {
         listOf(R.id.watch_open, R.id.watch_send).forEach { id ->
             findViewById<android.widget.ImageButton>(id).apply {
-                val vigil = SugarliciousWatchFaceSelectionStore.read(this@MainActivity, uiPreferences.getInt("watchFaceIndex", 0)) == DIRECT_TO_WATCH_FACE_INDEX
-                visibility = if (screen == DashboardScreen.WATCH && !(id == R.id.watch_send && vigil)) View.VISIBLE else View.GONE
+                visibility = if (screen == DashboardScreen.WATCH) View.VISIBLE else View.GONE
                 imageTintList =
                     ColorStateList.valueOf(
                         if (SugarliciousColors.palette.isLight) 0xFF6D6D72.toInt() else 0xFFB5B5BA.toInt(),

@@ -65,6 +65,16 @@ internal fun wearGraphScaleAgeText(
     return "${graphHours}h • $age"
 }
 
+internal fun resolveWearGlucoseUnit(
+    stateUnit: GlucoseUnit?,
+    preference: WatchGlucoseUnit,
+): GlucoseUnit =
+    when (preference) {
+        WatchGlucoseUnit.AAPS -> stateUnit ?: GlucoseUnit.MG_DL
+        WatchGlucoseUnit.MG_DL -> GlucoseUnit.MG_DL
+        WatchGlucoseUnit.MMOL_L -> GlucoseUnit.MMOL_L
+    }
+
 @dagger.hilt.android.AndroidEntryPoint
 class WearActivity : ComponentActivity() {
     private val notificationPermission =
@@ -275,7 +285,7 @@ class WearActivity : ComponentActivity() {
         }
 
         val thresholds = preferences.cgmThresholds
-        val resolvedUnit = resolveUnit(glucoseState?.displayUnit, preferences.glucoseUnit)
+        val resolvedUnit = resolveWearGlucoseUnit(glucoseState?.displayUnit, preferences.glucoseUnit)
         val glucosePresentation =
             wearGlucoseCardPresentation(
                 WearGlucoseCardInput(
@@ -431,7 +441,6 @@ class WearActivity : ComponentActivity() {
         if (firstRender || previousState?.source != state?.source || previousState?.sourceVersion != state?.sourceVersion) {
             source.text =
                 when (state?.source) {
-                    DataSourceId.DEXCOM_G7_WATCH -> "SugarWear"
                     DataSourceId.ANDROID_APS -> "AndroidAPS"
                     DataSourceId.DEXCOM_G7_APP -> "Dexcom G7 App"
                     DataSourceId.DEXCOM_SHARE -> "Dexcom Share"
@@ -439,7 +448,7 @@ class WearActivity : ComponentActivity() {
                     DataSourceId.XDRIP_PLUS -> "xDrip+"
                     DataSourceId.LIBRE_PATCHED -> "Libre patched app"
                     DataSourceId.OTHER -> "Other"
-                    null -> "Datenquelle nicht verfügbar"
+                    DataSourceId.DEXCOM_G7_WATCH, null -> "Datenquelle nicht verfügbar"
                 }
         }
 
@@ -633,16 +642,6 @@ class WearActivity : ComponentActivity() {
         val batteryRequestStarted = requestBatteryExemptionIfNeeded()
         if (!batteryRequestStarted) requestWatchFacePermissionOnFirstLaunch()
     }
-
-    private fun resolveUnit(
-        stateUnit: GlucoseUnit?,
-        preference: WatchGlucoseUnit,
-    ): GlucoseUnit =
-        when (preference) {
-            WatchGlucoseUnit.AAPS -> stateUnit ?: GlucoseUnit.MG_DL
-            WatchGlucoseUnit.MG_DL -> GlucoseUnit.MG_DL
-            WatchGlucoseUnit.MMOL_L -> GlucoseUnit.MMOL_L
-        }
 
     private fun formatNumber(
         value: Double?,

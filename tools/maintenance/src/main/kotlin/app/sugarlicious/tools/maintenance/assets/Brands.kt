@@ -150,32 +150,14 @@ internal fun brandTool(command: String, args: List<String>, defaultRoot: Path) {
     writeXml(directory.resolve("combined.svg"), combined)
     val targets = if (wear) listOf("ui-shared/src/main/res/drawable/ic_sugarwear_filled.xml") else mobileTargets.map { "app-mobile/src/main/res/$it" } + wearTargets.map { "app-wear/src/main/res/$it" }
     targets.forEach { name ->
-        val path = root.resolve(name)
-        if (wear && !Files.isRegularFile(path)) {
-            require(parse(root.resolve("shared/sugarlicious/$name")).documentElement.all("path").any { it.getAttributeNS(ANDROID, "pathData") == data }) { "Update canonical ui-shared SugarWear symbol and its submodule revision first" }
-        } else {
-            val notification = !wear && name.startsWith("app-mobile/") && "notification" in name
-            normalized(
-                path,
-                data,
-                (
-                    if (notification) {
-                        82.0
-                    } else if (wear) {
-                        56.0
-                    } else {
-                        60.0
-                    }
-                ) / 108,
-                if (notification) {
-                    -8
-                } else if (wear) {
-                    5
-                } else {
-                    3
-                },
-            )
-        }
+        val notification = !wear && name.startsWith("app-mobile/") && "notification" in name
+        val (height, offsetY) =
+            when {
+                notification -> 82.0 to -8
+                wear -> 56.0 to 5
+                else -> 60.0 to 3
+            }
+        normalized(root.resolve(name), data, height / 108, offsetY)
     }
     val raster = bg.children().any { it.localName == "image" }
     val gradient = bg.all("linearGradient").firstOrNull()

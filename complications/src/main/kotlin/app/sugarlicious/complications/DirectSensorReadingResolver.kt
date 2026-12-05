@@ -21,12 +21,7 @@ import app.sugarlicious.model.ValueProvenance
 import app.sugarlicious.protocol.WatchDataSource
 
 /**
- * Canonical Wear-side CGM resolver.
- *
- * The standalone G7 collector is an independent input. This resolver only chooses which already
- * available CGM stream is canonical. It never starts, stops, scans, pairs, bonds, or authenticates
- * the G7 collector. In AUTOMATIC mode Mobile is primary, Watch Direct is fallback, Mobile timeout
- * is 15 minutes, and returning Mobile data must pass recovery hysteresis.
+ * Resolves the local phone-fed state used by Sugarlicious Wear.
  */
 object DirectSensorReadingResolver {
     private const val PREFS = "canonical_cgm_resolver"
@@ -38,18 +33,17 @@ object DirectSensorReadingResolver {
     val defaultPolicy = CgmSourcePolicy()
 
     @Synchronized
-    fun resolve(
+    fun resolvePhone(
         context: Context,
         fallback: TherapyDisplayState?,
         nowEpochMs: Long = System.currentTimeMillis(),
-        dataSource: WatchDataSource? = null,
     ): TherapyDisplayState? =
         resolve(
             context = context,
-            fallback = fallback,
+            fallback = fallback?.withoutDirectToWatchInput(),
             nowEpochMs = nowEpochMs,
-            dataSource = dataSource,
-            provider = AndroidDirectCgmProvider(context.applicationContext),
+            dataSource = WatchDataSource.PHONE,
+            provider = { DirectProviderOutcome.Empty },
         )
 
     internal fun resolve(
@@ -59,17 +53,10 @@ object DirectSensorReadingResolver {
         dataSource: WatchDataSource?,
         provider: DirectCgmProvider,
     ): TherapyDisplayState? {
-        val selectedSource =
-            dataSource ?: runCatching {
-                WatchDataSource.valueOf(
-                    context
-                        .getSharedPreferences("watch_display", Context.MODE_PRIVATE)
-                        .getString("data_source", WatchDataSource.AUTOMATIC.name)!!,
-                )
-            }.getOrDefault(WatchDataSource.AUTOMATIC)
+        val selectedSource = dataSource ?: WatchDataSource.PHONE
 
         val providerOutcome = provider.read()
-        recordProviderOutcome(context, providerOutcome, nowEpochMs)
+        if (selectedSource != WatchDataSource.PHONE) recordProviderOutcome(context, providerOutcome, nowEpochMs)
         val snapshot = (providerOutcome as? DirectProviderOutcome.Success)?.snapshot
         val directRows = snapshot?.readings.orEmpty()
         val directStatus = snapshot?.status
@@ -151,10 +138,9 @@ object DirectSensorReadingResolver {
 
         val sourceVersion =
             when (resolution.canonicalSource) {
-                CgmCanonicalSource.WATCH_G7_DIRECT -> "SugarWear"
+                CgmCanonicalSource.WATCH_G7_DIRECT -> null
                 CgmCanonicalSource.MOBILE_AAPS -> fallback?.sourceVersion
-                CgmCanonicalSource.NONE ->
-                    if (directSensorError != null || (watchOnly && latestDirectEvent != null)) "SugarWear" else fallback?.sourceVersion
+                CgmCanonicalSource.NONE -> fallback?.sourceVersion
             }
 
         val capabilities =
@@ -211,18 +197,6 @@ object DirectSensorReadingResolver {
             capabilities = capabilities,
         )
     }
-
-    /** Resolves the collector stream without ever exposing phone/AAPS glucose or history. */
-    fun resolveWatchDirect(
-        context: Context,
-        nowEpochMs: Long = System.currentTimeMillis(),
-    ): TherapyDisplayState? =
-        resolve(
-            context = context,
-            fallback = null,
-            nowEpochMs = nowEpochMs,
-            dataSource = WatchDataSource.DEXCOM_G7_WATCH,
-        )
 
     fun sourceState(state: TherapyDisplayState?): CgmSourceState? =
         state
@@ -361,6 +335,26 @@ object DirectSensorReadingResolver {
             trendRateMgDlPerMinute = trendRateMgDlPerMinute,
             trendOrigin = if (trend == Trend.UNKNOWN) ValueProvenance.UNAVAILABLE else ValueProvenance.DERIVED,
         )
+}
+
+fun TherapyDisplayState.withoutDirectToWatchInput(): TherapyDisplayState {
+    val filteredHistory = glucoseHistory.filter { it.source != DataSourceId.DEXCOM_G7_WATCH }
+    val currentIsDirect = source == DataSourceId.DEXCOM_G7_WATCH || glucose?.source == DataSourceId.DEXCOM_G7_WATCH
+    if (!currentIsDirect && filteredHistory.size == glucoseHistory.size) return this
+
+    return copy(
+        source = if (source == DataSourceId.DEXCOM_G7_WATCH) DataSourceId.ANDROID_APS else source,
+        sourceVersion = if (currentIsDirect) null else sourceVersion,
+        sourceContract = if (currentIsDirect) "WEAR_PHONE_ONLY:NO_DIRECT_WATCH_CGM" else sourceContract,
+        glucose = if (currentIsDirect) null else glucose,
+        glucoseHistory = filteredHistory,
+        capabilities =
+            if (currentIsDirect) {
+                capabilities - setOf(DataCapability.GLUCOSE, DataCapability.TREND, DataCapability.DELTA, DataCapability.AVERAGE_DELTA)
+            } else {
+                capabilities
+            },
+    )
 }
 
 private val DirectProviderOutcome.code: String

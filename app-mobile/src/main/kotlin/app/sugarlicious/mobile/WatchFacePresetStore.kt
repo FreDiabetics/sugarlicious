@@ -9,8 +9,8 @@ internal object WatchFacePresetStore {
     private const val GLOBAL_PRESET_PREFS = "complication_setup"
     private const val GLOBAL_PRESET_KEY = "selected_ids"
 
-    internal val supportedFaceIndices: IntRange
-        get() = sugarliciousWatchFaceCards.indices
+    internal val supportedFaceIndices: List<Int>
+        get() = sugarliciousWatchFaceIds
 
     /** Phone-side editor draft only; native provider assignment remains owned by Wear OS. */
     fun readSlots(context: Context, faceIndex: Int): Map<Int, Int> {
@@ -19,14 +19,19 @@ internal object WatchFacePresetStore {
             context
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString("face_${normalizeFaceIndex(faceIndex)}_native_slots", null) ?: return emptyMap()
-        return encoded
-            .split(',')
-            .mapNotNull { pair ->
-                val parts = pair.split(':')
-                val slot = parts.getOrNull(0)?.toIntOrNull()?.let { id -> slots.firstOrNull { it.id == id } }
-                val variant = parts.getOrNull(1)?.toIntOrNull()
-                if (slot != null && variant != null && eligibleNativeVariants(slot).any { it.id == variant }) slot.id to variant else null
-            }.toMap()
+        val saved =
+            encoded
+                .split(',')
+                .mapNotNull { pair ->
+                    val parts = pair.split(':')
+                    val id = parts.getOrNull(0)?.toIntOrNull()
+                    val variant = parts.getOrNull(1)?.toIntOrNull()
+                    if (id != null && variant != null) id to variant else null
+                }.toMap()
+        val oldSlotAssignments = saved.filterKeys { currentNativeSlotId(it) != it }.mapKeys { currentNativeSlotId(it.key) }
+        return (oldSlotAssignments + saved).filter { (id, variant) ->
+            slots.firstOrNull { it.id == id }?.let { slot -> eligibleNativeVariants(slot).any { it.id == variant } } == true
+        }
     }
 
     fun saveSlots(context: Context, faceIndex: Int, assignments: Map<Int, Int>) {
@@ -89,7 +94,7 @@ internal object WatchFacePresetStore {
 
     private fun key(faceIndex: Int): String = "face_${faceIndex}_complications"
 
-    private fun normalizeFaceIndex(faceIndex: Int): Int = faceIndex.coerceIn(supportedFaceIndices.first, supportedFaceIndices.last)
+    private fun normalizeFaceIndex(faceIndex: Int): Int = supportedSugarliciousFaceIndex(faceIndex)
 
     private fun decode(value: String): List<Int> =
         value

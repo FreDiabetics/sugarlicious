@@ -4,16 +4,12 @@ plugins {
 }
 
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("net.java.dev.jna:jna:5.18.1")
     testImplementation(kotlin("test"))
 }
 
 application { mainClass.set("app.sugarlicious.tools.maintenance.MaintenanceCliKt") }
-
-if (rootProject.file("app-sugarwear/build.gradle.kts").isFile) {
-    kotlin.sourceSets.named("test") { kotlin.srcDir("src/standaloneTest/kotlin") }
-}
 
 // Windows resolves Cairo's dependent DLLs through PATH, even for an absolute library path.
 val cairoLibrary = providers.environmentVariable("SUGARLICIOUS_CAIRO_LIBRARY")

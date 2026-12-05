@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.sp
 import app.sugarlicious.model.TherapyDisplayState
 import kotlinx.coroutines.launch
 
-internal const val DIRECT_TO_WATCH_FACE_INDEX = 1
-
 internal enum class WatchFaceSelectionEvent {
     USER_SELECTION,
     CGM_REFRESH,
@@ -60,9 +58,9 @@ internal fun reduceWatchFaceSelection(
     event: WatchFaceSelectionEvent,
 ): Int =
     if (event == WatchFaceSelectionEvent.USER_SELECTION && requestedFaceIndex != null) {
-        requestedFaceIndex.coerceIn(sugarliciousWatchFaceCards.indices)
+        supportedSugarliciousFaceIndex(requestedFaceIndex)
     } else {
-        currentFaceIndex.coerceIn(sugarliciousWatchFaceCards.indices)
+        supportedSugarliciousFaceIndex(currentFaceIndex)
     }
 
 internal data class SugarliciousWatchFaceCard(
@@ -73,28 +71,27 @@ internal data class SugarliciousWatchFaceCard(
 )
 
 internal val sugarliciousWatchFaceCards =
-    listOf(
-        SugarliciousWatchFaceCard(
-            name = "ApeX",
-            style = "Analog",
-            slots = 8,
-            features = listOf("Graph", "AOD"),
-        ),
-        SugarliciousWatchFaceCard(
-            name = "Digital",
-            style = "Digital",
-            slots = 8,
-            features = listOf("Graph", "AOD"),
-        ),
-        SugarliciousWatchFaceCard(
-            name = "Orbit",
-            style = "Analog",
-            slots = 7,
-            features = listOf("Arc / Graph", "Themes", "Anzeiger", "AOD"),
-        ),
+    mapOf(
+        0 to
+            SugarliciousWatchFaceCard(
+                name = "ApeX",
+                style = "Analog",
+                slots = 8,
+                features = listOf("Graph", "AOD"),
+            ),
+        2 to
+            SugarliciousWatchFaceCard(
+                name = "Orbit",
+                style = "Analog",
+                slots = 7,
+                features = listOf("Arc / Graph", "Themes", "Anzeiger", "AOD"),
+            ),
     )
 
-internal val watchFaceMenuSections = listOf("Sugarlicious Ziffernblätter" to listOf(0, 2))
+internal val sugarliciousWatchFaceIds = sugarliciousWatchFaceCards.keys.toList()
+internal val watchFaceMenuSections = listOf("Sugarlicious Ziffernblätter" to sugarliciousWatchFaceIds)
+
+internal fun supportedSugarliciousFaceIndex(index: Int): Int = if (index in sugarliciousWatchFaceCards) index else 0
 
 @Composable
 internal fun SugarliciousWatchScreen(
@@ -105,10 +102,9 @@ internal fun SugarliciousWatchScreen(
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val savedFaceIndex = SugarliciousWatchFaceSelectionStore.read(appContext, preferences.watchFaceIndex).let { if (it == DIRECT_TO_WATCH_FACE_INDEX) 0 else it }
+    val savedFaceIndex = SugarliciousWatchFaceSelectionStore.read(appContext, preferences.watchFaceIndex)
     var activeFaceIndex by remember(savedFaceIndex) { mutableIntStateOf(savedFaceIndex) }
     var editingFaceIndex by remember(savedFaceIndex) { mutableIntStateOf(savedFaceIndex) }
-    var facePresets by remember { mutableStateOf(WatchFacePresetStore.readAll(appContext)) }
     val nativeSlotResources = androidx.compose.ui.platform.LocalResources.current
     val nativeSlots =
         remember(editingFaceIndex, nativeSlotResources) {
@@ -128,8 +124,7 @@ internal fun SugarliciousWatchScreen(
         editingFaceIndex = index
         activeFaceIndex = reduceWatchFaceSelection(activeFaceIndex, index, WatchFaceSelectionEvent.USER_SELECTION)
         SugarliciousWatchFaceSelectionStore.write(appContext, index)
-        val activated = WatchFacePresetStore.activate(appContext, index)
-        facePresets = WatchFacePresetStore.readAll(appContext).toMutableList().also { it[index] = activated }
+        WatchFacePresetStore.activate(appContext, index)
         onSelectedFace(index)
     }
 
@@ -183,10 +178,9 @@ internal fun SugarliciousWatchScreen(
                                 val enabled = true
                                 WatchFaceTile(
                                     modifier = Modifier.weight(1f),
-                                    face = sugarliciousWatchFaceCards[index],
+                                    face = sugarliciousWatchFaceCards.getValue(index),
                                     index = index,
                                     state = state,
-                                    activeComplicationIds = facePresets.getOrElse(index) { emptyList() },
                                     slotAssignments = if (index == editingFaceIndex) slotAssignments else WatchFacePresetStore.readSlots(appContext, index),
                                     selected = activeFaceIndex == index,
                                     enabled = enabled,
@@ -198,44 +192,33 @@ internal fun SugarliciousWatchScreen(
                     }
                 }
 
-                if (editingFaceIndex != DIRECT_TO_WATCH_FACE_INDEX) {
-                    item {
-                        Text(
-                            text = "Complications",
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            color = OneUiWidgetStyle.primary,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Start,
-                        )
-                    }
+                item {
+                    Text(
+                        text = "Complications",
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        color = OneUiWidgetStyle.primary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                    )
                 }
-
-                if (editingFaceIndex != DIRECT_TO_WATCH_FACE_INDEX) {
-                    item {
-                        key(editingFaceIndex) {
-                            CompositionLocalProvider(LocalSugarliciousTrendArrowMaxSize provides 32.dp) {
-                                ComplicationStudio(
-                                    state = state,
-                                    selectedSlot = selectedSlot,
-                                    selectedVariantId = selectedSlot?.let { slotAssignments[it.id] ?: nativeDefaultVariant(it) },
-                                    onSlotVariantSelected = { variant ->
-                                        selectedSlot?.let { slot ->
-                                            val updated = slotAssignments + (slot.id to variant)
-                                            WatchFacePresetStore.saveSlots(appContext, editingFaceIndex, updated)
-                                            slotAssignments = updated
-                                        }
-                                    },
-                                    showSendButton = false,
-                                    onPresetChanged = { updated ->
-                                        WatchFacePresetStore.save(appContext, editingFaceIndex, updated)
-                                        facePresets =
-                                            facePresets.toMutableList().also { presets ->
-                                                presets[editingFaceIndex] = updated
-                                            }
-                                    },
-                                )
-                            }
+                item {
+                    key(editingFaceIndex) {
+                        CompositionLocalProvider(LocalSugarliciousTrendArrowMaxSize provides 32.dp) {
+                            ComplicationStudio(
+                                state = state,
+                                selectedSlot = selectedSlot,
+                                selectedVariantId = selectedSlot?.let { slotAssignments[it.id] ?: nativeDefaultVariant(it) },
+                                onSlotVariantSelected = { variant ->
+                                    selectedSlot?.let { slot ->
+                                        val updated = slotAssignments + (slot.id to variant)
+                                        WatchFacePresetStore.saveSlots(appContext, editingFaceIndex, updated)
+                                        slotAssignments = updated
+                                    }
+                                },
+                                showSendButton = false,
+                                onPresetChanged = { updated -> WatchFacePresetStore.save(appContext, editingFaceIndex, updated) },
+                            )
                         }
                     }
                 }
@@ -250,7 +233,6 @@ private fun WatchFaceTile(
     face: SugarliciousWatchFaceCard,
     index: Int,
     state: TherapyDisplayState?,
-    activeComplicationIds: List<Int>,
     slotAssignments: Map<Int, Int>,
     selected: Boolean,
     enabled: Boolean,
@@ -298,7 +280,6 @@ private fun WatchFaceTile(
                 FaceDial(
                     index = index,
                     state = state,
-                    activeComplicationIds = activeComplicationIds,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (slotAssignments.isNotEmpty()) {

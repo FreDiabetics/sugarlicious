@@ -5,6 +5,7 @@ import org.w3c.dom.Element
 /** Native WFF motion; no app timer or background process is involved. */
 internal fun configureOrbitSecondsMotion(face: Element, strings: Element) {
     val configs = face.need("UserConfigurations")
+    if (configs.one("ListConfiguration[@id='secondSweep']/ListOption[@id='0_tick']") != null) return
     if (configs.one("ListConfiguration[@id='secondsMotion']") == null) {
         val config = configs.add("ListConfiguration", "id" to "secondsMotion", "displayName" to "secondsMotion", "defaultValue" to "0")
         config.add("ListOption", "id" to "0", "displayName" to "secondsMotion_0")

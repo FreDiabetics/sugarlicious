@@ -22,19 +22,42 @@ data class GraphBounds(
 
 enum class LogarithmicDomain { POSITIVE, SIGNED }
 
+/** A fixed share of the plot reserved for the values below [upperBound]. */
+data class GraphLowerBand(
+    val upperBound: Double,
+    val heightFraction: Double,
+) {
+    init {
+        require(upperBound.isFinite() && heightFraction > 0.0 && heightFraction < 1.0)
+    }
+}
+
 /**
  * One immutable vertical scale for one axis and one render. STATIC and LOGARITHMIC differ only
  * by their transform; DYNAMIC and LOGARITHMIC_DYNAMIC differ only by their transform as well.
+ * A linear axis can reserve a fixed share of the plot for its low range.
  */
 data class GraphAxisScale(
     val mode: CgmGraphScaleMode,
     val bounds: GraphBounds,
     val logarithmicDomain: LogarithmicDomain = LogarithmicDomain.SIGNED,
+    val lowerBand: GraphLowerBand? = null,
 ) {
     private val linearThreshold = ((bounds.maximum - bounds.minimum) * 0.01).coerceAtLeast(0.000001)
 
+    init {
+        require(lowerBand == null || !mode.isLogarithmic && lowerBand.upperBound > bounds.minimum && lowerBand.upperBound < bounds.maximum)
+    }
+
     fun ratio(value: Double): Double {
         val bounded = value.coerceIn(bounds.minimum, bounds.maximum)
+        lowerBand?.let { band ->
+            return if (bounded <= band.upperBound) {
+                band.heightFraction * ((bounded - bounds.minimum) / (band.upperBound - bounds.minimum))
+            } else {
+                band.heightFraction + (1.0 - band.heightFraction) * ((bounded - band.upperBound) / (bounds.maximum - band.upperBound))
+            }
+        }
         val transformedMinimum = transform(bounds.minimum)
         val transformedMaximum = transform(bounds.maximum)
         return ((transform(bounded) - transformedMinimum) / (transformedMaximum - transformedMinimum))
@@ -42,9 +65,17 @@ data class GraphAxisScale(
     }
 
     fun inverseRatio(ratio: Double): Double {
+        val bounded = ratio.coerceIn(0.0, 1.0)
+        lowerBand?.let { band ->
+            return if (bounded <= band.heightFraction) {
+                bounds.minimum + (band.upperBound - bounds.minimum) * (bounded / band.heightFraction)
+            } else {
+                band.upperBound + (bounds.maximum - band.upperBound) * ((bounded - band.heightFraction) / (1.0 - band.heightFraction))
+            }
+        }
         val transformedMinimum = transform(bounds.minimum)
         val transformedMaximum = transform(bounds.maximum)
-        val transformed = transformedMinimum + ratio.coerceIn(0.0, 1.0) * (transformedMaximum - transformedMinimum)
+        val transformed = transformedMinimum + bounded * (transformedMaximum - transformedMinimum)
         return inverseTransform(transformed).coerceIn(bounds.minimum, bounds.maximum)
     }
 

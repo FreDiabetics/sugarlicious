@@ -3,10 +3,13 @@ package app.sugarlicious.uishared
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import app.sugarlicious.model.CgmGraphHistoryPresentation
 import app.sugarlicious.model.CgmGraphPolicy
+import app.sugarlicious.model.CgmGraphScaleMode
 import app.sugarlicious.model.CgmGraphSensorIdentity
+import app.sugarlicious.model.CgmGraphYScale
 import app.sugarlicious.model.CgmQuality
 import app.sugarlicious.model.CgmRangeClass
 import app.sugarlicious.model.CgmThresholds
@@ -14,10 +17,15 @@ import app.sugarlicious.model.GlucoseGraphScale
 import app.sugarlicious.model.GlucosePrediction
 import app.sugarlicious.model.GlucoseSample
 import app.sugarlicious.model.GraphAxisLayoutSpec
+import app.sugarlicious.model.GraphAxisScale
+import app.sugarlicious.model.GraphBounds
+import app.sugarlicious.model.GraphLowerBand
 import app.sugarlicious.model.GraphTimeWindow
 import app.sugarlicious.model.PredictionKind
 import app.sugarlicious.model.RangeExcursion
 import app.sugarlicious.model.RelativeGraphTimeAxis
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /** Semantic colors shared by the Sugarlicious Wear and G7 Collector graph adapters. */
 data class SharedWearCgmGraphPalette(
@@ -101,11 +109,42 @@ object DirectToWatchGraphDefaults {
         )
 }
 
-/** One canonical glucose Y scale for Mobile, SugarWear, Wear, complications and previews. */
+/** Graph scales for Wear app charts, watchface complications and watchface popups. */
 object WearCgmGraphScale {
     const val MAXIMUM_MG_DL = 400.0
+    val maximumOptionsMgDl = listOf(200, 250, 300, 350, 400)
+    private val compactLowerBand = GraphLowerBand(upperBound = 80.0, heightFraction = 0.03)
+    private const val COMPLICATION_RANGE_STEP_MG_DL = 20.0
+    private const val COMPLICATION_RANGE_PADDING_FRACTION = 0.15
 
     fun ratio(valueMgDl: Double): Double = GlucoseGraphScale.ratio(valueMgDl)
+
+    fun normalizeMaximumMgDl(value: Int): Int = value.takeIf(maximumOptionsMgDl::contains) ?: MAXIMUM_MG_DL.toInt()
+
+    internal fun fixedAxis(maximumMgDl: Int): GraphAxisScale =
+        GraphAxisScale(
+            CgmGraphScaleMode.STATIC,
+            GraphBounds(CgmGraphYScale.DEFAULT_MINIMUM_MG_DL, normalizeMaximumMgDl(maximumMgDl).toDouble()),
+        )
+
+    internal fun popupAxis(maximumMgDl: Int): GraphAxisScale =
+        GraphAxisScale(
+            CgmGraphScaleMode.STATIC,
+            GraphBounds(CgmGraphYScale.DEFAULT_MINIMUM_MG_DL, normalizeMaximumMgDl(maximumMgDl).toDouble()),
+            lowerBand = compactLowerBand,
+        )
+
+    /** Pad the visible readings and configured guides, then round outward to a 20 mg/dL interval. */
+    internal fun complicationAxis(visibleSamples: List<GlucoseSample>, thresholds: CgmThresholds): GraphAxisScale {
+        val lowest = minOf(thresholds.lowMgDl, visibleSamples.minOfOrNull(GlucoseSample::valueMgDl) ?: thresholds.lowMgDl)
+        val highest = maxOf(thresholds.highMgDl, visibleSamples.maxOfOrNull(GlucoseSample::valueMgDl) ?: thresholds.highMgDl)
+        val step = COMPLICATION_RANGE_STEP_MG_DL
+        val padding = maxOf(step, (highest - lowest) * COMPLICATION_RANGE_PADDING_FRACTION)
+        return GraphAxisScale(
+            CgmGraphScaleMode.DYNAMIC,
+            GraphBounds(floor((lowest - padding) / step) * step, ceil((highest + padding) / step) * step),
+        )
+    }
 }
 
 internal fun effectiveDotOutlineWidthDp(
@@ -132,6 +171,7 @@ data class SharedWearCgmGraphInput(
     val topLeftLabel: String = "",
     val outsideClipColor: Int = palette.background,
     val activeIdentity: CgmGraphSensorIdentity? = CgmGraphHistoryPresentation.latestIdentity(history),
+    val dynamicScale: Boolean = false,
 )
 
 data class SharedWearCgmGraphMetrics(
@@ -142,6 +182,7 @@ data class SharedWearCgmGraphMetrics(
     val lowY: Float,
     val liveX: Float,
     val sampleContourOffsetPx: Float = 0f,
+    val yScale: GraphAxisScale? = null,
 ) {
     fun xFor(
         window: GraphTimeWindow,
@@ -150,8 +191,11 @@ data class SharedWearCgmGraphMetrics(
 
     fun sampleXFor(window: GraphTimeWindow, timestampEpochMs: Long): Float = xFor(window, timestampEpochMs) - sampleContourOffsetPx
 
-    fun yFor(valueMgDl: Double): Float = plot.bottom - WearCgmGraphScale.ratio(valueMgDl).toFloat() * plot.height()
+    fun yFor(valueMgDl: Double): Float = graphY(plot, valueMgDl, yScale)
 }
+
+private fun graphY(plot: RectF, valueMgDl: Double, yScale: GraphAxisScale?): Float =
+    plot.bottom - (yScale?.ratio(valueMgDl) ?: WearCgmGraphScale.ratio(valueMgDl)).toFloat() * plot.height()
 
 internal data class WearMaximumScaleLayout(
     val labelX: Float,
@@ -190,6 +234,7 @@ object SharedWearCgmGraphRenderer {
         density: Float,
         thresholds: CgmThresholds,
         style: SharedWearCgmGraphStyle = SharedWearCgmGraphStyle(),
+        yScale: GraphAxisScale? = null,
     ): SharedWearCgmGraphMetrics {
         fun dp(value: Float) = value * density
         val dotInset =
@@ -213,15 +258,15 @@ object SharedWearCgmGraphRenderer {
         val rightInset = if (style.currentDotContourAtLiveEdge) 0f else dotInset
         val plot = RectF(left, top, axisLeft - dp(style.plotToScaleGapDp.coerceAtLeast(0f)) - rightInset, bottom)
 
-        fun y(value: Double): Float = plot.bottom - WearCgmGraphScale.ratio(value).toFloat() * plot.height()
         return SharedWearCgmGraphMetrics(
             visualBounds = RectF(0f, 0f, widthPx.toFloat(), visualBottom),
             plot = plot,
             axisLeftPx = axisLeft,
-            highY = y(thresholds.highMgDl),
-            lowY = y(thresholds.lowMgDl),
+            highY = graphY(plot, thresholds.highMgDl, yScale),
+            lowY = graphY(plot, thresholds.lowMgDl, yScale),
             liveX = plot.right,
             sampleContourOffsetPx = if (style.currentDotContourAtLiveEdge) dp(style.dotRadiusDp.coerceIn(1.5f, 6f) + (effectiveDotOutlineWidthDp(style, true) ?: 0f)) else 0f,
+            yScale = yScale,
         )
     }
 
@@ -257,7 +302,19 @@ object SharedWearCgmGraphRenderer {
                 textAlign = Paint.Align.CENTER
                 textSize = 10f * scaledDensity
             }
-        val metrics = metrics(widthPx, heightPx, density, input.thresholds, input.style)
+        val history =
+            input.history
+                .asSequence()
+                .filter {
+                    it.quality == CgmQuality.VALID &&
+                        it.valueMgDl.isFinite() &&
+                        it.valueMgDl in 20.0..1_000.0 &&
+                        it.measuredAtEpochMs in input.timeWindow.startEpochMs..input.timeWindow.endEpochMs
+                }.sortedBy(GlucoseSample::measuredAtEpochMs)
+                .distinctBy { listOf(it.sensorId, it.sessionId, it.sequenceNumber, it.measuredAtEpochMs, it.source) }
+                .toList()
+        val yScale = if (input.dynamicScale) WearCgmGraphScale.complicationAxis(history, input.thresholds) else null
+        val metrics = metrics(widthPx, heightPx, density, input.thresholds, input.style, yScale)
         val plot = metrics.plot
         val visual = metrics.visualBounds
         if (plot.width() <= 0f || plot.height() <= 0f) return null
@@ -278,17 +335,6 @@ object SharedWearCgmGraphRenderer {
         fill.color = palette.background
         canvas.drawRect(0f, 0f, widthPx.toFloat(), heightPx.toFloat(), fill)
 
-        val history =
-            input.history
-                .asSequence()
-                .filter {
-                    it.quality == CgmQuality.VALID &&
-                        it.valueMgDl.isFinite() &&
-                        it.valueMgDl in 20.0..1_000.0 &&
-                        it.measuredAtEpochMs in input.timeWindow.startEpochMs..input.timeWindow.endEpochMs
-                }.sortedBy(GlucoseSample::measuredAtEpochMs)
-                .distinctBy { listOf(it.sensorId, it.sessionId, it.sequenceNumber, it.measuredAtEpochMs, it.source) }
-                .toList()
         val predictions =
             input.predictions
                 .map { series ->
@@ -579,3 +625,11 @@ object SharedWearCgmGraphRenderer {
         canvas.drawText(label, layout.labelX, baseline, text)
     }
 }
+
+internal fun GraphAxisScale.includes(valueMgDl: Double): Boolean = valueMgDl in bounds.minimum..bounds.maximum
+
+internal fun Paint.graphLabelInk(text: String): Rect = Rect().apply { getTextBounds(text, 0, text.length, this) }
+
+internal fun graphScaleEndpointColor(rangeColor: Int): Int =
+    androidx.core.graphics.ColorUtils
+        .setAlphaComponent(rangeColor, 179)

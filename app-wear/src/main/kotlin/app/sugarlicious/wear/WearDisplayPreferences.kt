@@ -17,15 +17,7 @@ import app.sugarlicious.protocol.WatchGraphStyle
 import app.sugarlicious.protocol.WatchUiColors
 import app.sugarlicious.storage.TrendArrowStylePreferences
 import app.sugarlicious.storage.ensureSettingsSchema
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-
-internal fun shouldApplyCgmCollectorSourceTransition(
-    previous: WatchDataSource,
-    current: WatchDataSource,
-): Boolean = previous != current
+import app.sugarlicious.uishared.WearCgmGraphScale
 
 internal data class WearDisplayPreferences(
     val graphHours: Int = 6,
@@ -41,10 +33,12 @@ internal data class WearDisplayPreferences(
     val glucoseScalePercent: Int = GlucoseTrendSizing.DEFAULT_SCALE_PERCENT,
     val trendScalePercent: Int = GlucoseTrendSizing.DEFAULT_SCALE_PERCENT,
     val trendArrowStyle: TrendArrowStyle = TrendArrowStyle.defaults(AppearanceMode.DARK, 0xFFFFFFFF.toInt()),
+    val graphPopupMaximumMgDl: Int = WearCgmGraphScale.MAXIMUM_MG_DL.toInt(),
 ) {
     companion object {
         const val PREFS = "watch_display"
         private const val KEY_GRAPH_HOURS = "graph_hours"
+        private const val KEY_GRAPH_POPUP_MAXIMUM = "graph_popup_maximum_mg_dl"
         private const val KEY_SHOW_PREDICTIONS = "show_predictions"
         private const val KEY_GLUCOSE_UNIT = "glucose_unit"
         private const val KEY_DATA_SOURCE = "data_source"
@@ -145,6 +139,8 @@ internal data class WearDisplayPreferences(
                         .getInt(KEY_GRAPH_HOURS, 6)
                         .takeIf { it in allowedGraphHours }
                         ?: 6,
+                graphPopupMaximumMgDl =
+                    WearCgmGraphScale.normalizeMaximumMgDl(preferences.getInt(KEY_GRAPH_POPUP_MAXIMUM, WearCgmGraphScale.MAXIMUM_MG_DL.toInt())),
                 showPredictions =
                     preferences.getBoolean(KEY_SHOW_PREDICTIONS, false),
                 glucoseUnit = unit,
@@ -272,14 +268,13 @@ internal data class WearDisplayPreferences(
          * Records operational sync metadata without changing this app's display settings.
          *
          * Wear appearance, graph scale, units and visibility options are independent local state.
-         * A phone may still provide data and select the active source, but routine synchronization
-         * must never act as a remote appearance editor.
+         * The phone provides data and sync metadata. Routine synchronization leaves
+         * Wear appearance settings under local control.
          */
         fun save(
             context: Context,
             config: WatchConfig,
         ) {
-            val previousSource = read(context).dataSource
             val preferences =
                 context.getSharedPreferences(
                     PREFS,
@@ -294,7 +289,6 @@ internal data class WearDisplayPreferences(
                     putLong(KEY_SYNCED_AT, syncedAt)
                         .putString(KEY_DATA_SOURCE, WatchDataSource.PHONE.name)
                 }
-            notifyCgmCollectorSourceTransition(context, previousSource, WatchDataSource.PHONE)
         }
 
         fun saveLocal(
@@ -330,17 +324,6 @@ internal data class WearDisplayPreferences(
                 }
         }
 
-        private fun notifyCgmCollectorSourceTransition(
-            context: Context,
-            previous: WatchDataSource,
-            current: WatchDataSource,
-        ) {
-            if (!shouldApplyCgmCollectorSourceTransition(previous, current)) return
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                resolveAndPublishCurrentCgmAlertMode(context.applicationContext, current)
-            }
-        }
-
         private fun write(
             context: Context,
             mode: AppearanceMode,
@@ -359,6 +342,7 @@ internal data class WearDisplayPreferences(
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit {
                     putInt(KEY_GRAPH_HOURS, graphHours)
+                    putInt(KEY_GRAPH_POPUP_MAXIMUM, WearCgmGraphScale.normalizeMaximumMgDl(value.graphPopupMaximumMgDl))
                     putBoolean(KEY_SHOW_PREDICTIONS, value.showPredictions)
                     putString(KEY_GLUCOSE_UNIT, value.glucoseUnit.name)
                     putString(KEY_DATA_SOURCE, WatchDataSource.PHONE.name)

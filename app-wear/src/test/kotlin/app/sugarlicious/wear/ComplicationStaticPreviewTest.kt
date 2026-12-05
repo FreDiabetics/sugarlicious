@@ -14,10 +14,15 @@ import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.data.SmallImageComplicationData
 import androidx.wear.watchface.complications.data.parser.StaticPreviewDataParser
-import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceService
 import app.sugarlicious.complications.AllProviders
+import app.sugarlicious.complications.CgmDeltaRangedComplication
+import app.sugarlicious.complications.CgmValueAgeRangedComplication
 import app.sugarlicious.complications.DateComplication
+import app.sugarlicious.complications.GlucoseComplication
 import app.sugarlicious.complications.GlucoseGraphLargeComplication
+import app.sugarlicious.complications.GlucoseLongTextComplication
+import app.sugarlicious.complications.GlucoseRangedValueComplication
 import app.sugarlicious.complications.TirWeightedElementsComplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +71,7 @@ class ComplicationStaticPreviewTest {
             ComplicationType.SHORT_TEXT,
             ComplicationType.LONG_TEXT,
             ComplicationType.RANGED_VALUE,
+            ComplicationType.RANGED_VALUE,
             ComplicationType.SHORT_TEXT,
             ComplicationType.LONG_TEXT,
             ComplicationType.SHORT_TEXT,
@@ -80,6 +86,8 @@ class ComplicationStaticPreviewTest {
             ComplicationType.SHORT_TEXT,
             ComplicationType.SHORT_TEXT,
             ComplicationType.SHORT_TEXT,
+            ComplicationType.RANGED_VALUE,
+            ComplicationType.RANGED_VALUE,
             ComplicationType.SHORT_TEXT,
             ComplicationType.RANGED_VALUE,
             ComplicationType.SHORT_TEXT,
@@ -107,7 +115,7 @@ class ComplicationStaticPreviewTest {
 
     @Test
     fun `all providers expose their declared dynamic preview type`() {
-        assertEquals(43, publicProviders().size)
+        assertEquals(46, publicProviders().size)
         assertEquals(publicProviders().size, expectedTypes.size)
 
         publicProviders().zip(expectedTypes).forEach { (provider, expectedType) ->
@@ -121,20 +129,31 @@ class ComplicationStaticPreviewTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val staticResourceIds = mutableSetOf<Int>()
         val providerIconIds = mutableSetOf<Int>()
+        val glucoseProviders = setOf(GlucoseComplication::class.java, GlucoseLongTextComplication::class.java, GlucoseRangedValueComplication::class.java)
+        val dynamicPreviewProviders =
+            setOf(
+                GlucoseGraphLargeComplication::class.java,
+                TirWeightedElementsComplication::class.java,
+                CgmDeltaRangedComplication::class.java,
+                CgmValueAgeRangedComplication::class.java,
+            )
+        val glucoseDrop = app.sugarlicious.complications.R.drawable.ic_complication_glucose
 
         publicProviders().zip(expectedTypes).forEach { (provider, expectedType) ->
             val component = ComponentName(context, provider)
             val serviceInfo = context.packageManager.getServiceInfo(component, PackageManager.GET_META_DATA)
             val iconId = serviceInfo.iconResource
             assertNotEquals("Missing provider icon for ${provider.simpleName}", 0, iconId)
-            assertFalse("Shared provider icon for ${provider.simpleName}", providerIconIds.add(iconId).not())
+            if (provider in glucoseProviders) {
+                assertEquals("Glucose drop for ${provider.simpleName}", glucoseDrop, iconId)
+            } else {
+                assertNotEquals("Reserved glucose drop used by ${provider.simpleName}", glucoseDrop, iconId)
+                assertTrue("Shared provider icon for ${provider.simpleName}", providerIconIds.add(iconId))
+            }
 
-            val supportsStaticParser =
-                provider != GlucoseGraphLargeComplication::class.java &&
-                    provider != TirWeightedElementsComplication::class.java
             val previewResourceId = serviceInfo.metaData?.getInt(STATIC_PREVIEW_KEY) ?: 0
 
-            if (!supportsStaticParser) {
+            if (provider in dynamicPreviewProviders) {
                 assertEquals("Unsupported static type must use its dynamic provider preview", 0, previewResourceId)
                 assertNull(StaticPreviewDataParser.parsePreviewData(context, component))
                 return@forEach
@@ -153,7 +172,7 @@ class ComplicationStaticPreviewTest {
             assertMatchingFields(provider, staticData, dynamicData)
         }
 
-        assertEquals(41, staticResourceIds.size)
+        assertEquals(42, staticResourceIds.size)
         assertEquals(43, providerIconIds.size)
     }
 
@@ -186,10 +205,10 @@ class ComplicationStaticPreviewTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun buildService(provider: Class<*>): SuspendingComplicationDataSourceService =
+    private fun buildService(provider: Class<*>): ComplicationDataSourceService =
         Robolectric
             .buildService(
-                provider as Class<out SuspendingComplicationDataSourceService>,
+                provider as Class<out ComplicationDataSourceService>,
             ).create()
             .get()
 

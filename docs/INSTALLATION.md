@@ -28,7 +28,7 @@ Watchfaces verwenden; deren Layout wird dann vom jeweiligen Watchface bestimmt.
    das betreffende Watchface-Paket entfernen und nach der Wear-App erneut
    installieren oder die AAPS-Complications einmal manuell zuweisen.
 
-Wichtig: Die sechs Sugarlicious-Watchfaces sind eigenständige WFF-Apps. Die
+Wichtig: Die beiden Sugarlicious-Watchfaces sind eigenständige WFF-Apps. Die
 Installation von `app-wear-debug.apk` installiert sie nicht automatisch. Für
 einen vollständigen lokalen Build mit Tests und Installation aller Apps und
 Watchfaces genügt bei verbundenem Telefon und verbundener Watch:
@@ -42,11 +42,8 @@ Wireless-Debugging-Seriennummern funktionieren gleichermaßen. Bei mehreren
 Telefonen oder Watches kann die Auswahl mit `-PhoneSerial` beziehungsweise
 `-WatchSerial` eindeutig vorgegeben werden.
 
-Anschließend erscheinen `Sugarlicious Digital`, `Sugarlicious Analog`,
-`Sugarlicious Orbit`, `Sugarlicious Rings`, `Sugarlicious Graph` und
-`Vigil` in der Watchface-Auswahl. Das SugarWear-Watchface wird in
-der Sugarlicious-Auswahl freigegeben, sobald die Dexcom-G7-Watch-Datenquelle
-aktiviert oder als aktive Quelle erkannt ist. Falls Galaxy Wearable die Liste
+Anschließend erscheinen ApeX und Orbit in der Watchface-Auswahl.
+Falls Galaxy Wearable die Liste
 noch zwischengespeichert hat, die Auswahl auf der Uhr durch langes Drücken des
 Zifferblatts öffnen oder Galaxy Wearable neu starten.
 
@@ -81,8 +78,7 @@ sind semantisch; Farbe, Schrift und Anordnung bestimmt das fremde Watchface.
 Für kontrollierte Optik stehen die Bild-/Graph-Provider und die mitgelieferten
 WFF-Pakete bereit.
 
-Die Originalpakete heißen Sugarlicious Digital, Analog, Orbit, Rings, Graph und
-SugarWear. Die vier analogen Varianten besitzen kräftige eigene Baton-Zeiger,
+ApeX und Orbit besitzen eigene Baton-Zeiger,
 AOD sowie Graph- und kreisförmig nutzbare `RANGED_VALUE`-Slots. Die Zeiger sind
 eine Eigenentwicklung und keine kopierten Apple-Assets.
 

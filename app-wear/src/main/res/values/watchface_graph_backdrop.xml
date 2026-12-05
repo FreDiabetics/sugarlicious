@@ -1,0 +1,17 @@
+<resources>
+    <!-- The window compositor applies these effects to the live watchface below the popup. -->
+    <style name="WatchfaceGraphOverlayTheme" parent="WearTheme">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.32</item>
+        <item name="android:windowBlurBehindEnabled">true</item>
+        <item name="android:windowBlurBehindRadius">16dp</item>
+    </style>
+    <declare-styleable name="WatchfaceGraphBackdrop">
+        <attr name="android:backgroundDimAmount" />
+        <attr name="android:windowBlurBehindRadius" />
+    </declare-styleable>
+    <fraction name="watchface_graph_dim_without_blur">55%</fraction>
+</resources>

@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -15,7 +14,7 @@ import androidx.core.content.edit
 import app.sugarlicious.complications.ActiveComplicationRegistry
 import app.sugarlicious.complications.ActiveProviderUpdates
 import app.sugarlicious.complications.ComplicationUpdatePlanner
-import app.sugarlicious.complications.DirectSensorReadingResolver
+import app.sugarlicious.complications.withoutDirectToWatchInput
 import app.sugarlicious.model.CanonicalCgmHistory
 import app.sugarlicious.model.DiagnosticSeverity
 import app.sugarlicious.model.GlucoseSample
@@ -97,7 +96,7 @@ internal data class PendingStateDelivery(
             return PendingStateDelivery(
                 payload = payload,
                 transport = transport,
-                state = envelope?.state,
+                state = envelope?.state?.withoutDirectToWatchInput(),
                 eventId = envelope?.eventId,
                 generatedAtEpochMs = envelope?.generatedAtEpochMs,
             )
@@ -285,7 +284,6 @@ class StateDataLayerService : WearableListenerService() {
                         event.sourceNodeId,
                     )
                 }
-            WearProtocol.CGM_SETUP_PATH -> configureCgmCollector(event)
             WearProtocol.DIAGNOSTICS_REQUEST_PATH ->
                 scope.launch {
                     runCatching { sendWatchDiagnostics(applicationContext, event.sourceNodeId) }
@@ -300,44 +298,6 @@ class StateDataLayerService : WearableListenerService() {
                             )
                         }
                 }
-        }
-    }
-
-    private fun configureCgmCollector(event: MessageEvent) {
-        val command = runCatching { WearProtocol.decodeCgmSetup(event.data) }.getOrNull()
-        if (command == null) {
-            scope.launch {
-                applicationContext.recordWatchDiagnostic(
-                    "G7",
-                    "G7-SETUP-401",
-                    "Invalid G7 setup command",
-                    DiagnosticSeverity.WARNING,
-                )
-            }
-            return
-        }
-        val intent =
-            Intent("app.aapswear.g7watch.CONFIGURE")
-                .setComponent(
-                    ComponentName(
-                        "app.sugarwear",
-                        "app.sugarwear.CgmSetupReceiver",
-                    ),
-                ).putExtra("pairing_code", command.pairingCode)
-                .putExtra("sensor_serial", command.sensorSerial)
-                .putExtra("gtin", command.gtin)
-        sendBroadcast(intent, "app.sugarwear.permission.CONFIGURE_G7")
-        scope.launch {
-            applicationContext.recordWatchDiagnostic(
-                "G7",
-                "G7-SETUP-200",
-                "G7 setup forwarded to collector",
-                metadata =
-                    mapOf(
-                        "serialAvailable" to !command.sensorSerial.isNullOrBlank(),
-                        "gtinAvailable" to !command.gtin.isNullOrBlank(),
-                    ),
-            )
         }
     }
 
@@ -491,21 +451,11 @@ class StateDataLayerService : WearableListenerService() {
         WearDisplayPreferences.applySyncedColors(this, sync)
         requestAllComplicationUpdates()
         requestSugarliciousTileUpdates(this)
-        sendBroadcast(
-            Intent("app.aapswear.g7watch.APPLY_GRAPH_COLORS")
-                .setComponent(
-                    ComponentName(
-                        "app.sugarwear",
-                        "app.sugarwear.CgmColorSyncReceiver",
-                    ),
-                ).putExtra("color_payload", payload),
-            "app.sugarwear.permission.CONFIGURE_G7",
-        )
         scope.launch {
             applicationContext.recordWatchDiagnostic(
                 "CONFIG",
                 "COLOR-SYNC-200",
-                "Mobile graph colors applied on Wear and forwarded to G7 Collector",
+                "Mobile graph colors applied on Sugarlicious Wear",
                 metadata = mapOf("schemaVersion" to sync.schemaVersion, "sentAtEpochMs" to sync.sentAtEpochMs),
             )
         }
@@ -549,7 +499,7 @@ class StateDataLayerService : WearableListenerService() {
                 return@withLock
             }
             val store = therapyStore.get()
-            val old = store.state.first()
+            val old = store.state.first()?.withoutDirectToWatchInput()
             val now = System.currentTimeMillis()
 
             // MessageClient and DataClient intentionally carry the same state. They are
@@ -609,15 +559,6 @@ class StateDataLayerService : WearableListenerService() {
                     ).withHistoryDerivedDelta(app.sugarlicious.model.TrendRateProfile.SUGARLICIOUS)
             if (!hasMeaningfulPhoneStateChange(old, merged)) return@withLock
 
-            val selectedSource = WearDisplayPreferences.read(this@StateDataLayerService).dataSource
-            val canonicalForAlerts =
-                DirectSensorReadingResolver.resolve(
-                    context = this@StateDataLayerService,
-                    fallback = merged,
-                    nowEpochMs = now,
-                    dataSource = selectedSource,
-                )
-            publishCgmAlertMode(this@StateDataLayerService, selectedSource, canonicalForAlerts)
             applicationContext.recordWatchDiagnostic(
                 "PREDICTION",
                 if (incoming.glucosePredictions.isEmpty() &&

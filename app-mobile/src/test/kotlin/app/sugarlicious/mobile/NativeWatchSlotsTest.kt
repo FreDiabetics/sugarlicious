@@ -67,31 +67,39 @@ class NativeWatchSlotsTest {
             source("sugarlicious-analog")
                 .inputStream()
                 .use(::readNativeWatchSlots)
-                .single { it.id == 0 }
+                .single { it.id == 10 }
                 .templates
                 .getValue("RANGED_VALUE")
         val orbit =
             source("sugarlicious-orbit")
                 .inputStream()
                 .use(::readNativeWatchSlots)
-                .single { it.id == 0 }
+                .single { it.id == 10 }
                 .templates
                 .getValue("RANGED_VALUE")
         assertEquals(0xFFFFCCB1.toInt(), apex.iconColor)
-        assertEquals(0x37FF935C, apex.trackColor)
+        assertEquals(0x4DFF935C, apex.trackColor)
         assertEquals(0xFFFF5F0D.toInt(), apex.fillColor)
-        assertEquals(0xFFD4DAB6.toInt(), orbit.iconColor)
-        assertEquals(0x3CA4AF73, orbit.trackColor)
-        assertEquals(0xFF758544.toInt(), orbit.fillColor)
+        assertEquals(0xFFFF5F0D.toInt(), orbit.iconColor)
+        assertEquals(0xFF191919.toInt(), orbit.trackColor)
+        assertEquals(0xFFFF5F0D.toInt(), orbit.fillColor)
     }
 
     @Test
     fun `slot display swaps preserve each native slot identity`() {
         val apex = source("sugarlicious-analog").inputStream().use(::readNativeWatchSlots)
         val orbit = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
-        assertEquals(listOf(0, 1, 4, 5, 3, 2, 6), nativeSlotEditorOrder(0, apex).map { it.id })
-        assertEquals(listOf(0, 7, 4, 5, 3, 2), nativeSlotEditorOrder(2, orbit).map { it.id })
+        assertEquals(listOf(10, 1, 4, 5, 3, 11, 6), nativeSlotEditorOrder(0, apex).map { it.id })
+        assertEquals(listOf(10, 7, 4, 5, 3, 11), nativeSlotEditorOrder(2, orbit).map { it.id })
         assertTrue(nativeSlotEditorOrder(0, apex).all { it === apex.single { original -> original.id == it.id } })
+    }
+
+    @Test
+    fun `Orbit steps mask uses the native group position and palette`() {
+        val orbit = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
+        val steps = orbit.single { it.systemProvider == "STEP_COUNT" }.templates.getValue("RANGED_VALUE")
+        assertEquals(NativeSlotBounds("BoundingBox", 308f, 64f, 32f, 32f), steps.icon)
+        assertEquals(0xFFFF5F0D.toInt(), steps.iconColor)
     }
 
     @Test
@@ -126,7 +134,7 @@ class NativeWatchSlotsTest {
         )
         assertTrue(
             slots
-                .single { it.id == 0 }
+                .single { it.id == 10 }
                 .templates
                 .getValue("RANGED_VALUE")
                 .texts
@@ -143,8 +151,9 @@ class NativeWatchSlotsTest {
                 .single { it.id == 4 }
                 .templates
                 .getValue("SHORT_TEXT")
-        assertEquals(0xFFFFCCB1.toInt(), apex.texts.single { it.expression.contains("TEXT") }.color)
-        assertEquals(0xFFA4AF73.toInt(), apex.texts.single { it.expression.contains("TITLE") }.color)
+        val apexText = resolveNativeTemplateText(apex, "IOB", "1 U")
+        assertEquals(0xFFFFCCB1.toInt(), apexText.single { it.value == "1\u2009U" }.template.color)
+        assertEquals(0xFFA4AF73.toInt(), apexText.single { it.value == "IOB" }.template.color)
         val orbit =
             source("sugarlicious-orbit")
                 .inputStream()
@@ -152,8 +161,8 @@ class NativeWatchSlotsTest {
                 .single { it.id == 3 }
                 .templates
                 .getValue("SHORT_TEXT")
-        assertEquals(0xFFD4DAB6.toInt(), orbit.texts.single { it.expression.contains("TEXT") }.color)
-        assertEquals(0xFFA4AF73.toInt(), orbit.texts.single { it.expression.contains("TITLE") }.color)
+        assertEquals(0xFFFFFFFF.toInt(), orbit.texts.single { it.expression.contains("TEXT") }.color)
+        assertEquals(0xFFFFFFFF.toInt(), orbit.texts.single { it.expression.contains("TITLE") }.color)
         assertEquals(0xFF123456.toInt(), resolveNativeFontColor("#FF123456", emptyMap()))
         assertEquals(0xFF123456.toInt(), resolveNativeFontColor("[COMPLICATION.RANGED_VALUE_COLORS]", mapOf("materialAccent" to listOf(0xFF123456.toInt()))))
     }
@@ -188,8 +197,15 @@ class NativeWatchSlotsTest {
         assertEquals(2, resolved.size)
         assertEquals(setOf("1.2\u2009U", "15\u2009g"), resolved.map { it.value }.toSet())
         assertEquals(setOf(210f, 255f), resolved.map { it.template.bounds.y }.toSet())
-        val date = resolveNativeTemplateText(middle.templates.getValue("SHORT_TEXT"), "", "Sonntag")
+        val date = resolveNativeTemplateText(middle.templates.getValue("SHORT_TEXT"), "", "Sonntag", hasIcon = true)
         assertEquals("Sonntag", date.single().value)
+        assertEquals(
+            255f,
+            date
+                .single()
+                .template.bounds.y,
+            .01f,
+        )
     }
 
     @Test
@@ -204,7 +220,7 @@ class NativeWatchSlotsTest {
     @Test
     fun `dynamic templates retain native Orbit text radius independently of touch bounds`() {
         val slots = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
-        val upperLeft = slots.single { it.id == 0 }
+        val upperLeft = slots.single { it.id == 10 }
         val text =
             upperLeft.templates
                 .getValue("RANGED_VALUE")
@@ -219,7 +235,7 @@ class NativeWatchSlotsTest {
     @Test
     fun `native candidates match each slot supported data formats`() {
         val slots = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
-        val outer = slots.single { it.id == 0 }
+        val outer = slots.single { it.id == 10 }
         assertTrue(eligibleNativeVariants(outer).all { it.type.name in outer.supportedTypes })
         assertTrue(eligibleNativeVariants(outer).none { it.type == ComplicationVariantType.SMALL_IMAGE })
     }
@@ -239,7 +255,7 @@ class NativeWatchSlotsTest {
             source("sugarlicious-analog")
                 .inputStream()
                 .use(::readNativeWatchSlots)
-                .single { it.id == 0 }
+                .single { it.id == 10 }
                 .bounds
         val preview = nativeSlotPreviewBounds(original)
         assertEquals(original.thickness + 24f, preview.thickness, 0f)
@@ -253,7 +269,7 @@ class NativeWatchSlotsTest {
     fun `expanded content never crosses adjoining outer slots but uses free arc gaps`() {
         val apexSlots = source("sugarlicious-analog").inputStream().use(::readNativeWatchSlots)
         val apex = apexSlots.map { it.bounds }
-        val a = nativeSlotPreviewContentBounds(apexSlots.single { it.id == 0 }.bounds, apex)
+        val a = nativeSlotPreviewContentBounds(apexSlots.single { it.id == 10 }.bounds, apex)
         assertEquals(270f, a.startAngle, 0f)
         assertEquals(360f, a.endAngle, 0f)
         val orbit = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots).map { it.bounds }
@@ -264,19 +280,20 @@ class NativeWatchSlotsTest {
 
     @Test
     fun `slot previews omit fixed graph and retain native editor names and scene order`() {
-        val slots = source("sugarlicious-analog").inputStream().use(::readNativeWatchSlots)
-        assertEquals((0..6).toSet(), nativeSlotPreviewEntries(slots).map { it.id }.toSet())
-        assertEquals("Outer upper left", slots.single { it.id == 0 }.displayName)
+        val slots = projectFile("app-mobile/build/generated/nativeWatchSlotRes/raw/native_apex_slots.xml").inputStream().use(::readNativeWatchSlots)
+        assertEquals(setOf(10, 1, 11, 3, 4, 5, 6), nativeSlotPreviewEntries(slots).map { it.id }.toSet())
+        assertEquals("Oben links", slots.single { it.id == 10 }.displayName)
         val orbit = projectFile("app-mobile/build/generated/nativeWatchSlotRes/raw/native_orbit_slots.xml").inputStream().use(::readNativeWatchSlots)
-        assertEquals(listOf(0, 7, 2, 3, 4, 5), nativeSlotPreviewEntries(orbit).map { it.id })
+        assertEquals(listOf(10, 7, 11, 3, 4, 5), nativeSlotPreviewEntries(orbit).map { it.id })
         assertEquals(listOf("Oben links", "Oben rechts", "Unten rechts", "Unten links", "Innen außen", "Innen"), nativeSlotPreviewEntries(orbit).map { it.displayName })
     }
 
     @Test
     fun `isolated previews retain native provider and format without watchface artwork`() {
         val slots = source("sugarlicious-analog").inputStream().use(::readNativeWatchSlots)
-        assertTrue(slots.single { it.id == 0 }.provider.endsWith("IobRangedValueComplication"))
-        assertEquals("RANGED_VALUE", slots.single { it.id == 0 }.providerType)
+        assertTrue(slots.single { it.id == 10 }.provider.endsWith("CgmDeltaRangedComplication"))
+        assertTrue(slots.single { it.id == 11 }.provider.endsWith("CgmValueAgeRangedComplication"))
+        assertEquals("RANGED_VALUE", slots.single { it.id == 10 }.providerType)
         assertEquals("WATCH_BATTERY", slots.single { it.id == 1 }.systemProvider)
     }
 
@@ -284,8 +301,8 @@ class NativeWatchSlotsTest {
     fun `all editable scene slots are shown without flavor duplicates or fixed internal providers`() {
         val apex = source("sugarlicious-analog").inputStream().use(::readNativeWatchSlots)
         val orbit = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
-        assertEquals((0..6).toSet(), apex.map { it.id }.toSet())
-        assertEquals(setOf(0, 2, 3, 4, 5, 7), orbit.map { it.id }.toSet())
+        assertEquals(setOf(10, 1, 11, 3, 4, 5, 6), apex.map { it.id }.toSet())
+        assertEquals(setOf(10, 7, 11, 3, 4, 5), orbit.map { it.id }.toSet())
         assertEquals(7, apex.size)
         assertEquals(6, orbit.size)
         assertTrue(apex.all { it.supportedTypes.isNotEmpty() })
@@ -299,9 +316,9 @@ class NativeWatchSlotsTest {
         assertEquals(90f, arc.bounds.endAngle, 0f)
         assertEquals(440f, arc.bounds.width, 0f)
         val circle = slots.single { it.id == 4 }
-        assertEquals(83f, circle.bounds.x, 0f)
-        assertEquals(195f, circle.bounds.y, 0f)
-        assertEquals(123f, circle.bounds.width, 0f)
+        assertEquals(77f, circle.bounds.x, 0f)
+        assertEquals(189f, circle.bounds.y, 0f)
+        assertEquals(135f, circle.bounds.width, 0f)
     }
 
     private fun source(face: String): File = projectFile("watchfaces/$face/src/main/res/raw/watchface.xml")

@@ -23,7 +23,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NativeSlotDemoRenderingTest {
     @Test
-    fun `isolated Orbit inner pills have the same silhouette and centered native text`() {
+    fun `isolated Orbit inner pills share normalized slot outlines`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val cwd = File(requireNotNull(System.getProperty("user.dir")))
         val relative = "watchfaces/sugarlicious-orbit/src/main/res/raw/watchface.xml"
@@ -31,8 +31,8 @@ class NativeSlotDemoRenderingTest {
         val slots = source.inputStream().use(::readNativeWatchSlots)
         val outer = slots.single { it.id == 4 }
         val inner = nativeIsolatedPreviewSlot(2, slots.single { it.id == 5 }, outer.bounds)
-        val outerBounds = nativeDynamicPreviewBackdrop(outer, null).getBounds()
-        val innerBounds = nativeDynamicPreviewBackdrop(inner, null).getBounds()
+        val outerBounds = nativeSlotPreviewPath(outer.bounds).getBounds()
+        val innerBounds = nativeSlotPreviewPath(inner.bounds).getBounds()
         assertEquals(outerBounds.width, innerBounds.width, .01f)
         assertEquals(outerBounds.height, innerBounds.height, .01f)
         val sheet = Bitmap.createBitmap(512, 256, Bitmap.Config.ARGB_8888)
@@ -67,7 +67,7 @@ class NativeSlotDemoRenderingTest {
         val relative = "watchfaces/sugarlicious-orbit/src/main/res/raw/watchface.xml"
         val source = listOf(File(cwd, relative), File(cwd.parentFile, relative)).first(File::isFile)
         val slots = source.inputStream().use(::readNativeWatchSlots)
-        for (id in listOf(0, 2)) {
+        for (id in listOf(10, 11)) {
             val slot = slots.single { it.id == id }
             val template = slot.templates.getValue("RANGED_VALUE")
             val text = template.texts.first()

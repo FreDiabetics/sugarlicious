@@ -64,8 +64,11 @@ class TherapyComplicationsTest {
 
     @Test
     fun `all documented providers remain active`() {
-        val internalGraphs = setOf(NativeApexGraphComplication::class.java, NativeOrbitGraphComplication::class.java)
-        assertEquals(44, AllProviders.classes.distinct().count { it !in internalGraphs })
+        val internalGraphs = setOf(NativeApexGraphComplication::class.java, NativeOrbitGraphComplication::class.java, NativeOrbitLayeredGraphComplication::class.java)
+        assertEquals(47, AllProviders.classes.distinct().count { it !in internalGraphs })
+        assertTrue(ApexGlucoseRangeComplication::class.java in AllProviders.classes)
+        assertTrue(CgmDeltaRangedComplication::class.java in AllProviders.classes)
+        assertTrue(CgmValueAgeRangedComplication::class.java in AllProviders.classes)
         assertTrue(internalGraphs.all { it in AllProviders.classes })
         assertEquals(GlucoseComplication::class.java, AllProviders.classes.first())
         assertTrue(DateComplication::class.java in AllProviders.classes)

@@ -10,9 +10,9 @@ class SecondsMotionTest {
         val strings = parseXml(res.resolve("values/strings.xml"))
         configureOrbitSecondsMotion(face, strings)
         configureOrbitSecondsMotion(face, strings)
-        val config = face.need("UserConfigurations/ListConfiguration[@id='secondsMotion']")
-        assertEquals("0", config.attr("defaultValue"))
-        assertEquals(listOf("0", "1"), config.children().map { it.attr("id") })
+        val config = face.need("UserConfigurations/ListConfiguration[@id='secondSweep']")
+        assertEquals("1", config.attr("defaultValue"))
+        assertEquals(listOf("0", "0_tick", "1", "1_tick", "2", "2_tick", "3"), config.children().map { it.attr("id") })
         val hands = face.need("Scene/Group[@name='hands']")
         val ticks = hands.all(".//SecondHand[Tick]")
         val smooth = hands.all(".//SecondHand[Sweep]")
@@ -22,10 +22,14 @@ class SecondsMotionTest {
             assertEquals("0.1", hand.need("Tick").attr("duration"))
             assertEquals("0.2", hand.need("Tick").attr("strength"))
             assertEquals("0", hand.need("Variant[@mode='AMBIENT']").attr("value"))
-            val wrapper = hand.parentNode.parentNode as org.w3c.dom.Element
-            assertTrue("secondsMotion" in wrapper.need("Transform").attr("value"))
+            val gates =
+                generateSequence(hand.parentNode) { it.parentNode }
+                    .filterIsInstance<org.w3c.dom.Element>()
+                    .filter { it.tagName == "Condition" }
+                    .flatMap { it.all("Expressions/Expression").asSequence() }
+            assertTrue(gates.any { "[CONFIGURATION.secondSweep]" in it.textContent })
         }
         assertEquals(4, face.need("UserConfigurations/ListConfiguration[@id='apexHands']").children().size)
-        assertEquals(4, face.need("UserConfigurations/ListConfiguration[@id='secondSweep']").children().size)
+        assertNull(face.one("UserConfigurations/ListConfiguration[@id='secondsMotion']"))
     }
 }

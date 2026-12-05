@@ -5,7 +5,9 @@ import org.w3c.dom.Element
 /** The existing complication carries two masks; WFF alone supplies both editor colors. */
 internal fun configureWatchfaceGraphPopup(root: Element, family: String) {
     require(family in setOf("orbit", "apex"))
+    if (root.one("Scene//PartImage[@name='graph-panel-mask']") != null) return
     val orbit = family == "orbit"
+    val selectableOrbitArc = orbit && root.one("UserConfigurations/ListConfiguration[@id='arcContent']") != null
     val configuration = if (orbit) "primary" else "materialAccent"
     val accentConfiguration = if (orbit) "secondary" else "materialSubTheme"
     val clip = root.need(".//Group[@name='${if (orbit) "graph-clipped" else "graph-clipped-content"}']")
@@ -56,7 +58,7 @@ internal fun configureWatchfaceGraphPopup(root: Element, family: String) {
         val outline = palette[1]
         val expression = "graphPopup_${family}_$index"
         val paletteMatch = "${comparison(configuration, color)} && ${comparison(configuration, outline, 1)}"
-        expressions.add("Expression", "name" to expression).textContent = if (orbit) "$paletteMatch && [CONFIGURATION.arcContent] == \"3\"" else paletteMatch
+        expressions.add("Expression", "name" to expression).textContent = if (selectableOrbitArc) "$paletteMatch && [CONFIGURATION.arcContent] == \"3\"" else paletteMatch
         val inner = outer.add("Compare", "expression" to expression).add("Condition")
         val innerExpressions = inner.add("Expressions")
         colors(accentConfiguration).forEachIndexed { accentIndex, accent ->

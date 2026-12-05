@@ -7,7 +7,7 @@ import org.gradle.api.tasks.TaskAction
 import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
-    id("com.google.dagger.hilt.android") version "2.60.1" apply false
+    id("com.google.dagger.hilt.android") version "2.61" apply false
     id("com.google.devtools.ksp") version "2.3.13" apply false
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false
@@ -48,7 +48,6 @@ extra["productInstallTaskName"] = "installSugarliciousDebug"
 extra["productPhoneApks"] = listOf("app-mobile/build/outputs/apk/debug/app-mobile-debug.apk")
 extra["productWatchApks"] = listOf(
     "app-wear/build/outputs/apk/debug/app-wear-debug.apk",
-    "watchfaces/sugarlicious-digital/build/outputs/apk/release/sugarlicious-digital-release.apk",
     "watchfaces/sugarlicious-analog/build/outputs/apk/release/sugarlicious-analog-release.apk",
     "watchfaces/sugarlicious-orbit/build/outputs/apk/release/sugarlicious-orbit-release.apk",
 )
@@ -58,7 +57,6 @@ tasks.named("installSugarliciousDebug") {
     dependsOn(
         ":app-mobile:assembleDebug",
         ":app-wear:assembleDebug",
-        ":watchfaces:sugarlicious-digital:assembleRelease",
         ":watchfaces:sugarlicious-analog:assembleRelease",
         ":watchfaces:sugarlicious-orbit:assembleRelease",
     )

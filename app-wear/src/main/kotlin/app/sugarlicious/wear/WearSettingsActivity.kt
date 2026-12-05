@@ -31,6 +31,7 @@ import app.sugarlicious.protocol.WatchGraphColors
 import app.sugarlicious.protocol.WatchUiColors
 import app.sugarlicious.uishared.SharedColorEditor
 import app.sugarlicious.uishared.SharedNumberEditor
+import app.sugarlicious.uishared.WearCgmGraphScale
 import app.sugarlicious.uishared.WearSettingsUi
 import dagger.hilt.android.lifecycle.withCreationCallback
 import kotlin.math.roundToInt
@@ -327,6 +328,15 @@ class WearSettingsActivity : ComponentActivity() {
                 switchRow("Kachelkontur", current.graphStyle.borderEnabled) {
                     save(current.copy(graphStyle = current.graphStyle.copy(borderEnabled = it)))
                 },
+                cardParams(),
+            )
+
+            section(getString(R.string.watchface_graph_maximum_title))
+            contentRoot.addView(
+                choiceRow(
+                    WearCgmGraphScale.maximumOptionsMgDl.map { formatGlucoseThreshold(it, current.glucoseUnit) to it },
+                    current.graphPopupMaximumMgDl,
+                ) { save(current.copy(graphPopupMaximumMgDl = it)) },
                 cardParams(),
             )
 

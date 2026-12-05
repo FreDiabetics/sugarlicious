@@ -1,6 +1,4 @@
-// One canonical convention script for both independently configured products.
 // Dynamic extension access keeps applied-script and Android plugin classloaders separate.
-def sharedSourceRoot = rootProject.findProperty('sharedSourceRoot') ?: rootProject.projectDir
 
 subprojects {
     tasks.withType(Test).configureEach {
@@ -20,7 +18,7 @@ subprojects {
         ])
         if (path.startsWith(':watchfaces:')) {
             android.sourceSets.getByName('main').res.directories.add(
-                new File(sharedSourceRoot, 'watchfaces/shared-res').absolutePath)
+                rootProject.file('watchfaces/shared-res').absolutePath)
             // WFF XML/schema and code-free APK checks cover platform-loaded resources.
             android.lint.disable.addAll([
                 'UnusedResources', 'NotShrinkingResources', 'IconLauncherShape', 'VectorRaster'
@@ -32,7 +30,7 @@ subprojects {
         tasks.withType(detektType).configureEach {
             jvmTarget.set('17')
             buildUponDefaultConfig = true
-            config.setFrom(new File(sharedSourceRoot, 'config/detekt/detekt.yml'))
+            config.setFrom(rootProject.file('config/detekt/detekt.yml'))
         }
     }
 }

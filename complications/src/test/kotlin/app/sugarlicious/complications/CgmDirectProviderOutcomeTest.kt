@@ -1,7 +1,6 @@
 package app.sugarlicious.complications
 
 import android.content.Context
-import android.database.MatrixCursor
 import androidx.test.core.app.ApplicationProvider
 import app.sugarlicious.model.CgmQuality
 import app.sugarlicious.model.DataSourceId
@@ -56,17 +55,6 @@ class CgmDirectProviderOutcomeTest {
     }
 
     @Test
-    fun `Android provider reads explicit paused lifecycle independently of sensor state`() {
-        val outcome =
-            AndroidDirectCgmProvider(context) { uri ->
-                emptyCursor(uri.lastPathSegment == "state").apply {
-                    if (uri.lastPathSegment == "state") addRow(arrayOf<Any>("ACTIVE", "UNINITIALIZED", 0))
-                }
-            }.read()
-        assertEquals(false, (outcome as DirectProviderOutcome.Success).snapshot.status?.collectorEnabled)
-    }
-
-    @Test
     fun `empty unavailable denied and malformed outcomes remain distinct and non throwing`() {
         val outcomes =
             listOf(
@@ -90,31 +78,6 @@ class CgmDirectProviderOutcomeTest {
             )
         }
     }
-
-    @Test
-    fun `Android provider classifies empty unavailable denied and malformed cursors`() {
-        val empty = AndroidDirectCgmProvider(context) { uri -> emptyCursor(uri.lastPathSegment == "state") }.read()
-        val unavailable = AndroidDirectCgmProvider(context) { throw UnsupportedOperationException("offline") }.read()
-        val denied = AndroidDirectCgmProvider(context) { throw SecurityException("denied") }.read()
-        val malformed =
-            AndroidDirectCgmProvider(context) {
-                MatrixCursor(arrayOf("unexpected")).apply { addRow(arrayOf("value")) }
-            }.read()
-
-        assertEquals(DirectProviderOutcome.Empty, empty)
-        assertEquals(DirectProviderOutcome.Failure(ProviderFailureKind.UNAVAILABLE), unavailable)
-        assertEquals(DirectProviderOutcome.Failure(ProviderFailureKind.DENIED), denied)
-        assertEquals(DirectProviderOutcome.Failure(ProviderFailureKind.MALFORMED), malformed)
-    }
-
-    private fun emptyCursor(status: Boolean): MatrixCursor =
-        MatrixCursor(
-            if (status) {
-                arrayOf("sensor_state", "session_state", "collector_enabled")
-            } else {
-                arrayOf("status", "glucose", "sensor_id", "session_id", "sequence_number", "measured_at", "received_at", "delta", "trend", "trend_rate")
-            },
-        )
 
     private fun resolve(outcome: DirectProviderOutcome): TherapyDisplayState? =
         DirectSensorReadingResolver.resolve(

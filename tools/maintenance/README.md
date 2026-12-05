@@ -1,13 +1,12 @@
 # Kotlin maintenance tools
 
-One Kotlin/JVM application owns product migration, watchface transformations,
-artwork import, raster rendering and code-free Vigil verification. SugarWear
-references this module through its pinned `shared/sugarlicious` submodule;
-there is no second source copy. No project-owned Python runtime is used.
+This Kotlin/JVM application handles product migration, watchface transformations,
+artwork import and raster rendering. Each product builds its own maintenance module.
+The tooling runs on the JVM.
 
 ## Run
 
-From either product root, use JDK 21 and the existing Gradle wrapper:
+From the Sugarlicious root, use JDK 21 and the existing Gradle wrapper:
 
 ```powershell
 .\gradlew.bat :tools:maintenance:run --args="--help"
@@ -83,14 +82,11 @@ and the Pillow license notice in `PillowRaster.kt`.
 
 Tests cover independent pre-migration image/XML goldens, live source contracts,
 CLI parsing, fake-ADB preflight/acknowledgment/rollback, palettes, presets,
-geometry, weather mappings and native hands. SugarWear additionally enables
-`src/standaloneTest/kotlin` for its own build, brand and Vigil source contracts.
+geometry, weather mappings and native hands. SugarWear's build, brand and Vigil
+source tests live in SugarWear's own checkout.
 No real sensor or device migration is performed by tests.
 
 Orbit's fixed measured geometry is declarative WFF under `src/main/resources/orbit`;
 Kotlin supplies current palettes/weather/defaults and transformations. XML
 comparison preserves structure, order and expressions; numeric literals allow
 12 significant digits for CPython/libm versus JVM trigonometric rounding.
-
-For development against a separate reviewed canonical checkout, SugarWear
-accepts `-PsharedSourceRoot=ABSOLUTE_PATH`. Normal builds use the pinned submodule.

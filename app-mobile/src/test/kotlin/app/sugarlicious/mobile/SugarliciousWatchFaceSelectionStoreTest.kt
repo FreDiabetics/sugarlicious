@@ -2,12 +2,9 @@ package app.sugarlicious.mobile
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.sugarlicious.model.DataSourceId
-import app.sugarlicious.model.TherapyDisplayState
 import app.sugarlicious.protocol.WatchRuntimeStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,11 +22,11 @@ class SugarliciousWatchFaceSelectionStoreTest {
         val preferences = context.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
         preferences.edit().putInt("watchFaceIndex", 6).commit()
         val before = preferences.all.toMap()
-        assertEquals(DIRECT_TO_WATCH_FACE_INDEX, SugarliciousWatchFaceSelectionStore.read(context))
+        assertEquals(0, SugarliciousWatchFaceSelectionStore.read(context))
         assertEquals(before, preferences.all)
         SugarliciousWatchFaceSelectionStore.migrate(context)
-        assertEquals(2, preferences.getInt("watchFaceCatalogVersion", 0))
-        assertEquals(DIRECT_TO_WATCH_FACE_INDEX, SugarliciousWatchFaceSelectionStore.read(context))
+        assertEquals(3, preferences.getInt("watchFaceCatalogVersion", 0))
+        assertEquals(0, SugarliciousWatchFaceSelectionStore.read(context))
     }
 
     private lateinit var context: Context
@@ -45,94 +42,38 @@ class SugarliciousWatchFaceSelectionStoreTest {
     }
 
     @Test
-    fun `reserved Digital slot retains its persisted index`() {
-        SugarliciousWatchFaceSelectionStore.write(context, DIRECT_TO_WATCH_FACE_INDEX)
-        assertEquals(DIRECT_TO_WATCH_FACE_INDEX, SugarliciousWatchFaceSelectionStore.read(context))
+    fun `persisted Digital selection falls back to ApeX`() {
+        val preferences = context.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
+        preferences
+            .edit()
+            .putInt("watchFaceCatalogVersion", 2)
+            .putInt("watchFaceIndex", 1)
+            .commit()
+        assertEquals(0, SugarliciousWatchFaceSelectionStore.read(context))
+        SugarliciousWatchFaceSelectionStore.migrate(context)
+        assertEquals(0, preferences.getInt("watchFaceIndex", -1))
     }
 
     @Test
     fun `Orbit appends without moving existing faces and persists independently`() {
-        assertEquals(listOf("ApeX", "Digital", "Orbit"), sugarliciousWatchFaceCards.map { it.name })
-        assertEquals(sugarliciousWatchFaceCards.map { it.name }, sugarliciousWatchFaceNames)
-        SugarliciousWatchFaceSelectionStore.write(context, 2)
+        assertEquals(listOf("ApeX", "Orbit"), sugarliciousWatchFaceCards.values.map { it.name })
+        val preferences = context.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
+        preferences
+            .edit()
+            .putInt("watchFaceCatalogVersion", 2)
+            .putInt("watchFaceIndex", 2)
+            .commit()
+        SugarliciousWatchFaceSelectionStore.migrate(context)
         assertEquals(2, SugarliciousWatchFaceSelectionStore.read(context))
         assertEquals(2, reduceWatchFaceSelection(2, 0, WatchFaceSelectionEvent.CGM_REFRESH))
     }
 
     @Test
-    fun `direct to watch becomes relevant for explicit collector source`() {
-        val preferences = DashboardUiPreferences(dataSource = DataSourcePreference.DEXCOM_G7_WATCH)
-        assertTrue(SugarliciousWatchFaceSelectionStore.isDirectToWatchRelevant(context, null, preferences))
-    }
-
-    @Test
-    fun `legacy collector source preference is ignored by AndroidAPS-only Mobile policy`() {
-        context
-            .getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
-            .edit()
-            .putString("dataSource", DataSourcePreference.DEXCOM_G7_WATCH.name)
-            .commit()
-
-        assertFalse(SugarliciousWatchFaceSelectionStore.isDirectToWatchRelevant(context, null))
-    }
-
-    @Test
-    fun `direct to watch becomes relevant for canonical watch direct state`() {
-        val state = TherapyDisplayState(source = DataSourceId.DEXCOM_G7_WATCH, receivedAtEpochMs = 1L)
-        assertTrue(
-            SugarliciousWatchFaceSelectionStore.isDirectToWatchRelevant(
-                context,
-                state,
-                DashboardUiPreferences(),
-            ),
-        )
-    }
-
-    @Test
-    fun `direct to watch is not marked relevant without setup or collector state`() {
-        assertFalse(
-            SugarliciousWatchFaceSelectionStore.isDirectToWatchRelevant(
-                context,
-                null,
-                DashboardUiPreferences(),
-            ),
-        )
-    }
-
-    @Test
-    fun `direct to watch cannot be selected before collector is relevant`() {
-        assertFalse(
-            SugarliciousWatchFaceSelectionStore.isSelectable(
-                DIRECT_TO_WATCH_FACE_INDEX,
-                directToWatchRelevant = false,
-            ),
-        )
-        assertTrue(
-            SugarliciousWatchFaceSelectionStore.isSelectable(
-                DIRECT_TO_WATCH_FACE_INDEX,
-                directToWatchRelevant = true,
-            ),
-        )
-    }
-
-    @Test
-    fun `unavailable saved direct to watch falls back to legacy selectable face`() {
-        assertEquals(
-            0,
-            SugarliciousWatchFaceSelectionStore.resolveSelectableFallback(
-                savedFaceIndex = DIRECT_TO_WATCH_FACE_INDEX,
-                legacyFallback = 0,
-                directToWatchRelevant = false,
-            ),
-        )
-        assertEquals(
-            DIRECT_TO_WATCH_FACE_INDEX,
-            SugarliciousWatchFaceSelectionStore.resolveSelectableFallback(
-                savedFaceIndex = DIRECT_TO_WATCH_FACE_INDEX,
-                legacyFallback = 0,
-                directToWatchRelevant = true,
-            ),
-        )
+    fun `old runtime status for Digital is not shown as an active retained face`() {
+        WatchRuntimeStatusStore.save(context, WatchRuntimeStatus(activeSugarliciousFaceIndex = 1, activeComplicationIds = emptyList(), sentAtEpochMs = 1L))
+        assertEquals(null, WatchRuntimeStatusStore.read(context).activeSugarliciousFaceIndex)
+        WatchRuntimeStatusStore.save(context, WatchRuntimeStatus(activeSugarliciousFaceIndex = 2, activeComplicationIds = emptyList(), sentAtEpochMs = 2L))
+        assertEquals(2, WatchRuntimeStatusStore.read(context).activeSugarliciousFaceIndex)
     }
 
     @Test

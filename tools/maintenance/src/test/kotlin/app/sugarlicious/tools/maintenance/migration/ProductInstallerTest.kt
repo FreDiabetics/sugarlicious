@@ -8,7 +8,7 @@ class ProductInstallerTest {
     private val root = Path.of(System.getProperty("maintenance.sharedRoot", System.getProperty("user.dir")))
 
     @Test fun publicIdsStayStableWithProjectOwnedNamespaces() {
-        mapOf("app-mobile" to "app.sugarlicious", "app-wear" to "app.sugarlicious", "watchfaces/sugarlicious-analog" to "app.sugarlicious.watchfacepush.apex", "watchfaces/sugarlicious-orbit" to "app.sugarlicious.watchfacepush.orbit", "watchfaces/sugarlicious-digital" to "app.sugarlicious.watchfacepush.digital").forEach { (module, id) ->
+        mapOf("app-mobile" to "app.sugarlicious", "app-wear" to "app.sugarlicious", "watchfaces/sugarlicious-analog" to "app.sugarlicious.watchfacepush.apex", "watchfaces/sugarlicious-orbit" to "app.sugarlicious.watchfacepush.orbit").forEach { (module, id) ->
             val source = root.resolve("$module/build.gradle.kts").readText()
             assertContains(source, "applicationId = \"$id\"")
             assertFalse(source.contains("legacyProductMigration"))

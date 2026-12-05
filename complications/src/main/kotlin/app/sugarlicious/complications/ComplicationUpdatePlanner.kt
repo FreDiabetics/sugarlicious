@@ -9,17 +9,15 @@ import app.sugarlicious.model.TherapyDisplayState
  */
 object ComplicationUpdatePlanner {
     val allManagedProviders: List<Class<*>>
-        get() = (AllProviders.classes + directToWatchProviders).distinct()
+        get() = AllProviders.classes.distinct()
 
     /**
      * Providers whose payload changes as wall-clock time advances even when no new state arrives.
      *
-     * Freshness, age, the live graph edge and rolling TIR windows are time-derived. Restricting
-     * minute refreshes to the Vigil clock/status providers left glucose/trend complications on an
-     * old payload during signal loss and after process recovery.
+     * Freshness, age, the live graph edge and rolling TIR windows are time-derived.
      */
     val timeSensitiveProviders: List<Class<*>>
-        get() = (glucoseProviders + graphProviders + tirProviders + directToWatchProviders).distinct()
+        get() = (glucoseProviders + graphProviders + tirProviders).distinct()
 
     fun affectedProviders(
         old: TherapyDisplayState?,
@@ -32,12 +30,8 @@ object ComplicationUpdatePlanner {
         val glucoseChanged = old.glucose != new.glucose
         val glucoseHistoryChanged = old.glucoseHistory != new.glucoseHistory
 
-        if (glucoseChanged) {
-            affected += glucoseProviders
-            affected += directToWatchStatusProviders
-        }
-        if (old.source != new.source) affected += directToWatchStatusProviders
-        if (old.sourceContract != new.sourceContract) affected += directToWatchProviders
+        if (glucoseChanged) affected += glucoseProviders
+        if (old.source != new.source || old.sourceContract != new.sourceContract) affected += compactStatusProviders
 
         if (
             glucoseChanged ||
@@ -71,19 +65,6 @@ object ComplicationUpdatePlanner {
         return affected.toList()
     }
 
-    private val directToWatchProviders =
-        listOf(
-            DirectToWatchHeaderComplication::class.java,
-            DirectToWatchGraphComplication::class.java,
-            DirectToWatchStatusComplication::class.java,
-            DirectToWatchAnalogHeaderComplication::class.java,
-            DirectToWatchClockComplication::class.java,
-            DirectToWatchAmbientClockComplication::class.java,
-            DirectToWatchAmbientHeaderComplication::class.java,
-            DirectToWatchAmbientGraphComplication::class.java,
-        )
-    private val directToWatchStatusProviders = listOf(DirectToWatchStatusComplication::class.java)
-
     private val glucoseProviders =
         listOf(
             GlucoseComplication::class.java,
@@ -92,6 +73,7 @@ object ComplicationUpdatePlanner {
             GlucoseTrendComplication::class.java,
             GlucoseTrendLongTextComplication::class.java,
             GlucoseTrendRangedValueComplication::class.java,
+            ApexGlucoseRangeComplication::class.java,
             GlucosePlusDeltaComplication::class.java,
             GlucosePlusDeltaLongTextComplication::class.java,
             GlucoseTrendAgeComplication::class.java,
@@ -103,7 +85,8 @@ object ComplicationUpdatePlanner {
             DeltaOnlyComplication::class.java,
             GlucoseAgeComplication::class.java,
             GlucoseDeltaComplication::class.java,
-            DirectToWatchHeaderComplication::class.java,
+            CgmDeltaRangedComplication::class.java,
+            CgmValueAgeRangedComplication::class.java,
             TherapyStatusComplication::class.java,
         )
 
@@ -113,8 +96,8 @@ object ComplicationUpdatePlanner {
             OrbitGlucoseGraphComplication::class.java,
             NativeApexGraphComplication::class.java,
             NativeOrbitGraphComplication::class.java,
+            NativeOrbitLayeredGraphComplication::class.java,
             GlucoseGraphLargeComplication::class.java,
-            DirectToWatchGraphComplication::class.java,
         )
 
     private val tirProviders =
