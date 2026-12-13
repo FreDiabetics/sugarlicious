@@ -50,6 +50,8 @@ import app.sugarlicious.uishared.GlucoseRangeBarRenderer
 import app.sugarlicious.model.GlucoseBarRange as CanonicalGlucoseBarRange
 import app.sugarlicious.uishared.R as SharedUiR
 
+private val OverviewGlucoseBarGap = 8.dp
+
 /** Glucose header with a canonical-value range bar. */
 @Composable
 internal fun OverviewGlucoseHero(
@@ -166,6 +168,7 @@ private fun GlucoseRangeBar(value: Double?, thresholds: CgmThresholds, heightDp:
                 canvas = drawContext.canvas.nativeCanvas,
                 widthPx = size.width,
                 heightPx = size.height,
+                gapPx = OverviewGlucoseBarGap.toPx(),
                 state = state?.copy(position = position),
                 palette =
                     GlucoseRangeBarPalette(
