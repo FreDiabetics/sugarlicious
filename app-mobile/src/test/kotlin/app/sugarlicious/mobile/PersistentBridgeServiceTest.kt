@@ -394,6 +394,7 @@ class PersistentBridgeServiceTest {
         )
         val drawer = notification.bigContentView.apply(context, null)
         assertEquals(SugarliciousColorRole.TEXT_SECONDARY.lightArgb, drawer.findViewById<TextView>(R.id.notification_meta).currentTextColor)
+        assertEquals(SugarliciousColorRole.GLUCOSE_IN_RANGE.lightArgb, drawer.findViewById<TextView>(R.id.notification_value).currentTextColor)
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_REMOTE_VIEW))
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_SECONDARY_INFO))
         assertNull(notification.extras.getCharSequence(Notification.EXTRA_TEXT))
@@ -417,6 +418,7 @@ class PersistentBridgeServiceTest {
         assertEquals("118 ↘", notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_PRIMARY_INFO))
         val locked = notification.bigContentView.apply(context, null)
         assertEquals(SugarliciousColorRole.TEXT_SECONDARY.defaultArgb, locked.findViewById<TextView>(R.id.notification_meta).currentTextColor)
+        assertEquals(SugarliciousColorRole.TEXT_PRIMARY.defaultArgb, locked.findViewById<TextView>(R.id.notification_value).currentTextColor)
 
         power.setIsInteractive(true)
         keyguard.setKeyguardLocked(true)

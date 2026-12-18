@@ -486,6 +486,7 @@ class PersistentBridgeService :
             when {
                 display.signalLoss -> 0xFF9E9E9E.toInt()
                 display.valueColorRole == SugarliciousColorRole.TEXT_PRIMARY -> textPrimary
+                forNowBar && palette.isLight && display.valueColorRole == SugarliciousColorRole.GLUCOSE_IN_RANGE -> textPrimary
                 else -> palette.argb(display.valueColorRole)
             }
 
