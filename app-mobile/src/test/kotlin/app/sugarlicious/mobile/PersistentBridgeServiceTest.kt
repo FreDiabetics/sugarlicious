@@ -428,7 +428,8 @@ class PersistentBridgeServiceTest {
         val unlocked =
             shadowOf(controller.get().getSystemService(NotificationManager::class.java))
                 .getNotification(PersistentBridgeService.NOTIFICATION_ID)
-                .bigContentView.apply(context, null)
+                .bigContentView
+                .apply(context, null)
         assertEquals(SugarliciousColorRole.TEXT_SECONDARY.lightArgb, unlocked.findViewById<TextView>(R.id.notification_meta).currentTextColor)
         controller.destroy()
     }
