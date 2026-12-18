@@ -1,5 +1,6 @@
 package app.sugarlicious.mobile
 
+import android.app.Notification
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -54,7 +55,6 @@ internal object DeviceVendorLiveNotificationAdapter {
         val extras =
             Bundle().apply {
                 putInt(EXTRA_STYLE, STANDARD_STYLE)
-                putInt(EXTRA_CHIP_BACKGROUND_COLOR, systemAccentColor(context))
                 putString(EXTRA_PRIMARY_INFO, texts.drawerPrimary)
                 putString(EXTRA_NOWBAR_PRIMARY_INFO, texts.nowBarPrimary)
                 putString(EXTRA_CHIP_EXPANDED_TEXT, texts.chipExpandedText)
@@ -81,21 +81,10 @@ internal object DeviceVendorLiveNotificationAdapter {
         return texts
     }
 
-    internal fun systemAccentColor(context: Context): Int = systemAccentColor(context, isNightMode(context))
-
-    /** Notification badges use the counterpart shade of the device accent. */
-    internal fun systemNotificationIconColor(context: Context): Int = systemAccentColor(context, dark = !isNightMode(context))
-
-    private fun systemAccentColor(
-        context: Context,
-        dark: Boolean,
-    ): Int {
+    internal fun systemNotificationIconColor(context: Context): Int {
+        if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) return Notification.COLOR_DEFAULT
         if (Build.VERSION.SDK_INT >= 31) {
-            if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
-                // One UI applies the selected palette to the tonal accents. Material primary can still use stock blue.
-                return context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
-            }
-            return (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb()
+            return (if (isNightMode(context)) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)).primary.toArgb()
         }
         val value = TypedValue()
         return if (context.theme.resolveAttribute(android.R.attr.colorAccent, value, true)) value.data else context.getColor(android.R.color.holo_blue_light)

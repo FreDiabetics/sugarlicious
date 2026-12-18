@@ -259,7 +259,8 @@ class PersistentBridgeServiceTest {
 
     @Test
     @Config(sdk = [35])
-    fun `normal notification is ongoing private and sticky by default`() {
+    fun `normal Samsung notification uses the system color and stays ongoing private and sticky`() {
+        ShadowBuild.setManufacturer("samsung")
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context
             .getSharedPreferences("dashboard_ui", android.content.Context.MODE_PRIVATE)
@@ -273,6 +274,7 @@ class PersistentBridgeServiceTest {
         val notification = shadowOf(manager).getNotification(PersistentBridgeService.NOTIFICATION_ID)
 
         assertNotNull(notification)
+        assertEquals(Notification.COLOR_DEFAULT, notification.color)
         assertEquals("—", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_ICON))
@@ -366,10 +368,8 @@ class PersistentBridgeServiceTest {
 
         assertEquals(1, notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_STYLE))
         assertEquals("118 ↘", notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_PRIMARY_INFO))
-        assertEquals(
-            DeviceVendorLiveNotificationAdapter.systemAccentColor(context),
-            notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR),
-        )
+        assertEquals(Notification.COLOR_DEFAULT, notification.color)
+        assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
         assertEquals(
             R.drawable.ic_notification_outlined,
             notification.smallIcon.resId,

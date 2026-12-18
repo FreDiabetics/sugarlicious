@@ -149,7 +149,7 @@ class LiveNotificationAdaptersTest {
         assertEquals(texts.nowBarPrimary, notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_PRIMARY_INFO))
         assertEquals(texts.nowBarSecondary, notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_SECONDARY_INFO))
         assertEquals(texts.chipExpandedText, notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_EXPANDED_TEXT))
-        assertEquals(DeviceVendorLiveNotificationAdapter.systemAccentColor(context), notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
+        assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_EXPANDED_VIEW))
         assertFalse(notification.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
     }
