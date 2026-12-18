@@ -368,8 +368,9 @@ class PersistentBridgeServiceTest {
 
         assertEquals(1, notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_STYLE))
         assertEquals("118 ↘", notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_PRIMARY_INFO))
-        assertEquals(Notification.COLOR_DEFAULT, notification.color)
-        assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
+        val accent = context.getColor(android.R.color.system_accent2_400)
+        assertEquals(accent, notification.color)
+        assertEquals(accent, notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
         assertEquals(
             R.drawable.ic_notification_outlined,
             notification.smallIcon.resId,

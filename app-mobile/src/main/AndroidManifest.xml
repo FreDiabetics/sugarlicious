@@ -4,6 +4,7 @@
         <package android:name="app.aapswear" />
   <package android:name="info.nightscout.androidaps"/>
   <package android:name="com.dexcom.g7"/>
+  <package android:name="com.android.systemui"/>
   <package android:name="com.samsung.android.app.watchmanager"/>
   <package android:name="com.google.android.apps.wear.companion"/>
  </queries>

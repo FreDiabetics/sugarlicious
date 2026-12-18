@@ -2,6 +2,8 @@ package app.sugarlicious.mobile
 
 import android.app.Notification
 import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.res.Resources
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.Metric.FixedFloat
 import androidx.core.app.NotificationCompat.Metric.FixedInt
@@ -19,7 +21,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPackageManager
 
 @RunWith(RobolectricTestRunner::class)
 class LiveNotificationAdaptersTest {
@@ -49,6 +53,31 @@ class LiveNotificationAdaptersTest {
         ).forEach {
             assertFalse(extras.containsKey(it))
         }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    @Suppress("DEPRECATION")
+    fun `Samsung live colors prefer the System UI palette over the app palette`() {
+        val appResources = context.resources
+        val accent = 0xffa08b93.toInt()
+        val systemUi = "com.android.systemui"
+        shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = systemUi })
+        ShadowPackageManager.resources[systemUi] =
+            object : Resources(appResources.assets, appResources.displayMetrics, appResources.configuration) {
+                override fun getColor(
+                    id: Int,
+                    theme: Theme?,
+                ): Int {
+                    assertEquals(android.R.color.system_accent2_400, id)
+                    return accent
+                }
+            }
+        val builder = builder()
+        DeviceVendorLiveNotificationAdapter.apply(context, builder, presentation(), "Samsung")
+        val notification = builder.build()
+        assertEquals(accent, notification.color)
+        assertEquals(accent, notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
     }
 
     @Test
@@ -149,7 +178,9 @@ class LiveNotificationAdaptersTest {
         assertEquals(texts.nowBarPrimary, notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_PRIMARY_INFO))
         assertEquals(texts.nowBarSecondary, notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_SECONDARY_INFO))
         assertEquals(texts.chipExpandedText, notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_EXPANDED_TEXT))
-        assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
+        val accent = context.getColor(android.R.color.system_accent2_400)
+        assertEquals(accent, notification.color)
+        assertEquals(accent, notification.extras.getInt(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_BACKGROUND_COLOR))
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_CHIP_EXPANDED_VIEW))
         assertFalse(notification.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
     }

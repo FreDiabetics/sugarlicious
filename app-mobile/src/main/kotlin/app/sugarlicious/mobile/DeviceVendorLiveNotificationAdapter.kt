@@ -2,6 +2,7 @@ package app.sugarlicious.mobile
 
 import android.app.Notification
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -42,6 +43,7 @@ internal object DeviceVendorLiveNotificationAdapter {
 
     private const val STANDARD_STYLE = 1
     private const val CUSTOM_CHIP_ENABLED = false
+    private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
     fun apply(
         context: Context,
@@ -52,9 +54,14 @@ internal object DeviceVendorLiveNotificationAdapter {
     ): DeviceVendorLiveTexts? {
         if (!manufacturer.equals("samsung", ignoreCase = true)) return null
         val texts = texts(presentation)
+        // One UI's live card uses its blue fallback for COLOR_DEFAULT. The ordinary
+        // notification badge uses this secondary system tone in both display modes.
+        val liveAccent = if (Build.VERSION.SDK_INT >= 31) samsungLiveAccent(context) else null
+        liveAccent?.let(builder::setColor)
         val extras =
             Bundle().apply {
                 putInt(EXTRA_STYLE, STANDARD_STYLE)
+                liveAccent?.let { putInt(EXTRA_CHIP_BACKGROUND_COLOR, it) }
                 putString(EXTRA_PRIMARY_INFO, texts.drawerPrimary)
                 putString(EXTRA_NOWBAR_PRIMARY_INFO, texts.nowBarPrimary)
                 putString(EXTRA_CHIP_EXPANDED_TEXT, texts.chipExpandedText)
@@ -79,6 +86,17 @@ internal object DeviceVendorLiveNotificationAdapter {
             }
         builder.addExtras(extras)
         return texts
+    }
+
+    private fun samsungLiveAccent(context: Context): Int {
+        // One UI can overlay the framework palette differently for apps and System UI.
+        val systemUiResources =
+            try {
+                context.packageManager.getResourcesForApplication(SYSTEM_UI_PACKAGE)
+            } catch (_: PackageManager.NameNotFoundException) {
+                context.resources
+            }
+        return systemUiResources.getColor(android.R.color.system_accent2_400, null)
     }
 
     internal fun systemNotificationIconColor(context: Context): Int {
