@@ -1,6 +1,7 @@
 package app.sugarlicious.mobile
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,6 +21,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.text.Spannable
 import android.text.SpannableString
@@ -112,6 +114,7 @@ class PersistentBridgeService :
     private lateinit var cloudEndpointCgmSource: CloudEndpointCgmSource
     private var latestState: TherapyDisplayState? = null
     private var notifiedPresentationRevision: String? = null
+    private var postedNowBarForeground: Boolean? = null
     private var foregroundStarted = false
     private var externalSurfaceClockJob: Job? = null
     private var freshnessBoundaryJob: Job? = null
@@ -121,6 +124,9 @@ class PersistentBridgeService :
                 context: Context?,
                 intent: Intent?,
             ) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF || intent?.action == Intent.ACTION_USER_PRESENT) {
+                    if (postedNowBarForeground == null) return
+                }
                 reconcileFreshnessBoundary()
             }
         }
@@ -136,6 +142,10 @@ class PersistentBridgeService :
             freshnessReconcileReceiver,
             IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
+                if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                }
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             },
@@ -272,7 +282,8 @@ class PersistentBridgeService :
     private fun reconcileFreshnessBoundary() {
         if (!foregroundStarted) return
         val now = System.currentTimeMillis()
-        if (currentPresentationRevision(now) != notifiedPresentationRevision) {
+        val nowBarAppearanceChanged = postedNowBarForeground?.let { it != hasDarkNowBarSurface() } == true
+        if (currentPresentationRevision(now) != notifiedPresentationRevision || nowBarAppearanceChanged) {
             notifyUpdated()
         } else {
             scheduleNextFreshnessBoundary(now)
@@ -304,6 +315,7 @@ class PersistentBridgeService :
         val exactFreshnessAvailable =
             Build.VERSION.SDK_INT < 31 || getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
         val mode = notificationMode(liveRequested && exactFreshnessAvailable, Build.VERSION.SDK_INT, Build.MANUFACTURER.orEmpty())
+        postedNowBarForeground = if (mode == NotificationMode.SAMSUNG_LIVE) hasDarkNowBarSurface() else null
         val openApp =
             PendingIntent.getActivity(
                 this,
@@ -316,6 +328,9 @@ class PersistentBridgeService :
         }
         return buildStandardCustomNotification(openApp, nowEpochMs)
     }
+
+    private fun hasDarkNowBarSurface(): Boolean =
+        !getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     private fun buildStandardCustomNotification(
         openApp: PendingIntent,
@@ -418,6 +433,7 @@ class PersistentBridgeService :
                     NotificationGraphProfile.EXPANDED,
                     display,
                     expandedGraph,
+                    forNowBar = postedNowBarForeground == true,
                 )
             builder
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -459,11 +475,19 @@ class PersistentBridgeService :
         profile: NotificationGraphProfile,
         display: NotificationDisplay,
         graph: Bitmap?,
+        forNowBar: Boolean = false,
     ): RemoteViews {
         val palette = SugarliciousColorStore.load(uiPreferences)
-        val textPrimary = palette.argb(SugarliciousColorRole.TEXT_PRIMARY)
-        val textSecondary = palette.argb(SugarliciousColorRole.TEXT_SECONDARY)
-        val deltaUnitColor = palette.argb(SugarliciousColorRole.DELTA_UNIT)
+        // The translucent Now Bar card has a dark surface even in One UI's light mode.
+        val textPrimary = if (forNowBar) SugarliciousColorRole.TEXT_PRIMARY.defaultArgb else palette.argb(SugarliciousColorRole.TEXT_PRIMARY)
+        val textSecondary = if (forNowBar) SugarliciousColorRole.TEXT_SECONDARY.defaultArgb else palette.argb(SugarliciousColorRole.TEXT_SECONDARY)
+        val deltaUnitColor = if (forNowBar) textSecondary else palette.argb(SugarliciousColorRole.DELTA_UNIT)
+        val valueColor =
+            when {
+                display.signalLoss -> 0xFF9E9E9E.toInt()
+                display.valueColorRole == SugarliciousColorRole.TEXT_PRIMARY -> textPrimary
+                else -> palette.argb(display.valueColorRole)
+            }
 
         val layout = NotificationLayoutSettingsStore.read(uiPreferences, profile)
         val systemTrendScale = DashboardUiPreferences.read(uiPreferences).trendScalePercent
@@ -511,7 +535,7 @@ class PersistentBridgeService :
                 setViewLayoutWidth(R.id.notification_trend, trendSizeDp * trendAspect, android.util.TypedValue.COMPLEX_UNIT_DIP)
                 setViewLayoutHeight(R.id.notification_trend, trendSizeDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
             }
-            setTextColor(R.id.notification_value, if (display.signalLoss) 0xFF9E9E9E.toInt() else palette.argb(display.valueColorRole))
+            setTextColor(R.id.notification_value, valueColor)
             setTextColor(R.id.notification_meta, textSecondary)
             val trendBitmap =
                 display.trend?.let {

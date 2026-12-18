@@ -37,6 +37,8 @@ The manifest declares `com.samsung.android.support.ongoing_activity`. Samsung no
 
 Ordinary Samsung notifications use Android's default notification color. On Android 12 and later, Samsung live notifications use `system_accent2_400` from the System UI resource context for the live card icon and pass the same tone to the chip. One UI can apply different framework palettes to System UI and other apps. If System UI resources are unavailable, the live notification uses the same tone from the app's framework palette.
 
+One UI uses the expanded notification content in its Now Bar. While the device is locked or the display is off, Sugarlicious posts the shared view with a light foreground for the dark translucent card. After unlocking it restores the active app palette. Screen state events refresh the existing notification when this appearance changes.
+
 ## Diagnostics and validation
 
 The Mobile settings screen reports the detected manufacturer, requested Samsung path, Android live-update capability, promoted-notification capability, and whether a physical hardware test has been performed. The service also records its last selected mode, Samsung-extra application state, and last post attempt in `live_notification_diagnostics`.

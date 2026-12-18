@@ -1,10 +1,12 @@
 package app.sugarlicious.mobile
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.graphics.Rect
+import android.os.PowerManager
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -337,9 +339,13 @@ class PersistentBridgeServiceTest {
     }
 
     @Test
-    @Config(sdk = [35])
+    @Config(sdk = [35], qualifiers = "notnight")
     fun `deviceVendor live mode combines proprietary capsule with fallback graph views`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val keyguard = shadowOf(context.getSystemService(KeyguardManager::class.java))
+        val power = shadowOf(context.getSystemService(PowerManager::class.java))
+        keyguard.setKeyguardLocked(false)
+        power.setIsInteractive(true)
         ShadowBuild
             .setManufacturer("samsung")
         context
@@ -347,6 +353,7 @@ class PersistentBridgeServiceTest {
             .edit()
             .clear()
             .putBoolean(PersistentBridgeService.PREFERENCE_LIVE_NOTIFICATION, true)
+            .putString("themeMode", "LIGHT")
             .commit()
         val now = System.currentTimeMillis()
         runBlocking {
@@ -385,6 +392,8 @@ class PersistentBridgeServiceTest {
                 .getParcelable(DeviceVendorLiveNotificationAdapter.EXTRA_CUSTOM_REMOTE_VIEW, android.widget.RemoteViews::class.java)!!
                 .layoutId,
         )
+        val drawer = notification.bigContentView.apply(context, null)
+        assertEquals(SugarliciousColorRole.TEXT_SECONDARY.lightArgb, drawer.findViewById<TextView>(R.id.notification_meta).currentTextColor)
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_REMOTE_VIEW))
         assertFalse(notification.extras.containsKey(DeviceVendorLiveNotificationAdapter.EXTRA_SECONDARY_INFO))
         assertNull(notification.extras.getCharSequence(Notification.EXTRA_TEXT))
@@ -393,6 +402,7 @@ class PersistentBridgeServiceTest {
             notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_SECONDARY_INFO),
         )
 
+        power.setIsInteractive(false)
         context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         notification =
@@ -405,6 +415,21 @@ class PersistentBridgeServiceTest {
                 .layoutId,
         )
         assertEquals("118 ↘", notification.extras.getString(DeviceVendorLiveNotificationAdapter.EXTRA_NOWBAR_PRIMARY_INFO))
+        val locked = notification.bigContentView.apply(context, null)
+        assertEquals(SugarliciousColorRole.TEXT_SECONDARY.defaultArgb, locked.findViewById<TextView>(R.id.notification_meta).currentTextColor)
+
+        power.setIsInteractive(true)
+        keyguard.setKeyguardLocked(true)
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        keyguard.setKeyguardLocked(false)
+        context.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val unlocked =
+            shadowOf(controller.get().getSystemService(NotificationManager::class.java))
+                .getNotification(PersistentBridgeService.NOTIFICATION_ID)
+                .bigContentView.apply(context, null)
+        assertEquals(SugarliciousColorRole.TEXT_SECONDARY.lightArgb, unlocked.findViewById<TextView>(R.id.notification_meta).currentTextColor)
         controller.destroy()
     }
 
