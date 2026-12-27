@@ -6,7 +6,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +32,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -103,7 +103,7 @@ internal fun NativeWatchSlotPanel(faceIndex: Int, slots: List<NativeWatchSlot>, 
 @Composable
 private fun NativeSlotChoice(faceIndex: Int, slot: NativeWatchSlot, selected: Boolean, variantId: Int?, bounds: List<NativeSlotBounds>, modifier: Modifier, onSelected: (Int) -> Unit) {
     val enabled = isNativeSlotEditable(slot)
-    Surface(modifier = modifier.alpha(if (enabled) 1f else .35f).semantics { this.selected = selected && enabled }.clickable(enabled = enabled) { onSelected(slot.id) }, shape = RoundedCornerShape(12.dp), color = OneUiWidgetStyle.action) {
+    Surface(modifier = modifier.alpha(if (enabled) 1f else .35f).semantics { this.selected = selected && enabled }.oneUiPress(RoundedCornerShape(12.dp), enabled = enabled, role = Role.RadioButton) { onSelected(slot.id) }, shape = RoundedCornerShape(12.dp), color = if (selected && enabled) watchSelectionColor() else OneUiWidgetStyle.action) {
         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IsolatedNativeSlotPreview(faceIndex, slot, selected && enabled, Modifier.size((72f * LocalDensity.current.fontScale).dp), bounds, variantId)
             Text(slot.displayName, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.bodySmall, textAlign = TextAlign.Center)

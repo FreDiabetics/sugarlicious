@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -57,9 +58,7 @@ class WearSettingsActivity : ComponentActivity() {
             tileBorder = Color.TRANSPARENT,
             textPrimary = WearSettingsUi.MENU_TEXT,
             textSecondary = WearSettingsUi.MENU_SECONDARY,
-            accent =
-                app.sugarlicious.uishared.SugarliciousAccentPalette
-                    .primary(selectedAppearanceMode == AppearanceMode.DARK),
+            accent = WearSettingsUi.accent(this),
         )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -752,7 +751,8 @@ class WearSettingsActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(13.dp, 10.dp, 13.dp, 10.dp)
-            background = cardBackground()
+            background = actionBackground()
+            minimumHeight = 48.dp
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
@@ -795,41 +795,24 @@ class WearSettingsActivity : ComponentActivity() {
         checked: Boolean,
         changed: (Boolean) -> Unit,
     ): View =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        app.sugarlicious.uishared.ScrollSafeSwitch(this).apply {
+            WearSettingsUi.toggle(this, menuColors.accent, menuColors.textPrimary)
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            minimumHeight = 64.dp
             setPadding(10.dp, 8.dp, 10.dp, 8.dp)
-            background = cardBackground()
-            addView(
-                TextView(this@WearSettingsActivity).apply {
-                    text = title
-                    textSize =
-                        app.sugarlicious.uishared.WearSettingsUi
-                            .textSize(10f)
-                    setTextColor(menuColors.textPrimary)
-                    app.sugarlicious.uishared.SystemTypography
-                        .apply(this, true)
-                },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-            )
-            addView(
-                app.sugarlicious.uishared.ScrollSafeSwitch(this@WearSettingsActivity).apply {
-                    isChecked = checked
-                    thumbTintList =
-                        ColorStateList(
-                            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                            intArrayOf(Color.WHITE, menuColors.textSecondary),
-                        )
-                    trackTintList =
-                        ColorStateList(
-                            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                            intArrayOf(menuColors.accent, menuColors.tileBorder),
-                        )
-                    app.sugarlicious.uishared.WearSettingsUi
-                        .toggle(this, menuColors.accent, menuColors.textPrimary)
-                    setOnCheckedChangeListener { _, value -> changed(value) }
-                },
-            )
+            background = actionBackground()
+            text = title
+            isChecked = checked
+            app.sugarlicious.uishared.SystemTypography
+                .apply(this, true)
+            setOnCheckedChangeListener { button, value ->
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    button.performHapticFeedback(if (value) HapticFeedbackConstants.TOGGLE_ON else HapticFeedbackConstants.TOGGLE_OFF)
+                } else {
+                    WearSettingsUi.selectionFeedback(button)
+                }
+                changed(value)
+            }
         }
 
     private fun <T> choiceRow(
@@ -865,11 +848,13 @@ class WearSettingsActivity : ComponentActivity() {
                 TextView(this@WearSettingsActivity).apply {
                     text = value(progress)
                     textSize = 15f
-                    gravity = Gravity.START
-                    setTextColor(menuColors.textSecondary)
+                    setTextColor(menuColors.accent)
                     app.sugarlicious.uishared.SystemTypography
                         .apply(this, true)
                     setPadding(10.dp, 5.dp, 10.dp, 5.dp)
+                    minimumHeight = 48.dp
+                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                    background = WearSettingsUi.pressSurface(context, Color.TRANSPARENT)
                     setOnClickListener {
                         SharedNumberEditor.show(this@WearSettingsActivity, title, selectedValue, min, max) { selected ->
                             selectedValue = selected
@@ -916,6 +901,7 @@ class WearSettingsActivity : ComponentActivity() {
                                 fromUser: Boolean,
                             ) {
                                 if (!fromUser) return
+                                if (seekBar != null && raw + min != selectedValue) WearSettingsUi.selectionFeedback(seekBar)
                                 selectedValue = raw + min
                                 valueText.text = value(selectedValue)
                             }
@@ -949,11 +935,12 @@ class WearSettingsActivity : ComponentActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(10.dp, 8.dp, 10.dp, 8.dp)
-                background = cardBackground()
+                background = actionBackground()
+                isFocusable = true
                 addView(
                     View(this@WearSettingsActivity).apply {
                         background = colorCircle(color)
-                        contentDescription = title
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     },
                     LinearLayout.LayoutParams(28.dp, 28.dp).apply { marginEnd = 10.dp },
                 )
@@ -1014,6 +1001,8 @@ class WearSettingsActivity : ComponentActivity() {
         settingsModel.rememberScroll(scrollView.scrollY)
         settingsModel.save(value, rebuild)
     }
+
+    private fun actionBackground() = WearSettingsUi.pressSurface(this, if (sectionContainer != null) Color.TRANSPARENT else menuColors.tileBackground)
 
     private fun cardBackground(radiusDp: Float = 20f): GradientDrawable =
         GradientDrawable().apply {

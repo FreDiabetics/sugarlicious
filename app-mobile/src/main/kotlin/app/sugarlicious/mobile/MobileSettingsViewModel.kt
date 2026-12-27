@@ -191,6 +191,8 @@ internal class MobileSettingsViewModel(
 
     fun setBoolean(key: String, value: Boolean) = repository.write(key, value)
 
+    fun setSystemAccent(enabled: Boolean) = setBoolean(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY, enabled)
+
     fun setFloat(key: String, value: Float) = repository.write(key, value)
 
     fun setGraphHours(hours: Int) = repository.write("graphHours", hours.takeIf { it in OVERVIEW_GRAPH_HOUR_OPTIONS } ?: 3)

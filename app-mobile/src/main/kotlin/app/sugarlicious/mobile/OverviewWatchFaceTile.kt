@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -269,7 +268,7 @@ internal fun OverviewWatchFaceTile(
                                 scaleX = scale
                                 scaleY = scale
                                 alpha = carouselPageVisibility(rawDistance)
-                            }.clickable(onClick = onEdit),
+                            }.oneUiPress(androidx.compose.foundation.shape.CircleShape, onClick = onEdit),
                     contentAlignment = Alignment.Center,
                 ) {
                     FaceDial(
@@ -293,7 +292,7 @@ internal fun OverviewWatchFaceTile(
                         Modifier
                             .matchParentSize()
                             .then(oneStepSwipe)
-                            .clickable(onClick = onEdit),
+                            .oneUiPress(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), onClick = onEdit),
                 )
             }
         }

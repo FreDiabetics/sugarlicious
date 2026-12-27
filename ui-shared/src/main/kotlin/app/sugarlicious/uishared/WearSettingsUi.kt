@@ -6,7 +6,9 @@ import android.graphics.Color
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -14,14 +16,17 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.math.roundToInt
 
 /** Shared round-screen settings vocabulary. Uses public Android widgets, not private DeviceVendor APIs. */
 object WearSettingsUi {
     const val MENU_BACKGROUND: Int = 0xFF000000.toInt()
-    const val MENU_SURFACE: Int = 0xFF202020.toInt()
+    const val MENU_SURFACE: Int = 0xFF1C1C1C.toInt()
+    const val MENU_RAISED_SURFACE: Int = 0xFF2A2A2A.toInt()
     const val MENU_TEXT: Int = 0xFFFFFFFF.toInt()
-    const val MENU_SECONDARY: Int = 0xFFB6B6BB.toInt()
+    const val MENU_SECONDARY: Int = 0xFFC9C9C9.toInt()
 
     fun pageHeader(context: Context, title: String, textColor: Int, back: () -> Unit = {}): LinearLayout =
         header(context, title, textColor, back).apply {
@@ -31,18 +36,9 @@ object WearSettingsUi {
 
     /** Flat One UI Watch action surface, with no platform button inset or elevation shadow. */
     fun actionButton(view: android.widget.Button, cardSurface: Int, foreground: Int) {
-        val density = view.resources.displayMetrics.density
-
-        fun channel(shift: Int): Int = (((cardSurface ushr shift) and 255) * .90f + ((foreground ushr shift) and 255) * .10f).roundToInt()
-        val fill = Color.rgb(channel(16), channel(8), channel(0))
-        val shape =
-            GradientDrawable().apply {
-                setColor(fill)
-                cornerRadius = 26f * density
-            }
         view.apply {
             backgroundTintList = null
-            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), shape, null)
+            background = pressSurface(context, cardSurface)
             layoutParams =
                 (layoutParams as? ViewGroup.MarginLayoutParams ?: LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)).apply {
                     topMargin = dp(context, 6)
@@ -62,8 +58,44 @@ object WearSettingsUi {
         }
     }
 
+    /** Wear uses the dark fixed primary role independently of the appearance being edited. */
     fun accent(context: Context): Int =
-        SugarliciousAccentPalette.primary(context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            context.getColor(android.R.color.system_primary_fixed)
+        } else {
+            SugarliciousAccentPalette.primary(dark = true)
+        }
+
+    fun pressSurface(context: Context, color: Int, radiusDp: Float = 26f): RippleDrawable =
+        RippleDrawable(
+            ColorStateList.valueOf(if (Color.luminance(color) > .45f) 0x22000000 else 0x22FFFFFF),
+            background(context, color, radiusDp),
+            background(context, Color.WHITE, radiusDp),
+        )
+
+    internal fun editorSurface(context: Context): GradientDrawable =
+        background(context, MENU_SURFACE).apply {
+            setColor(
+                ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                    intArrayOf(MENU_RAISED_SURFACE, MENU_SURFACE),
+                ),
+            )
+        }
+
+    internal fun applyEditorInsets(scroll: WearSettingsScrollView) {
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
+            insets
+        }
+    }
+
+    fun selectionFeedback(view: View) {
+        val effect = if (android.os.Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK
+        view.performHapticFeedback(effect)
+    }
 
     fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt()
 
@@ -123,25 +155,19 @@ object WearSettingsUi {
     fun toggle(view: Switch, accent: Int, textColor: Int) {
         val context = view.context
         view.showText = false
-        view.splitTrack = false
         view.switchPadding = dp(context, 12)
-        view.switchMinWidth = dp(context, 40)
         view.minimumHeight = dp(context, 48)
         view.textSize = 15f
         view.includeFontPadding = false
         view.setTextColor(textColor)
-        // Switch lays its thumb out at track height. Keep the actual disc at 20dp
-        // inside that 24dp allocation instead of stretching an oval to fill it.
-        view.thumbDrawable =
-            LayerDrawable(arrayOf(swatch(context, Color.WHITE).apply { setStroke(0, Color.TRANSPARENT) })).apply {
-                setLayerSize(0, dp(context, 20), dp(context, 20))
-                setLayerGravity(0, Gravity.CENTER)
-            }
         view.minimumWidth = dp(context, 54)
-        view.background = null
-        view.trackDrawable = background(context, Color.DKGRAY, 14f).apply { setSize(dp(context, 40), dp(context, 24)) }
-        view.trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(accent, Color.DKGRAY))
-        view.thumbTintList = ColorStateList.valueOf(Color.WHITE)
+        view.background = pressSurface(context, MENU_SURFACE)
+        styleOutlinedSettingsSwitch(
+            view,
+            widthDp = 40,
+            heightDp = 24,
+            trackColors = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(accent, Color.DKGRAY)),
+        )
         SystemTypography.apply(view, false)
     }
 
@@ -223,7 +249,7 @@ object WearSettingsUi {
             minimumHeight = dp(context, 48)
             setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), background(context, surface), null)
+            background = pressSurface(context, if (selected) MENU_RAISED_SURFACE else surface)
             val ring =
                 swatch(context, Color.TRANSPARENT).apply {
                     setStroke(dp(context, 2), if (selected) accent else Color.GRAY)
@@ -252,7 +278,10 @@ object WearSettingsUi {
                         }
                     }
                 }
-            setOnClickListener { onClick() }
+            setOnClickListener {
+                if (!selected) selectionFeedback(this)
+                onClick()
+            }
         }
 
     /** Only button steps persist here; native gesture callbacks remain owned by the caller. */
@@ -264,7 +293,7 @@ object WearSettingsUi {
                 android.widget.Button(context).apply {
                     text = label
                     contentDescription = listOfNotNull(slider.contentDescription?.toString(), description).joinToString(": ")
-                    actionButton(this, Color.rgb(36, 36, 39), Color.WHITE)
+                    actionButton(this, MENU_RAISED_SURFACE, Color.WHITE)
                     textSize = 20f
                     SystemTypography.apply(this, false)
                     setPadding(0, 0, 0, 0)
@@ -272,6 +301,7 @@ object WearSettingsUi {
                         if (!slider.isEnabled) return@setOnClickListener
                         val value = (slider.progress + delta).coerceIn(slider.min, slider.max)
                         if (value != slider.progress) {
+                            selectionFeedback(this)
                             slider.progress = value
                             onStep(value)
                         }

@@ -15,6 +15,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
@@ -50,8 +51,14 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                 }
             }
             if (state.loaded) {
-                val controls = remember { createControls(state) }
-                AndroidView(factory = { controls.root }, update = { controls.render(state) })
+                OneUiWidgetSettingsTheme(dark = !app.sugarlicious.mobile.ui.theme.SugarliciousColors.palette.isLight) {
+                    val controls = remember { createControls(state) }
+                    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                    AndroidView(factory = { controls.root }) {
+                        controls.applyPalette(scheme)
+                        controls.render(state)
+                    }
+                }
             }
         }
     }
@@ -70,6 +77,28 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
         val test: Button,
         val save: Button,
     ) {
+        private var lastAccent: Int? = null
+
+        fun applyPalette(scheme: androidx.compose.material3.ColorScheme) {
+            val accent = scheme.primary.toArgb()
+            if (lastAccent == accent) return
+            lastAccent = accent
+            styleMobileSettingsSwitch(enabled)
+            listOf(url, secret).forEach {
+                it.backgroundTintList =
+                    android.content.res.ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                        intArrayOf(accent, scheme.outline.toArgb()),
+                    )
+            }
+            listOf(test, save).forEach { button ->
+                button.backgroundTintList =
+                    android.content.res.ColorStateList
+                        .valueOf(accent)
+                button.setTextColor(scheme.onPrimary.toArgb())
+            }
+        }
+
         fun render(state: CloudEndpointTreatmentSettingsState) {
             enabled.isChecked = state.enabled
             if (url.text.toString() != state.url) url.setText(state.url)
@@ -81,9 +110,12 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
         }
     }
 
+    private val Int.dp: Int get() = (this * resources.displayMetrics.density).toInt()
+
     private fun createControls(initial: CloudEndpointTreatmentSettingsState): Controls {
         val light = app.sugarlicious.mobile.ui.theme.SugarliciousColors.palette.isLight
-        val padding = (20 * resources.displayMetrics.density).toInt()
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        val themed = mobileSettingsControlContext(this)
         val content =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -100,11 +132,13 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
         val enabled =
             mobileSettingsSwitch(this, initial.enabled) { model.update(enabled = it) }.apply {
                 text = "Nightscout Treatment-Anreicherung aktivieren"
-                textSize = 18f
+                textSize = 16f
+                minHeight = 48.dp
                 setTextColor(MobileSettingsStyle.text(light))
             }
         val url =
-            EditText(this).apply {
+            EditText(themed).apply {
+                minHeight = 48.dp
                 hint = "https://dein-nightscout.example"
                 setTextColor(MobileSettingsStyle.text(light))
                 setHintTextColor(MobileSettingsStyle.secondary(light))
@@ -113,22 +147,25 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                 setSingleLine(true)
             }
         val auth =
-            Spinner(this).apply {
+            Spinner(themed).apply {
+                minimumHeight = 48.dp
+                oneUiPressFeedback(16f)
                 // Keep the selection and popup interaction while omitting the platform arrow.
                 background = null
                 adapter =
                     ArrayAdapter(
-                        this@CloudEndpointTreatmentSettingsActivity,
+                        themed,
                         android.R.layout.simple_spinner_dropdown_item,
                         listOf("API Secret", "Access Token"),
                     )
                 setSelection(if (initial.authMode == CloudEndpointAuthMode.API_SECRET) 0 else 1)
             }
         val secret =
-            EditText(this).apply {
+            EditText(themed).apply {
+                minHeight = 48.dp
                 setTextColor(MobileSettingsStyle.text(light))
                 setHintTextColor(MobileSettingsStyle.secondary(light))
-                hint = if (initial.hasSecret) "Gespeichert ï¿½ leer lassen zum Beibehalten" else "Secret oder Token"
+                hint = if (initial.hasSecret) "Gespeichert – leer lassen zum Beibehalten" else "Secret oder Token"
                 isSaveEnabled = false
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 setSingleLine(true)
@@ -136,6 +173,7 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
         val status =
             TextView(this).apply {
                 text = initial.status
+                setTextColor(MobileSettingsStyle.text(light))
                 setPadding(0, padding, 0, padding)
             }
 
@@ -150,12 +188,20 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             }
         val test =
-            Button(this).apply {
+            Button(themed).apply {
+                textSize = 17f
+                setAllCaps(false)
+                minHeight = 52.dp
+                oneUiPressFeedback(18f)
                 text = "Verbindung testen und Treatments laden"
                 setOnClickListener { submit(test = true) }
             }
         val saveButton =
-            Button(this).apply {
+            Button(themed).apply {
+                textSize = 17f
+                setAllCaps(false)
+                minHeight = 52.dp
+                oneUiPressFeedback(18f)
                 text = "Speichern"
                 setOnClickListener { submit(test = false) }
             }
@@ -180,6 +226,8 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                 setPadding(0, padding / 2, 0, padding)
                 contentDescription = "Zur\u00fcck \u2013 Nightscout Treatments"
                 isFocusable = true
+                minHeight = 48.dp
+                oneUiPressFeedback(18f)
                 setOnClickListener { finish() }
             },
         )
@@ -193,6 +241,7 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                 text =
                     "Nightscout erg\u00e4nzt ausschlie\u00dflich fehlende Bolus- und Carb-Marker. CGM, IOB- und COB-Kurven bleiben AndroidAPS-Daten."
                 gravity = Gravity.CENTER
+                setTextColor(MobileSettingsStyle.secondary(light))
                 setPadding(0, padding, 0, padding)
             },
         )
@@ -200,7 +249,8 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
             ScrollView(this).apply {
                 fitsSystemWindows = true
                 setBackgroundColor(MobileSettingsStyle.page(light))
-                addView(content)
+                addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
+                content.layoutParams.width = minOf(720.dp, resources.configuration.screenWidthDp.dp)
             }
         return Controls(root, enabled, url, auth, secret, status, test, saveButton)
     }

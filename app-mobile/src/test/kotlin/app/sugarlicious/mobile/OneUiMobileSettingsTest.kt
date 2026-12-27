@@ -1,14 +1,23 @@
 package app.sugarlicious.mobile
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
+import android.widget.Switch
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
+import app.sugarlicious.uishared.WearSettingsUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -16,30 +25,48 @@ class OneUiMobileSettingsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun `DeviceVendor switch thumb stays inside its taller rounded track`() {
-        val toggle = mobileSettingsSwitch(context, true) {}
-        val density = context.resources.displayMetrics.density
-        val width = (64 * density).toInt()
-        val height = (48 * density).toInt()
+    @Config(qualifiers = "xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `mobile switch uses compact geometry and the system accent in both themes`() {
+        for (dark in listOf(false, true)) {
+            val toggle = Switch(mobileSettingsControlContext(context, dark))
+            styleMobileSettingsSwitch(toggle)
+            assertCompactSwitch(toggle, dark)
+        }
+    }
+
+    private fun assertCompactSwitch(toggle: Switch, dark: Boolean) {
+        val width = WearSettingsUi.dp(context, 64)
+        val height = WearSettingsUi.dp(context, 48)
         toggle.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
         )
         toggle.layout(0, 0, width, height)
-        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         try {
-            toggle.draw(android.graphics.Canvas(bitmap))
-            val thumb = toggle.thumbDrawable
-            val visibleThumb = if (thumb is android.graphics.drawable.InsetDrawable) thumb.drawable!! else thumb
-            assertEquals((16 * density).toInt(), visibleThumb.bounds.width())
-            assertEquals((16 * density).toInt(), visibleThumb.bounds.height())
-            assertEquals((20 * density).toInt(), toggle.trackDrawable.bounds.height())
-            assertEquals((2 * density).toInt(), visibleThumb.bounds.top - toggle.trackDrawable.bounds.top)
-            assertEquals((2 * density).toInt(), toggle.trackDrawable.bounds.right - visibleThumb.bounds.right)
-            toggle.isChecked = false
-            toggle.jumpDrawablesToCurrentState()
-            toggle.draw(android.graphics.Canvas(bitmap))
-            assertEquals((2 * density).toInt(), visibleThumb.bounds.left - toggle.trackDrawable.bounds.left)
+            for (checked in listOf(false, true)) {
+                toggle.isChecked = checked
+                toggle.jumpDrawablesToCurrentState()
+                bitmap.eraseColor(Color.TRANSPARENT)
+                toggle.draw(Canvas(bitmap))
+                val track = toggle.trackDrawable.bounds
+                val layers = toggle.thumbDrawable as LayerDrawable
+                val thumb = layers.getDrawable(0).bounds
+                val outline = layers.getDrawable(1) as GradientDrawable
+                assertEquals(WearSettingsUi.dp(context, 32), track.width())
+                assertEquals(WearSettingsUi.dp(context, 20), track.height())
+                assertEquals(WearSettingsUi.dp(context, 16), thumb.width())
+                assertEquals(WearSettingsUi.dp(context, 18), outline.bounds.width())
+                assertEquals(track.centerY(), thumb.centerY())
+                val scheme =
+                    app.sugarlicious.mobile.ui.theme
+                        .mobileMenuScheme(toggle.context, dark)
+                val trackColor = checkNotNull(toggle.trackTintList).getColorForState(toggle.drawableState, Color.TRANSPARENT)
+                assertEquals((if (checked) scheme.primary else scheme.outline).toArgb(), trackColor)
+                assertEquals(if (checked) track.right - track.height() / 2 else track.left + track.height() / 2, thumb.centerX())
+                assertEquals(Color.WHITE, bitmap.getPixel(thumb.centerX(), thumb.centerY()))
+            }
         } finally {
             bitmap.recycle()
         }
@@ -58,19 +85,76 @@ class OneUiMobileSettingsTest {
     }
 
     @Test
-    fun `selected native controls use the shared Sugarlicious green seed`() {
+    @Config(sdk = [26])
+    fun `older Android retains the default menu accent when no system palette exists`() {
         listOf(true, false).forEach { dark ->
             val themed = mobileSettingsControlContext(context, dark)
             val attributes = themed.obtainStyledAttributes(intArrayOf(android.R.attr.colorControlActivated))
             try {
                 assertEquals(
-                    app.sugarlicious.uishared.SugarliciousAccentPalette.SEED,
+                    if (dark) 0xFFCCE4DF.toInt() else 0xFF729789.toInt(),
                     attributes.getColor(0, 0),
                 )
             } finally {
                 attributes.recycle()
             }
         }
+    }
+
+    @Test
+    @Config(sdk = [26], qualifiers = "mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `edge fades on legacy devices follow the available scroll distance`() {
+        val backdrop = MenuEdgeBackdrop(1f)
+        val bitmap = Bitmap.createBitmap(40, 160, Bitmap.Config.ARGB_8888)
+        try {
+            fun render(scroll: Int, remaining: Int) {
+                val canvas = Canvas(bitmap)
+                canvas.translate(0f, -scroll.toFloat())
+                backdrop.draw(canvas, 40, 160, scroll, remaining, 0, Color.BLACK) { it.drawColor(Color.WHITE) }
+            }
+            render(0, 0)
+            assertEquals(Color.WHITE, bitmap.getPixel(20, 0))
+            assertEquals(Color.WHITE, bitmap.getPixel(20, 159))
+            render(40, 12)
+            // The first pixel is sampled at its center, half a pixel into the gradient.
+            assertTrue(Color.red(bitmap.getPixel(20, 0)) <= 3)
+            assertEquals(Color.WHITE, bitmap.getPixel(20, 80))
+            assertEquals(Color.WHITE, bitmap.getPixel(20, 147))
+            assertTrue(Color.red(bitmap.getPixel(20, 159)) in 90..120)
+            render(80, 0)
+            assertEquals(Color.WHITE, bitmap.getPixel(20, 159))
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "xhdpi")
+    fun `slider track thickens on press and returns to twelve dp on release`() {
+        val theme = mobileSettingsControlContext(context, false)
+        val slider =
+            OneUiSeekBar(theme).apply {
+                max = 10
+                progress = 5
+                palette(
+                    app.sugarlicious.mobile.ui.theme
+                        .mobileMenuAccentArgb(theme, false),
+                    Color.WHITE,
+                )
+            }
+        val track = slider.progressDrawable as LayerDrawable
+        val density = slider.resources.displayMetrics.density
+        assertEquals((20 * density).toInt(), slider.thumb.intrinsicWidth)
+        assertEquals((12 * density).toInt(), track.getLayerHeight(0))
+        slider.isPressed = true
+        org.robolectric.shadows.ShadowLooper
+            .idleMainLooper(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals((16 * density).toInt(), track.getLayerHeight(1))
+        slider.isPressed = false
+        org.robolectric.shadows.ShadowLooper
+            .idleMainLooper(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals((12 * density).toInt(), track.getLayerHeight(0))
     }
 
     @Test

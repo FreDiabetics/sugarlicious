@@ -22,14 +22,22 @@ class OverviewGraphSizingTest {
 
     @Test fun `first three cards fit while the fourth stays below the fold`() {
         val height = overviewFittedCgmHeight(400f, 1000f, 280f, listOf(180f, null, 300f, 240f))
-        assertEquals(210f, height)
-        assertEquals(1000f, 280f + 30f + 180f + height + 300f)
+        assertEquals(225f, height)
+        assertEquals(1000f, 280f + 15f + 180f + height + 300f)
         assertEquals(height, overviewFittedCgmHeight(400f, 1000f, 280f, listOf(180f, null, 300f)))
     }
 
     @Test fun `disabling therapy gives the CGM more room while preserving metabolic card`() {
-        assertEquals(202f, overviewFittedCgmHeight(400f, 800f, 280f, listOf(null, 300f)))
-        assertEquals(514f, overviewFittedCgmHeight(400f, 800f, 280f, listOf(null)))
+        assertEquals(210f, overviewFittedCgmHeight(400f, 800f, 280f, listOf(null, 300f)))
+        assertEquals(515f, overviewFittedCgmHeight(400f, 800f, 280f, listOf(null)))
+    }
+
+    @Test fun `compact reading follows the measured header including enlarged text`() {
+        assertEquals(0f, overviewHeaderAlpha(180, 300, 120))
+        assertEquals(.5f, overviewHeaderAlpha(240, 300, 120))
+        assertEquals(1f, overviewHeaderAlpha(300, 300, 120))
+        assertEquals(1f, overviewHeaderAlpha(580, 300, 120))
+        assertEquals(0f, overviewHeaderAlpha(0, 76, 110))
     }
 
     @Test fun `large text preserves a readable floor rather than distorting graphs`() {

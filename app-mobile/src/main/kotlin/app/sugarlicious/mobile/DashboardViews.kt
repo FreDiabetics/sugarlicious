@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.mobile.ui.theme.SugarliciousTheme
+import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import app.sugarlicious.model.CgmGraphScaleMode
 import app.sugarlicious.model.CgmThresholds
 import app.sugarlicious.model.GlucoseTrendSizing
@@ -290,7 +291,6 @@ data class DiagnosticsSnapshot(
 }
 
 data class DashboardCallbacks(
-    val navigate: (DashboardScreen) -> Unit,
     val setUnit: (DisplayUnitPreference) -> Unit,
     val setDataSource: (DataSourcePreference) -> Unit,
     val openCloudEndpointTreatments: () -> Unit,
@@ -326,6 +326,7 @@ internal class DashboardViewFactory(
     private val settingsViewModel: MobileSettingsViewModel,
     private val sourceSettingsViewModel: MobileSourceSettingsViewModel,
 ) {
+    private val overviewScrollPositions = OverviewScrollPositions()
     private var activeComposeScreen: DashboardScreen? = null
     private var activeComposeView: androidx.compose.ui.platform.ComposeView? = null
     private val settingsState get() = settingsViewModel.uiState.value
@@ -378,6 +379,7 @@ internal class DashboardViewFactory(
                         val rendered by dashboardState.collectAsStateWithLifecycle()
                         run {
                             SugarliciousOverviewScreen(
+                                scrollPositions = overviewScrollPositions,
                                 state = rendered.therapy,
                                 diagnostics = rendered.diagnostics,
                                 preferences = rendered.preferences,
@@ -512,6 +514,7 @@ internal class DashboardViewFactory(
                                     showMetabolicGraph = preferences.showMetabolicGraph,
                                     themeMode = preferences.themeMode,
                                     onThemeModeSelected = callbacks.setThemeMode,
+                                    onSystemAccentChanged = settingsViewModel::setSystemAccent,
                                 )
                             }
                         }
@@ -657,10 +660,12 @@ internal class DashboardViewFactory(
                     if (preferences.notificationGraphEnabled) {
                         addView(divider())
                         addView(
-                            actionRow("CGM-Graph", "Anpassen") {
-                                settingsViewModel.toggleNotificationGraph()
-                                notificationGraphCustomization.visibility =
-                                    if (notificationGraphSettingsExpanded) View.VISIBLE else View.GONE
+                            actionRow("CGM-Graph", "Anpassen") {}.apply {
+                                setOnClickListener {
+                                    settingsViewModel.toggleNotificationGraph()
+                                    notificationGraphCustomization.isVisible = notificationGraphSettingsExpanded
+                                    if (notificationGraphSettingsExpanded) dashboardScroller()?.revealSection(this, notificationGraphCustomization)
+                                }
                             },
                         )
                     }
@@ -1068,14 +1073,14 @@ internal class DashboardViewFactory(
                     setPadding(0, 8.dp, 0, 1.dp)
                     addView(
                         aboutActionPill(R.drawable.ic_github, "GitHub", callbacks.openProjectGitHub).also { it.id = R.id.dashboard_github },
-                        LinearLayout.LayoutParams(0, 44.dp, 1f).apply { marginEnd = 5.dp },
+                        LinearLayout.LayoutParams(0, 48.dp, 1f).apply { marginEnd = 5.dp },
                     )
                     addView(
                         aboutActionPill(R.drawable.ic_mail, "E-Mail", callbacks.openContactEmail).also {
                             it.id =
                                 R.id.dashboard_contact_email
                         },
-                        LinearLayout.LayoutParams(0, 44.dp, 1f).apply { marginStart = 5.dp },
+                        LinearLayout.LayoutParams(0, 48.dp, 1f).apply { marginStart = 5.dp },
                     )
                 },
             )
@@ -1090,7 +1095,7 @@ internal class DashboardViewFactory(
         gravity = Gravity.CENTER
         isClickable = true
         isFocusable = true
-        foreground = menuRipple()
+        oneUiPressFeedback(24f)
         background =
             roundedBackground(
                 SugarliciousColors.argb(SugarliciousColorRole.SURFACE_HIGH),
@@ -1136,14 +1141,14 @@ internal class DashboardViewFactory(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = 52.dp
-                setPadding(0, 8.dp, 0, 8.dp)
+                setPadding(16.dp, 8.dp, 16.dp, 8.dp)
                 isClickable = true
                 isFocusable = true
-                foreground = menuRipple()
+                oneUiPressFeedback(0f)
                 addView(
                     settingsCategoryIcon(context, key, title)
                         ?: sugarliciousIconView(context, icon, title, tintArgb = accent),
-                    LinearLayout.LayoutParams(27.dp, 27.dp).apply { marginEnd = 10.dp },
+                    LinearLayout.LayoutParams(32.dp, 32.dp).apply { marginEnd = 12.dp },
                 )
                 addView(value(title, text, 16f, 2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 setOnClickListener {
@@ -1162,11 +1167,17 @@ internal class DashboardViewFactory(
             parent.findViewWithTag<LinearLayout>("settings-group-$groupKey")
                 ?: tile(null).also {
                     it.tag = "settings-group-$groupKey"
-                    it.setPadding(18.dp, 0, 18.dp, 0)
+                    it.setPadding(0, 0, 0, 0)
                     parent.addView(it, cardParams(top = 20))
                 }
         if (group.isNotEmpty()) {
-            group.addView(divider(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dp).apply { marginStart = 37.dp })
+            group.addView(
+                divider(),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dp).apply {
+                    marginStart = 60.dp
+                    marginEnd = 16.dp
+                },
+            )
         }
         group.addView(header, fullWidth())
     }
@@ -1222,7 +1233,7 @@ internal class DashboardViewFactory(
                         setPadding(0, 5.dp, 0, 5.dp)
                         isClickable = true
                         isFocusable = true
-                        foreground = menuRipple()
+                        oneUiPressFeedback(0f)
                         setOnClickListener { item.action() }
                         addView(
                             sugarliciousIconView(
@@ -1230,7 +1241,9 @@ internal class DashboardViewFactory(
                                 drawableRes = item.icon,
                                 contentDescription = item.label,
                                 tintArgb =
-                                    if (item.icon == R.drawable.ic_sensor) {
+                                    if (context.systemAccentEnabled()) {
+                                        accent
+                                    } else if (item.icon == R.drawable.ic_sensor) {
                                         null
                                     } else {
                                         secondary
@@ -1244,6 +1257,9 @@ internal class DashboardViewFactory(
                         )
                         addView(
                             android.widget.RadioButton(mobileSettingsControlContext(context)).apply {
+                                buttonTintList =
+                                    android.content.res.ColorStateList
+                                        .valueOf(if (item.selected) accent else secondary)
                                 isChecked = item.selected
                                 isClickable = false
                                 isFocusable = false
@@ -1296,7 +1312,7 @@ internal class DashboardViewFactory(
         setPadding(0, 5.dp, 0, 5.dp)
         isClickable = true
         isFocusable = true
-        foreground = menuRipple()
+        oneUiPressFeedback(0f)
         setOnClickListener { action() }
         addView(value(title, text, 16f, 3), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         valueText?.let {
@@ -1393,7 +1409,7 @@ internal class DashboardViewFactory(
                     },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
                 )
-                addView(valueLabel, LinearLayout.LayoutParams(72.dp, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(valueLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
         addView(titleRow)
         val steps = 1000
@@ -1402,6 +1418,10 @@ internal class DashboardViewFactory(
 
         fun valueToProgress(current: Float): Int = (((current.coerceIn(minimum, maximum) - minimum) / (maximum - minimum)) * steps).toInt().coerceIn(0, steps)
         valueLabel.text = valueFormatter(value)
+        valueLabel.minHeight = 48.dp
+        valueLabel.minWidth = 48.dp
+        valueLabel.gravity = Gravity.CENTER
+        valueLabel.oneUiPressFeedback(16f)
         valueLabel.setOnClickListener {
             val input =
                 android.widget.EditText(context).apply {
@@ -1412,7 +1432,7 @@ internal class DashboardViewFactory(
                     setSelectAllOnFocus(true)
                 }
             android.app.AlertDialog
-                .Builder(context)
+                .Builder(mobileSettingsControlContext(context))
                 .setTitle(title)
                 .setView(input)
                 .setNegativeButton("Abbrechen", null)
@@ -1424,6 +1444,17 @@ internal class DashboardViewFactory(
                         ?.coerceIn(minimum, maximum)
                         ?.let(callback)
                 }.show()
+                .apply {
+                    window?.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                    listOf(android.app.AlertDialog.BUTTON_NEGATIVE, android.app.AlertDialog.BUTTON_POSITIVE).forEach { id ->
+                        getButton(id).apply {
+                            minHeight = 52.dp
+                            textSize = 17f
+                            setTextColor(accent)
+                            oneUiPressFeedback(18f)
+                        }
+                    }
+                }
         }
         addView(
             OneUiSeekBar(mobileSettingsControlContext(context), showTicks = false).apply {
@@ -1488,8 +1519,12 @@ internal class DashboardViewFactory(
         textSize = 14f
         minHeight = 48.dp
         setTextColor(this@DashboardViewFactory.text)
+        buttonTintList =
+            android.content.res.ColorStateList
+                .valueOf(if (selected) accent else secondary)
         isChecked = selected
         setOnClickListener { click() }
+        oneUiPressFeedback(16f)
     }
 
     private fun composeSettingsControl(content: @androidx.compose.runtime.Composable () -> Unit) =
@@ -1513,7 +1548,7 @@ internal class DashboardViewFactory(
         LinearLayout(context).apply {
             tag = "oneui_settings_card"
             orientation = LinearLayout.VERTICAL
-            setPadding(18.dp, 8.dp, 18.dp, 8.dp)
+            setPadding(16.dp, 8.dp, 16.dp, 8.dp)
             background =
                 roundedBackground(
                     MobileSettingsStyle.card(SugarliciousColors.palette.isLight),
@@ -1522,17 +1557,6 @@ internal class DashboardViewFactory(
             clipToOutline = true
             title?.let { addView(sectionLabel(it)) }
         }
-
-    private fun menuRipple() =
-        android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList
-                .valueOf(
-                    androidx.core.graphics.ColorUtils
-                        .setAlphaComponent(accent, 0x24),
-                ),
-            null,
-            null,
-        )
 
     private fun roundedBackground(
         fillColor: Int,
@@ -1549,6 +1573,7 @@ internal class DashboardViewFactory(
             text = brandedSettingsTitle(title)
             gravity = Gravity.CENTER
             minimumHeight = minOf(250, (context.resources.configuration.screenHeightDp * .28f).toInt()).dp
+            setPadding(0, 28.dp, 0, 28.dp)
         }
 
     private fun sectionLabel(label: String) =
@@ -1557,7 +1582,7 @@ internal class DashboardViewFactory(
             text = label
             textSize = 12f
             setTextColor(this@DashboardViewFactory.text)
-            letterSpacing = 0.03f
+            letterSpacing = 0f
         }
 
     private fun value(
@@ -1569,6 +1594,13 @@ internal class DashboardViewFactory(
         text = value
         textSize = size
         setTextColor(color)
+        includeFontPadding = false
+        letterSpacing = 0f
+        if (size == 16f || size == 13f) {
+            val lineSp = if (size == 16f) 22f else 18f
+            androidx.core.widget.TextViewCompat
+                .setLineHeight(this, android.util.TypedValue.COMPLEX_UNIT_SP, lineSp)
+        }
         this.maxLines = maxLines
         if (maxLines == 1) ellipsize = TextUtils.TruncateAt.END
     }
@@ -1581,6 +1613,10 @@ internal class DashboardViewFactory(
         text = value
         textSize = 13f
         setTextColor(color)
+        includeFontPadding = false
+        letterSpacing = 0f
+        androidx.core.widget.TextViewCompat
+            .setLineHeight(this, android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
         this.maxLines = maxLines
     }
 

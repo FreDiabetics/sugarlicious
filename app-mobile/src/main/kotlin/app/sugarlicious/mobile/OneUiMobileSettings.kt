@@ -4,11 +4,16 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.widget.Switch
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
+import app.sugarlicious.mobile.ui.theme.mobileMenuScheme
+import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import kotlin.math.roundToInt
 
 /** Public device widgets retain DeviceVendor's installed theme and accessibility. */
@@ -18,63 +23,91 @@ internal fun mobileSettingsSwitch(context: Context, checked: Boolean, onChanged:
         gravity = Gravity.CENTER_VERTICAL or Gravity.END
         styleMobileSettingsSwitch(this)
         isChecked = checked
-        setOnCheckedChangeListener { _, selected -> onChanged(selected) }
+        setOnCheckedChangeListener { button, selected ->
+            if (android.os.Build.VERSION.SDK_INT >= 34 && button.isPressed) {
+                button.performHapticFeedback(
+                    if (selected) android.view.HapticFeedbackConstants.TOGGLE_ON else android.view.HapticFeedbackConstants.TOGGLE_OFF,
+                )
+            }
+            onChanged(selected)
+        }
     }
 
-/** Native interaction/accessibility, with the reference's 16dp knob inside a 20dp track. */
-internal fun styleMobileSettingsSwitch(view: Switch) =
-    with(view) {
-        val density = resources.displayMetrics.density
-        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val accent =
-            app.sugarlicious.mobile.ui.theme
-                .mobileMenuAccentArgb(context, dark)
-        val inactive = if (dark) Color.rgb(100, 100, 106) else Color.rgb(180, 180, 186)
-        trackDrawable =
-            object : GradientDrawable() {
-                override fun getPadding(padding: android.graphics.Rect): Boolean {
-                    // Match thumb optical insets so Switch keeps the full painted track height.
-                    val inset = (2f * density).roundToInt()
-                    padding.set(inset, inset, inset, inset)
-                    return true
-                }
-            }.apply {
-                cornerRadius = 10f * density
-                setColor(inactive)
-                setSize((32f * density).roundToInt(), (20f * density).roundToInt())
-            }
-        thumbDrawable =
-            InsetDrawable(
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.WHITE)
-                    setSize((16f * density).roundToInt(), (16f * density).roundToInt())
-                },
-                0,
-                (2f * density).roundToInt(),
-                0,
-                (2f * density).roundToInt(),
-            )
-        switchMinWidth = (32f * density).roundToInt()
-        thumbTextPadding = 0
-        switchPadding = 0
-        splitTrack = false
-        trackTintList =
-            ColorStateList(
-                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(
-                    androidx.core.graphics.ColorUtils
-                        .setAlphaComponent(inactive, 100),
-                    accent,
-                    inactive,
+/** Native Switch keeps its drag, keyboard and accessibility behavior. Its layout thumb is
+ * narrower than the painted disc so the center travels between the two track end caps. */
+internal fun styleMobileSettingsSwitch(view: Switch) {
+    val dark = view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val scheme = mobileMenuScheme(view.context, dark)
+    val density = view.resources.displayMetrics.density
+
+    fun px(dp: Float) = (dp * density).roundToInt()
+    val width = px(32f)
+    val height = px(20f)
+    val travel = width - height
+    val inset = (height - travel) / 2
+    val accent = scheme.primary.toArgb()
+    val inactive = scheme.outline.toArgb()
+    val track =
+        ColorStateList(
+            arrayOf(
+                intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
+                intArrayOf(-android.R.attr.state_enabled),
+                intArrayOf(android.R.attr.state_checked),
+                intArrayOf(),
+            ),
+            intArrayOf(ColorUtils.setAlphaComponent(accent, 77), ColorUtils.setAlphaComponent(inactive, 77), accent, inactive),
+        )
+    val thumb =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(
+                ColorStateList(
+                    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                    intArrayOf(MobileSettingsStyle.card(!dark), Color.WHITE),
                 ),
             )
-        thumbTintList =
-            ColorStateList(
-                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-                intArrayOf(0xAAFFFFFF.toInt(), Color.WHITE),
+        }
+    val outline =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.TRANSPARENT)
+            val neutral = scheme.onSurface.toArgb()
+            setStroke(
+                px(1.5f),
+                ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                    intArrayOf(Color.TRANSPARENT, ColorUtils.setAlphaComponent(neutral, 31), ColorUtils.setAlphaComponent(neutral, 56)),
+                ),
             )
-    }
+        }
+    view.thumbTextPadding = 0
+    view.switchPadding = 0
+    view.switchMinWidth = width
+    view.splitTrack = false
+    view.thumbTintList = null
+    view.thumbDrawable =
+        object : LayerDrawable(arrayOf(thumb, outline)) {
+            override fun getIntrinsicWidth() = travel
+        }.apply {
+            setLayerSize(0, px(16f), px(16f))
+            setLayerSize(1, px(18f), px(18f))
+            setLayerGravity(0, Gravity.CENTER)
+            setLayerGravity(1, Gravity.CENTER)
+            state = view.drawableState
+        }
+    view.trackDrawable =
+        object : GradientDrawable() {
+            override fun getPadding(padding: Rect): Boolean {
+                padding.set(inset, 0, inset, 0)
+                return true
+            }
+        }.apply {
+            cornerRadius = height / 2f
+            setSize(width, height)
+            setColor(Color.WHITE)
+        }
+    view.trackTintList = track
+}
 
 internal fun mobileSettingsControlContext(context: Context, dark: Boolean = !app.sugarlicious.mobile.ui.theme.SugarliciousColors.palette.isLight): Context {
     val configuration =
@@ -91,7 +124,8 @@ internal fun mobileSettingsControlContext(context: Context, dark: Boolean = !app
             android.R.style.Theme_DeviceDefault_Light
         }
     return ContextThemeWrapper(context.createConfigurationContext(configuration), themeRes).apply {
-        theme.applyStyle(R.style.MobileSettingsControls, true)
+        val useSystem = android.os.Build.VERSION.SDK_INT >= 31 && context.systemAccentEnabled()
+        theme.applyStyle(if (useSystem) R.style.MobileSettingsSystemControls else R.style.MobileSettingsControls, true)
     }
 }
 

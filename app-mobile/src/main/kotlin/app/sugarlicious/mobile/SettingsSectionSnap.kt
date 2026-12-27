@@ -71,7 +71,7 @@ internal fun rememberSettingsSnapConnection(registry: SettingsHeadingRegistry?):
                         it.scroll.animateScrollTo(
                             target,
                             androidx.compose.animation.core
-                                .tween(320),
+                                .tween(320, easing = menuDeceleration),
                         )
                     }
                 }
@@ -102,7 +102,7 @@ internal fun rememberWatchSectionSnap(state: LazyListState, headerIndices: Set<I
                     state.animateScrollBy(
                         it.toFloat(),
                         androidx.compose.animation.core
-                            .tween(320),
+                            .tween(320, easing = menuDeceleration),
                     )
                 }
                 return Velocity.Zero

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
@@ -29,6 +30,28 @@ class SettingsCategoryIconsTest {
         assertEquals(Color.BLACK, image.getPixel(35, 40))
         assertEquals(0, Color.alpha(image.getPixel(0, 0)))
         image.recycle()
+    }
+
+    @Test
+    fun `system accent uses a white settings glyph on the neutral container`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY, true).apply()
+        val drawable = checkNotNull(settingsCategoryIcon(context, "about", "Über Sugarlicious")).drawable
+        val image = Bitmap.createBitmap(66, 66, Bitmap.Config.ARGB_8888)
+        try {
+            drawable.setBounds(0, 0, 66, 66)
+            drawable.draw(Canvas(image))
+            assertEquals(Color.WHITE, image.getPixel(34, 19))
+            val surface =
+                app.sugarlicious.mobile.ui.theme
+                    .mobileMenuScheme(context, !SugarliciousColors.palette.isLight)
+                    .surfaceContainerHighest
+            assertEquals(surface.toArgb(), image.getPixel(12, 33))
+        } finally {
+            image.recycle()
+            prefs.edit().remove(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY).apply()
+        }
     }
 
     @Test

@@ -10,6 +10,8 @@
     <string name="widget_developer_therapy_label">Zusätzlich</string>
     <string name="widget_developer_compact_label">Glukose mit Graph - kompakt</string>
     <string name="screen_settings">Einstellungen</string>
+    <string name="screen_overview">Übersicht</string>
+    <string name="screen_watch">Watch</string>
     <string name="health_connect_data_title">Health Connect Daten</string>
     <string name="health_connect_not_synchronized">noch nicht synchronisiert</string>
     <string name="health_connect_sync_summary">Leserechte %1$d/%2$d · Letzte Synchronisierung: %3$s</string>

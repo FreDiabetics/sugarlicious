@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -51,6 +51,13 @@ import app.sugarlicious.model.GlucoseBarRange as CanonicalGlucoseBarRange
 import app.sugarlicious.uishared.R as SharedUiR
 
 private val OverviewGlucoseBarGap = 8.dp
+
+internal fun overviewGlucoseText(value: String, size: Float): androidx.compose.ui.text.AnnotatedString =
+    buildAnnotatedString {
+        append(value)
+        val separator = value.indexOfAny(charArrayOf(',', '.'))
+        if (separator >= 0) addStyle(SpanStyle(fontSize = (size * .65f).sp), separator, value.length)
+    }
 
 /** Glucose header with a canonical-value range bar. */
 @Composable
@@ -74,18 +81,18 @@ internal fun OverviewGlucoseHero(
     val measurer = rememberTextMeasurer()
     val reference = GlucoseVisualSpec.twoByTwoWidgetReference()
     val selected = reference.scaled(glucoseScalePercent, trendScalePercent)
-    BoxWithConstraints(Modifier.fillMaxWidth().clickable(onClickLabel = "Glukosedetails", onClick = onClick)) {
-        val textSize = 84f * selected.glucoseTextSize / reference.glucoseTextSize
+    BoxWithConstraints(Modifier.fillMaxWidth().oneUiPress(RoundedCornerShape(20.dp), role = Role.Button, onClickLabel = "Glukosedetails", onClick = onClick)) {
+        val textSize = 50f * selected.glucoseTextSize / reference.glucoseTextSize
         val arrowHeight = 50f * selected.trendHeight / reference.trendHeight * density.fontScale
         val arrowWidth = (TrendVisuals.spec(trend)?.aspectRatio ?: 0f) * arrowHeight
-        val measured = measurer.measure(glucoseText, LocalTextStyle.current.copy(fontSize = textSize.sp, fontWeight = FontWeight.Bold), softWrap = false)
+        val measured = measurer.measure(overviewGlucoseText(glucoseText, textSize), LocalTextStyle.current.copy(fontSize = textSize.sp, fontWeight = FontWeight.Bold), softWrap = false)
         val groupWidth =
             with(density) {
                 measured.size.width
                     .toDp()
                     .value
             } + arrowWidth + 6f
-        val fit = minOf(1f, (maxWidth.value - 96f).coerceAtLeast(1f) / groupWidth.coerceAtLeast(1f))
+        val fit = minOf(1f, (maxWidth.value - 48f).coerceAtLeast(1f) / groupWidth.coerceAtLeast(1f))
         val waveHeight = (maxWidth.value * .18f).coerceIn(30f, 86f).dp
         Column(Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 46.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().offset(y = 44.dp).padding(start = if (centeredGlucose) 0.dp else 24.dp), horizontalArrangement = if (centeredGlucose) Arrangement.Center else Arrangement.Start) {
@@ -125,9 +132,10 @@ private fun SoftMotionInfoPill(icon: Int, text: androidx.compose.ui.text.Annotat
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(Modifier.size((23f * fontScale).dp), contentAlignment = Alignment.Center) {
-            SugarliciousIcon(icon, null, Modifier.size(iconSize), SugarliciousColors.TextSecondary)
+            val tint = if (app.sugarlicious.mobile.ui.theme.LocalSystemAccentEnabled.current) androidx.compose.material3.MaterialTheme.colorScheme.primary else SugarliciousColors.TextSecondary
+            SugarliciousIcon(icon, null, Modifier.size(iconSize), tint)
         }
-        Text(text, color = SugarliciousColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = SugarliciousColors.TextPrimary, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -169,6 +177,7 @@ private fun GlucoseRangeBar(value: Double?, thresholds: CgmThresholds, heightDp:
                 widthPx = size.width,
                 heightPx = size.height,
                 gapPx = OverviewGlucoseBarGap.toPx(),
+                rightSegmentColor = SugarliciousColors.Surface.toArgb(),
                 state = state?.copy(position = position),
                 palette =
                     GlucoseRangeBarPalette(

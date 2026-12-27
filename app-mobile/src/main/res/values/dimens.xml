@@ -3,6 +3,9 @@
     <!-- Spacing -->
     <dimen name="space_xxs">2dp</dimen>
     <dimen name="space_md">12dp</dimen>
+    <dimen name="dashboard_navigation_height">60dp</dimen>
+    <dimen name="dashboard_navigation_margin">12dp</dimen>
+    <dimen name="dashboard_navigation_padding">4dp</dimen>
     <!-- Typography for legacy Views -->
     <dimen name="text_app_title">21sp</dimen>
 </resources>

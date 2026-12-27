@@ -4,8 +4,6 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -331,7 +328,7 @@ internal fun ComplicationStudio(
                         }
                     }
                 },
-                modifier = Modifier.align(Alignment.CenterHorizontally).width(190.dp).height(40.dp),
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors =
                     ButtonDefaults.buttonColors(
@@ -355,7 +352,7 @@ internal fun ComplicationStudio(
                 catalog.chunked(columns).forEach { entries ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         entries.forEach { entry ->
                             val selectedVariant = entry.selectedVariant(selected)
@@ -434,8 +431,8 @@ private fun ComplicationCatalogTile(
         modifier =
             modifier
                 .semantics { this.selected = selected }
-                .background(OneUiWidgetStyle.card, shape)
-                .combinedClickable(onClick = onToggle, onLongClick = onLongPress)
+                .background(if (selected) watchSelectionColor() else OneUiWidgetStyle.card, shape)
+                .oneUiPress(shape, onClick = onToggle, onLongClick = onLongPress)
                 .padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
         Column(
@@ -889,17 +886,23 @@ private fun ComplicationVariantDialog(
             }
         },
         text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.heightIn(max = 480.dp).menuScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 entry.variants.forEach { variant ->
                     val marked = draft.variantId == variant.id
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = OneUiWidgetStyle.action,
+                        color = if (marked) watchSelectionColor() else OneUiWidgetStyle.action,
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { draft = draft.copy(variantId = variant.id) },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .semantics { this.selected = marked }
+                                        .oneUiPress(RoundedCornerShape(16.dp), role = androidx.compose.ui.semantics.Role.RadioButton) {
+                                            draft = draft.copy(variantId = variant.id)
+                                        },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(Modifier.size(width = 78.dp, height = 78.dp), contentAlignment = Alignment.Center) {
@@ -910,10 +913,9 @@ private fun ComplicationVariantDialog(
                                     variant.type.displayLabel,
                                     modifier = Modifier.weight(1f),
                                     color = OneUiWidgetStyle.primary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = oneUiMenuTypography.bodyLarge,
                                 )
-                                RadioButton(selected = marked, onClick = { draft = draft.copy(variantId = variant.id) })
+                                RadioButton(selected = marked, onClick = null)
                             }
                             if (marked) {
                                 Text(complicationVariantInfo(variant.type), color = OneUiWidgetStyle.secondary, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))

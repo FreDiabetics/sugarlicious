@@ -8,9 +8,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 
 /** Wear-only value entry: natural text heights and a round-safe scrollable surface. */
 internal object WearNumberEditor {
@@ -45,7 +43,7 @@ internal object WearNumberEditor {
                 gravity = Gravity.CENTER
                 minHeight = dp(56)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
-                background = WearSettingsUi.background(activity, Color.rgb(32, 32, 34))
+                background = WearSettingsUi.editorSurface(activity)
                 SystemTypography.apply(this, false)
             }
         root.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
@@ -82,7 +80,7 @@ internal object WearNumberEditor {
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 val accent = WearSettingsUi.accent(activity)
                 setTextColor(if (Color.luminance(accent) > .45f) Color.BLACK else Color.WHITE)
-                background = WearSettingsUi.background(activity, accent)
+                background = WearSettingsUi.pressSurface(activity, accent)
                 SystemTypography.apply(this, true)
                 setOnClickListener { commit() }
             },
@@ -102,12 +100,7 @@ internal object WearNumberEditor {
                 isFillViewport = true
                 addView(root)
             }
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            insets
-        }
+        WearSettingsUi.applyEditorInsets(scroll)
         dialog.setContentView(scroll)
         dialog.setOnDismissListener { onDismiss() }
         dialog.show()

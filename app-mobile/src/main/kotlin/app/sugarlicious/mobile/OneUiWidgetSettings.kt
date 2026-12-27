@@ -26,21 +26,18 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -65,11 +62,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
+import app.sugarlicious.mobile.ui.theme.LocalSystemAccentEnabled
+import app.sugarlicious.mobile.ui.theme.rememberMobileMenuScheme
 import app.sugarlicious.uishared.ScrollSafeSeekBar
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -82,7 +83,7 @@ internal data class OneUiWidgetSettingsColors(
     val card: UiColor = UiColor(0xFF1C1C1C),
     val primary: UiColor = UiColor.White,
     val secondary: UiColor = UiColor.White,
-    val accent: UiColor = UiColor(0xFFADC5C9),
+    val accent: UiColor = UiColor(0xFFCCE4DF),
     val link: UiColor = UiColor.White,
     val action: UiColor = UiColor(0xFF1C1C1C),
 )
@@ -92,6 +93,7 @@ internal val LocalWidgetHeaderExpansionDp = staticCompositionLocalOf { 0f }
 internal val LocalOneUiWidgetSettingsColors = staticCompositionLocalOf { OneUiWidgetSettingsColors() }
 
 internal object OneUiWidgetStyle {
+    val page: UiColor @Composable get() = LocalOneUiWidgetSettingsColors.current.page
     val primary: UiColor @Composable get() = LocalOneUiWidgetSettingsColors.current.primary
     val secondary: UiColor @Composable get() = LocalOneUiWidgetSettingsColors.current.secondary
     val accent: UiColor @Composable get() = LocalOneUiWidgetSettingsColors.current.accent
@@ -119,27 +121,11 @@ internal fun configureOneUiWidgetSettingsWindow(window: Window) {
 @Composable
 internal fun OneUiWidgetSettingsTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val platformScheme =
-        if (Build.VERSION.SDK_INT >= 31) {
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            if (dark) darkColorScheme() else lightColorScheme()
-        }
-    val brand = app.sugarlicious.uishared.SugarliciousAccentPalette
-    val accent = UiColor(brand.primary(dark))
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val menu = rememberMobileMenuScheme(dark)
     val scheme =
-        platformScheme.copy(
-            primary = accent,
-            onPrimary = UiColor(brand.onPrimary),
-            primaryContainer = UiColor(brand.container),
-            onPrimaryContainer = UiColor(brand.secondary),
-            secondary = UiColor(brand.secondary),
-            onSecondary = UiColor.Black,
-            secondaryContainer = UiColor(brand.container),
-            onSecondaryContainer = UiColor(brand.secondary),
-            tertiary = UiColor(brand.tertiary),
-            onTertiary = UiColor.Black,
-            inversePrimary = accent,
+        menu.scheme.copy(
+            background = UiColor(MobileSettingsStyle.page(!dark)),
             surface = if (dark) UiColor(0xFF1C1C1C) else UiColor.White,
             onSurface = if (dark) UiColor.White else UiColor(0xFF252525),
             onSurfaceVariant = if (dark) UiColor.White else UiColor(0xFF666666),
@@ -158,11 +144,12 @@ internal fun OneUiWidgetSettingsTheme(dark: Boolean = isSystemInDarkTheme(), con
                 accent = scheme.primary,
             )
         }
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val controlContext = remember(context, configuration, dark) { mobileSettingsControlContext(context, dark) }
-    CompositionLocalProvider(LocalOneUiWidgetSettingsColors provides colors, LocalContext provides controlContext, LocalContentColor provides colors.primary) {
-        MaterialTheme(colorScheme = scheme, typography = oneUiMenuTypography) {
-            ProvideTextStyle(oneUiMenuTypography.bodyLarge.copy(color = UiColor.Unspecified)) { content() }
+    val controlContext = remember(context, configuration, dark, scheme.primary) { mobileSettingsControlContext(context, dark) }
+    CompositionLocalProvider(LocalSystemAccentEnabled provides menu.systemAccent, LocalOneUiWidgetSettingsColors provides colors, LocalContext provides controlContext, LocalContentColor provides colors.primary) {
+        OneUiPressFeedback(dark) {
+            MaterialTheme(colorScheme = scheme, typography = oneUiMenuTypography) {
+                ProvideTextStyle(oneUiMenuTypography.bodyLarge.copy(color = UiColor.Unspecified)) { content() }
+            }
         }
     }
 }
@@ -175,12 +162,11 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
     val wallpaperSupported = remember(context) { runCatching { WallpaperManager.getInstance(context).isWallpaperSupported }.getOrDefault(false) }
     val density = LocalDensity.current
     val compactHeaderHeightDp = measuredSettingsCompactTitle(title, settingsWindowWidthDp()).heightDp
-    val headerClearanceDp = compactHeaderHeightDp + SETTINGS_SUBMENU_CARD_GAP_DP
-    val inset = WindowInsets.statusBars.getTop(density) + with(density) { 56.dp.toPx() }
     var headerExpansionDp by remember(scroll, lazyScroll) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var pullingHeader by remember(scroll, lazyScroll) { mutableStateOf(false) }
+    var initialExpansion by remember(scroll, lazyScroll) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val expandedTitleHeightDp = measuredSettingsExpandedTitleHeightDp(title)
-    val maximumExpansionDp = maxOf(160f, expandedTitleHeightDp + compactHeaderHeightDp + 16f)
+    val maximumExpansionDp = maxOf(220f, expandedTitleHeightDp + compactHeaderHeightDp + 32f)
     val headerDecay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
     val scrollPositionPx: () -> Int = {
         scroll?.value ?: lazyScroll?.let { if (it.firstVisibleItemIndex == 0) it.firstVisibleItemScrollOffset else 4096 } ?: 0
@@ -188,8 +174,22 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
     val pullConnection =
         remember(scroll, lazyScroll, density, maximumExpansionDp) {
             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                private var returningToTitle = false
+                private var gestureStarted = false
+
                 override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                    if ((scroll == null && lazyScroll == null) || source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput || scrollPositionPx() != 0 || (available.y <= 0f && headerExpansionDp == 0f && !pullingHeader)) return androidx.compose.ui.geometry.Offset.Zero
+                    if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput || available.y == 0f) return androidx.compose.ui.geometry.Offset.Zero
+                    if (!gestureStarted) {
+                        gestureStarted = true
+                        returningToTitle = scrollPositionPx() > 0
+                        initialExpansion = headerExpansionDp
+                    }
+                    if (scrollPositionPx() != 0) return androidx.compose.ui.geometry.Offset.Zero
+                    if (returningToTitle && available.y > 0f) {
+                        return androidx.compose.ui.geometry
+                            .Offset(0f, available.y)
+                    }
+                    if (available.y <= 0f && headerExpansionDp == 0f && !pullingHeader) return androidx.compose.ui.geometry.Offset.Zero
                     val previous = headerExpansionDp
                     headerExpansionDp = (previous + with(density) { available.y.toDp().value } * .55f).coerceIn(0f, maximumExpansionDp)
                     pullingHeader = pullingHeader || headerExpansionDp != previous
@@ -198,9 +198,12 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                 }
 
                 override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                    gestureStarted = false
+                    if (returningToTitle && scrollPositionPx() == 0 && available.y > 0f) return available
                     if (pullingHeader) {
                         pullingHeader = false
                         if (headerExpansionDp == 0f) return androidx.compose.ui.unit.Velocity.Zero
+                        val target = settingsSubmenuExpansionTarget(headerExpansionDp, initialExpansion, maximumExpansionDp)
                         var remainingVelocity = 0f
                         androidx.compose.animation.core.AnimationState(headerExpansionDp, available.y / density.density * .55f).animateDecay(headerDecay) {
                             headerExpansionDp = value.coerceIn(0f, maximumExpansionDp)
@@ -211,14 +214,13 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                                 cancelAnimation()
                             }
                         }
-                        val target = settingsSubmenuExpansionTarget(headerExpansionDp, maximumExpansionDp)
                         androidx.compose.animation.core
                             .animate(
                                 headerExpansionDp,
                                 target,
                                 animationSpec =
                                     androidx.compose.animation.core
-                                        .tween(320),
+                                        .tween(320, easing = menuDeceleration),
                             ) { value, _ -> headerExpansionDp = value }
                         return androidx.compose.ui.unit
                             .Velocity(0f, available.y - remainingVelocity)
@@ -227,6 +229,7 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                 }
             }
         }
+    val inset = WindowInsets.statusBars.getTop(density) + with(density) { compactHeaderHeightDp.dp.toPx() }
     val registry = remember(scroll, inset) { scroll?.let { SettingsHeadingRegistry(it, inset) } }
     val snapConnection = rememberSettingsSnapConnection(registry)
     CompositionLocalProvider(LocalSettingsHeadingRegistry provides registry, LocalWidgetHeaderExpansionDp provides headerExpansionDp) {
@@ -246,20 +249,22 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                 drawContent()
             },
         ) {
-            content { previewBounds = it }
+            Box(
+                Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
+            ) {
+                content { previewBounds = it }
+            }
             if (scroll != null || lazyScroll != null) {
-                val topInsetDp = with(density) { inset.toDp().value - 56f }
-                val headerState by remember(scroll, lazyScroll, density, topInsetDp, headerClearanceDp, maximumExpansionDp, expandedTitleHeightDp) {
+                val headerState by remember(scroll, lazyScroll, density, maximumExpansionDp, expandedTitleHeightDp) {
                     androidx.compose.runtime.derivedStateOf {
                         val scrollDp = with(density) { scrollPositionPx().toDp().value }
-                        val firstTop = previewBounds?.let { with(density) { it.top.toDp().value } + scrollDp - topInsetDp } ?: (headerClearanceDp + headerExpansionDp)
-                        settingsSubmenuHeaderState(scrollDp, headerExpansionDp, maximumExpansionDp, firstTop, compactHeaderHeightDp - 4f, expandedTitleHeightDp)
+                        settingsSubmenuHeaderState(scrollDp, headerExpansionDp, maximumExpansionDp, expandedTitleHeightDp)
                     }
                 }
                 if (headerExpansionDp > 0f) {
                     Box(
                         Modifier
-                            .align(Alignment.TopStart)
+                            .align(Alignment.TopCenter)
                             .statusBarsPadding()
                             .offset {
                                 androidx.compose.ui.unit
@@ -272,6 +277,8 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                             brandedSettingsTitleText(title),
                             color = OneUiWidgetStyle.primary,
                             style = oneUiMenuTypography.headlineLarge.copy(fontSize = 34.sp),
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 16.dp).graphicsLayer { alpha = headerState.expandedTitleAlpha },
                         )
@@ -279,7 +286,7 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                 }
                 OneUiCompactSettingsHeader(
                     onBack,
-                    Modifier.align(Alignment.TopStart).statusBarsPadding().offset {
+                    Modifier.align(Alignment.TopCenter).statusBarsPadding().offset {
                         androidx.compose.ui.unit
                             .IntOffset(0, headerState.rowOffsetDp.dp.roundToPx())
                     },
@@ -319,18 +326,53 @@ internal fun <T> OneUiWidgetChoiceRow(label: String, value: T, choices: List<T>,
     var expanded by remember { mutableStateOf(false) }
     val colors = LocalOneUiWidgetSettingsColors.current
     Box(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable { expanded = true }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable { expanded = true }
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Column(Modifier.weight(1f)) {
                 Text(label, color = colors.primary, fontSize = 16.sp)
-                Text(display(value), color = colors.link, style = oneUiMenuTypography.bodyMedium)
+                Text(display(value), color = colors.accent, style = oneUiMenuTypography.bodyMedium)
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.card) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colors.card,
+            shape =
+                androidx.compose.foundation.shape
+                    .RoundedCornerShape(24.dp),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            val tint = if (colors.page == UiColor.Black) .27f else .19f
+            val selectedSurface =
+                androidx.compose.ui.graphics
+                    .lerp(colors.card, colors.accent, tint)
             choices.forEach { choice ->
-                DropdownMenuItem(text = { Text(display(choice), color = colors.primary) }, onClick = {
-                    expanded = false
-                    onSelected(choice)
-                })
+                val shape =
+                    androidx.compose.foundation.shape
+                        .RoundedCornerShape(16.dp)
+                Row(
+                    Modifier
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .fillMaxWidth()
+                        .background(if (choice == value) selectedSurface else UiColor.Transparent, shape)
+                        .semantics { this.selected = choice == value }
+                        .oneUiPress(shape, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                            expanded = false
+                            onSelected(choice)
+                        }.heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(display(choice), color = colors.primary, style = oneUiMenuTypography.bodyLarge)
+                }
             }
         }
     }
@@ -357,7 +399,18 @@ internal fun OneUiWidgetSeekBar(label: String, value: Int, range: IntRange, onCh
                 setOnSeekBarChangeListener(
                     object : SeekBar.OnSeekBarChangeListener {
                         override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                            if (fromUser) callback(currentRange.first + progress)
+                            if (!fromUser) return
+                            val next = currentRange.first + progress
+                            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                                val tick =
+                                    if (currentRange.last - currentRange.first > 20) {
+                                        android.view.HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                                    } else {
+                                        android.view.HapticFeedbackConstants.SEGMENT_TICK
+                                    }
+                                seekBar?.performHapticFeedback(tick)
+                            }
+                            callback(next)
                         }
 
                         override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
@@ -426,32 +479,51 @@ internal class OneUiSeekBar
         private val density = resources.displayMetrics.density
         private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private var currentPalette: Pair<Int, Int>? = null
+        private var track: LayerDrawable? = null
+        private var trackAnimator: android.animation.ValueAnimator? = null
+        private var trackHeight = 12f
+        private var pressedTrack = false
 
         fun palette(accent: Int, surface: Int) {
             if (currentPalette == (accent to surface)) return
             currentPalette = accent to surface
-
-            fun track(alpha: Int) =
+            val dark =
+                androidx.core.graphics.ColorUtils
+                    .calculateLuminance(surface) < .5
+            val scheme =
+                app.sugarlicious.mobile.ui.theme
+                    .mobileMenuScheme(context, dark)
+            val active =
+                android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                    intArrayOf(
+                        androidx.core.graphics.ColorUtils
+                            .setAlphaComponent(accent, 97),
+                        accent,
+                    ),
+                )
+            val background =
                 GradientDrawable().apply {
-                    setColor((accent and 0x00FFFFFF) or (alpha shl 24))
-                    cornerRadius = 7f * density
-                    setSize(1, (14f * density).roundToInt())
+                    setColor(scheme.surfaceContainerHighest.toArgb())
+                    cornerRadius = 8f * density
                 }
-            progressDrawable =
-                LayerDrawable(arrayOf(track(60), ClipDrawable(track(130), Gravity.START, ClipDrawable.HORIZONTAL))).apply {
+            val fill = GradientDrawable().apply { setColor(active) }
+            val layers =
+                LayerDrawable(arrayOf(background, ClipDrawable(fill, Gravity.START, ClipDrawable.HORIZONTAL))).apply {
                     setId(0, android.R.id.background)
                     setId(1, android.R.id.progress)
-                    for (index in 0..1) {
-                        setLayerHeight(index, (14f * density).roundToInt())
-                        setLayerGravity(index, Gravity.CENTER_VERTICAL)
-                    }
+                    for (index in 0..1) setLayerGravity(index, Gravity.CENTER_VERTICAL)
                 }
+            track = layers
+            updateTrackHeight(trackHeight)
+            progressDrawable = layers
             thumb =
                 GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(surface)
-                    setStroke((2f * density).roundToInt(), accent)
-                    setSize((20f * density).roundToInt(), (20f * density).roundToInt())
+                    setColor(scheme.surfaceContainer.toArgb())
+                    setStroke((1.5f * density).roundToInt(), active)
+                    val diameter = (20f * density).roundToInt()
+                    setSize(diameter, diameter)
                 }
             thumbOffset = (10f * density).roundToInt()
             splitTrack = false
@@ -460,18 +532,51 @@ internal class OneUiSeekBar
             progressBackgroundTintList = null
             tickMark = null
             setPadding(thumbOffset, 0, thumbOffset, 0)
-            tickPaint.color = accent
+            tickPaint.color =
+                androidx.core.graphics.ColorUtils
+                    .setAlphaComponent(scheme.onSurface.toArgb(), 64)
+        }
+
+        private fun updateTrackHeight(value: Float) {
+            trackHeight = value
+            val layers = track ?: return
+            val size = (value * density).roundToInt()
+            for (index in 0..1) layers.setLayerHeight(index, size)
+            (layers.getDrawable(0) as GradientDrawable).cornerRadius = size / 2f
+            val bounds = android.graphics.Rect(layers.bounds)
+            layers.setBounds(0, 0, 0, 0)
+            layers.bounds = bounds
+            invalidate()
+        }
+
+        override fun drawableStateChanged() {
+            super.drawableStateChanged()
+            if (track == null || pressedTrack == (isEnabled && isPressed)) return
+            pressedTrack = isEnabled && isPressed
+            trackAnimator?.cancel()
+            trackAnimator =
+                android.animation.ValueAnimator.ofFloat(trackHeight, if (pressedTrack) 16f else 12f).apply {
+                    duration = 140L
+                    interpolator = android.view.animation.PathInterpolator(.22f, .25f, 0f, 1f)
+                    addUpdateListener { updateTrackHeight(it.animatedValue as Float) }
+                    start()
+                }
+        }
+
+        override fun onDetachedFromWindow() {
+            trackAnimator?.cancel()
+            pressedTrack = false
+            updateTrackHeight(12f)
+            super.onDetachedFromWindow()
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            if (!showTicks) return
-            val inset = 8f * density
-            val trackWidth = width - paddingLeft - paddingRight - 2f * inset
-            val currentX = paddingLeft + (width - paddingLeft - paddingRight) * progress / max.coerceAtLeast(1).toFloat()
-            listOf(0f, .5f, 1f).forEach { fraction ->
-                val x = paddingLeft + inset + trackWidth * fraction
-                if (abs(x - currentX) > 12f * density) canvas.drawCircle(x, height / 2f, 4f * density, tickPaint)
+            if (!showTicks || max !in 2..9) return
+            val trackWidth = width - paddingLeft - paddingRight
+            for (step in 1 until max) {
+                val x = paddingLeft + trackWidth * step / max.toFloat()
+                if (abs(x - thumb.bounds.centerX()) > thumbOffset) canvas.drawCircle(x, height / 2f, 1.5f * density, tickPaint)
             }
         }
     }
@@ -479,18 +584,17 @@ internal class OneUiSeekBar
 @Composable
 internal fun WidgetSettingsToggle(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true, label: String? = null) {
     val callback by rememberUpdatedState(onCheckedChange)
+    val accent = OneUiWidgetStyle.accent.toArgb()
     val currentChecked by rememberUpdatedState(checked)
     AndroidView(
         factory = { context ->
-            android.widget.Switch(context).apply {
-                showText = false
-                styleMobileSettingsSwitch(this)
-                gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                setOnCheckedChangeListener { _, value -> if (value != currentChecked) callback?.invoke(value) }
+            mobileSettingsSwitch(context, currentChecked) { value ->
+                if (value != currentChecked) callback?.invoke(value)
             }
         },
         update = {
             it.contentDescription = label
+            if (it.trackTintList?.getColorForState(intArrayOf(android.R.attr.state_checked), 0) != accent) styleMobileSettingsSwitch(it)
             it.isChecked = checked
             it.isEnabled = enabled && onCheckedChange != null
         },

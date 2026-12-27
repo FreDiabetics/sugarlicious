@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,12 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -156,7 +156,7 @@ internal fun OneUiWidgetColorPicker(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(label, color = colors.primary, fontFamily = app.sugarlicious.mobile.ui.theme.SystemFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f, fill = false).menuScroll(rememberScrollState(), colors.card), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PickerPreview("Aktuell", openingArgb, colors, Modifier.weight(1f))
                         PickerPreview("Neu", selected.argb, colors, Modifier.weight(1f))
@@ -167,12 +167,14 @@ internal fun OneUiWidgetColorPicker(
                             Box(
                                 Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(22.dp))
-                                    .background(if (active) colors.accent.copy(alpha = .2f) else Color.Transparent)
-                                    .selectable(active, role = Role.Tab) { model.setSpectrum(index == 1) },
+                                    .background(if (active) lerp(colors.card, colors.accent, if (colors.page == Color.Black) .27f else .19f) else Color.Transparent)
+                                    .semantics { this.selected = active }
+                                    .oneUiPress(RoundedCornerShape(22.dp), role = Role.Tab) { model.setSpectrum(index == 1) }
+                                    .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
-                            ) { Text(title, color = if (active) colors.accent else colors.secondary, fontSize = 14.sp) }
+                            ) { Text(title, color = if (active) colors.primary else colors.secondary, style = oneUiMenuTypography.bodyLarge, textAlign = TextAlign.Center) }
                         }
                     }
                     if (spectrum) {
@@ -195,9 +197,17 @@ internal fun OneUiWidgetColorPicker(
                         isError = ArgbColor.parse(hex) == null,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    TextButton(onClick = { copyWidgetColorHex(context, selected.argb) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("HEX kopieren", color = colors.accent)
-                    }
+                    Text(
+                        "HEX kopieren",
+                        color = colors.primary,
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .oneUiPress(RoundedCornerShape(18.dp), role = Role.Button) { copyWidgetColorHex(context, selected.argb) }
+                                .padding(vertical = 13.dp),
+                    )
                     actions.forEach { action ->
                         OneUiResetIcon(onClick = {
                             model.update(WidgetPickerColor.fromArgb(action.run()))
@@ -212,8 +222,19 @@ internal fun OneUiWidgetColorPicker(
                             resetArgb?.let { update(WidgetPickerColor.fromArgb(it)) }
                         }
                     }, enabled = resetArgb != null || onReset != null, modifier = Modifier.weight(1f))
-                    Box(Modifier.height(20.dp).width(1.dp).background(colors.secondary.copy(alpha = .3f)))
-                    TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Fertig", color = colors.accent, fontSize = 15.sp) }
+                    Box(Modifier.height(22.dp).width(1.dp).background(colors.secondary.copy(alpha = .3f)))
+                    Text(
+                        "Fertig",
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = 52.dp)
+                                .oneUiPress(RoundedCornerShape(18.dp), role = Role.Button, onClick = onDismiss)
+                                .padding(vertical = 15.dp),
+                        textAlign = TextAlign.Center,
+                        color = colors.primary,
+                        style = oneUiMenuTypography.labelLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+                    )
                 }
             }
         }
@@ -256,27 +277,32 @@ private fun PickerPreview(label: String, argb: Int, colors: OneUiWidgetSettingsC
 @Composable
 private fun PickerSwatches(selected: Int, colors: OneUiWidgetSettingsColors, onSelect: (Int) -> Unit) {
     val swatches = remember { widgetPickerSwatches() }
-    Column {
-        swatches.chunked(7).forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { argb ->
-                    val active = (selected and 0x00FFFFFF) == (argb and 0x00FFFFFF)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .semantics { contentDescription = "Farbe ${ArgbColor.format(argb)}" }
-                            .selectable(active, role = Role.RadioButton) { onSelect(argb) },
-                        contentAlignment = Alignment.Center,
-                    ) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = (maxWidth / 48.dp).toInt().coerceIn(1, 7)
+        Column {
+            swatches.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { argb ->
+                        val active = (selected and 0x00FFFFFF) == (argb and 0x00FFFFFF)
                         Box(
                             Modifier
-                                .size(28.dp)
-                                .border(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.secondary.copy(alpha = .35f), CircleShape)
-                                .padding(3.dp)
-                                .background(Color(argb), CircleShape),
-                        )
+                                .weight(1f)
+                                .height(48.dp)
+                                .semantics { contentDescription = "Farbe ${ArgbColor.format(argb)}" }
+                                .semantics { this.selected = active }
+                                .oneUiPress(CircleShape, role = Role.RadioButton) { onSelect(argb) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(28.dp)
+                                    .border(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.secondary.copy(alpha = .35f), CircleShape)
+                                    .padding(3.dp)
+                                    .background(Color(argb), CircleShape),
+                            )
+                        }
                     }
+                    repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
         }

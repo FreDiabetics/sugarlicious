@@ -2,8 +2,10 @@ package app.sugarlicious.mobile
 
 import android.content.Context
 import android.graphics.Color
+import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,6 +16,39 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class OverviewGraphRegressionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test
+    fun `chart fires only for a completed tap and clears press after cancellation or drag`() {
+        val chart = GlucoseDashboardChart(context)
+        var clicks = 0
+        chart.setOnClickListener { clicks++ }
+
+        fun send(action: Int, x: Float = 32f, y: Float = 32f) {
+            val event = MotionEvent.obtain(0L, 10L, action, x, y, 0)
+            try {
+                chart.onTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+
+        send(MotionEvent.ACTION_DOWN)
+        assertTrue(chart.isPressed)
+        send(MotionEvent.ACTION_CANCEL)
+        assertFalse(chart.isPressed)
+        assertEquals(0, clicks)
+
+        send(MotionEvent.ACTION_DOWN)
+        send(MotionEvent.ACTION_MOVE, y = 160f)
+        assertFalse(chart.isPressed)
+        send(MotionEvent.ACTION_UP, y = 160f)
+        assertEquals(0, clicks)
+
+        send(MotionEvent.ACTION_DOWN)
+        send(MotionEvent.ACTION_UP)
+        assertFalse(chart.isPressed)
+        assertEquals(1, clicks)
+    }
 
     @Test
     fun `legacy auto forced twenty four hour overview restores once to three hours`() {

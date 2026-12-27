@@ -9,7 +9,6 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -34,9 +33,13 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
+import app.sugarlicious.mobile.ui.theme.SystemAccentObserver
+import app.sugarlicious.mobile.ui.theme.mobileMenuAccentArgb
+import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import app.sugarlicious.model.SettingsSchemaVersions
 import app.sugarlicious.storage.ensureSettingsSchema
 import kotlinx.coroutines.CoroutineScope
@@ -73,11 +76,6 @@ class MainActivity : ComponentActivity() {
         android.graphics.drawable
             .GradientDrawable()
             .apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
-    private val settingsTopShade =
-        android.graphics.drawable
-            .GradientDrawable()
-            .apply { orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM }
-    private var settingsShadeColor: Int? = null
     private var submenuExpansionPx = 0f
     private var submenuExpansionTitle: String? = null
     private var submenuPullBasePx: Float? = null
@@ -125,8 +123,33 @@ class MainActivity : ComponentActivity() {
             uri?.let(settingsViewModel::importSettings)
         }
 
+    private val systemAccentObserver by lazy {
+        SystemAccentObserver(this) { refreshSystemAccent() }
+    }
+
+    private fun refreshSystemAccent() {
+        if (!systemAccentEnabled() || !::factory.isInitialized) return
+        if (screen == DashboardScreen.SETTINGS && factory.settingsCategory != "appearance") {
+            refresh(forceSettingsRender = true)
+        } else {
+            updateTopBar()
+        }
+    }
+
     private val uiListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == SYSTEM_ACCENT_KEY) {
+                runOnUiThread {
+                    if (::factory.isInitialized) {
+                        if (screen == DashboardScreen.SETTINGS && factory.settingsIsRoot) {
+                            refresh(forceSettingsRender = true)
+                        } else {
+                            updateTopBar()
+                        }
+                    }
+                }
+                return@OnSharedPreferenceChangeListener
+            }
             runOnUiThread {
                 SugarliciousColors.apply(SugarliciousColorStore.load(uiPreferences))
                 MobileTrendArrowAppearance.apply(uiPreferences)
@@ -217,7 +240,6 @@ class MainActivity : ComponentActivity() {
             DashboardViewFactory(
                 this,
                 DashboardCallbacks(
-                    navigate = ::navigate,
                     setUnit = { settingsViewModel.setString("unit", it.name) },
                     setDataSource = { settingsViewModel.setString("dataSource", it.name) },
                     openCloudEndpointTreatments = { startActivity(Intent(this, CloudEndpointTreatmentSettingsActivity::class.java)) },
@@ -385,14 +407,25 @@ class MainActivity : ComponentActivity() {
             settingsSwipeTracking = false
         }
 
+        if (swipeTarget != null) {
+            val cancel = MotionEvent.obtain(event)
+            cancel.action = MotionEvent.ACTION_CANCEL
+            try {
+                super.dispatchTouchEvent(cancel)
+            } finally {
+                cancel.recycle()
+            }
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
         val handled = super.dispatchTouchEvent(event)
-        swipeTarget?.let { onBackPressedDispatcher.onBackPressed() }
         return handled
     }
 
     override fun onStart() {
         super.onStart()
         uiPreferences.registerOnSharedPreferenceChangeListener(uiListener)
+        systemAccentObserver.register()
         scope.launch(Dispatchers.IO) { runCatching { requestWatchRuntimeStatus(applicationContext) } }
         if (!deferCloudEndpointSyncForPermissionCheck) {
             scope.launch(Dispatchers.IO) { runCatching { CloudEndpointTreatmentSync.syncIfDue(applicationContext) } }
@@ -418,6 +451,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (::factory.isInitialized) factory.clearDataSourceExpansion()
         uiPreferences.unregisterOnSharedPreferenceChangeListener(uiListener)
+        systemAccentObserver.unregister()
         super.onStop()
     }
 
@@ -462,11 +496,7 @@ class MainActivity : ComponentActivity() {
 
         findViewById<View>(R.id.root)
             .setBackgroundColor(backgroundColor)
-        findViewById<View>(R.id.scroll_fade).background =
-            GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.TRANSPARENT, backgroundColor),
-            )
+        scroll.menuBackground = backgroundColor
         window.statusBarColor = backgroundColor
         window.navigationBarColor = backgroundColor
         val light = SugarliciousColors.palette.isLight
@@ -487,14 +517,11 @@ class MainActivity : ComponentActivity() {
         findViewById<TextView>(R.id.app_title)
             .setTextColor(text)
 
-        findViewById<ImageView>(R.id.brand_logo).imageTintList = ColorStateList.valueOf(SugarliciousColors.argb(SugarliciousColorRole.BRAND_GREEN))
         findViewById<ImageView>(R.id.top_back).imageTintList = ColorStateList.valueOf(text)
-        findViewById<ImageView>(R.id.top_settings).imageTintList = ColorStateList.valueOf(text)
-        updateTopBar()
     }
 
     private fun bindTopNavigation() {
-        findViewById<View>(R.id.top_settings).setOnClickListener { navigate(DashboardScreen.SETTINGS) }
+        findViewById<DashboardNavigation>(R.id.bottom_navigation).bind(::navigate)
         findViewById<View>(R.id.top_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         findViewById<View>(R.id.watch_open).setOnClickListener {
             val launch = listOf("com.samsung.android.app.watchmanager", "com.google.android.apps.wear.companion").firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
@@ -541,12 +568,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateTopBar() {
+        val navigation = findViewById<DashboardNavigation>(R.id.bottom_navigation)
+        navigation.render(screen, factory.settingsIsRoot)
         listOf(R.id.watch_open, R.id.watch_send).forEach { id ->
             findViewById<android.widget.ImageButton>(id).apply {
                 visibility = if (screen == DashboardScreen.WATCH) View.VISIBLE else View.GONE
+                oneUiPressFeedback(24f)
                 imageTintList =
                     ColorStateList.valueOf(
-                        if (SugarliciousColors.palette.isLight) 0xFF6D6D72.toInt() else 0xFFB5B5BA.toInt(),
+                        if (systemAccentEnabled()) {
+                            mobileMenuAccentArgb(context, !SugarliciousColors.palette.isLight)
+                        } else if (SugarliciousColors.palette.isLight) {
+                            0xFF6D6D72.toInt()
+                        } else {
+                            0xFFB5B5BA.toInt()
+                        },
                     )
             }
         }
@@ -565,16 +601,15 @@ class MainActivity : ComponentActivity() {
                 }
         }
         val back = findViewById<View>(R.id.top_back)
-        val brand = findViewById<View>(R.id.brand_logo)
         val title = findViewById<TextView>(R.id.app_title)
         if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
             bar.layoutParams = bar.layoutParams.apply { height = submenuCompactHeightPx() }
             bar.minimumHeight = 56.dp
             title.maxLines = 2
+            title.ellipsize = android.text.TextUtils.TruncateAt.END
         } else if (screen == DashboardScreen.SETTINGS) {
             bar.layoutParams = bar.layoutParams.apply { height = 56.dp }
         }
-        val settings = findViewById<View>(R.id.top_settings)
         (bar.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
             bottomMargin = if (screen == DashboardScreen.SETTINGS) -height else 0
             bar.layoutParams = this
@@ -587,8 +622,6 @@ class MainActivity : ComponentActivity() {
             DashboardScreen.SETTINGS, DashboardScreen.WATCH -> {
                 bar.visibility = View.VISIBLE
                 back.visibility = View.VISIBLE
-                brand.visibility = View.GONE
-                settings.visibility = View.GONE
                 title.text =
                     if (screen == DashboardScreen.WATCH) {
                         "Watch"
@@ -607,11 +640,12 @@ class MainActivity : ComponentActivity() {
                             width = 48.dp
                             height = 48.dp
                             (this as LinearLayout.LayoutParams).also {
-                                it.gravity = android.view.Gravity.BOTTOM
-                                it.bottomMargin = 4.dp
+                                it.gravity = android.view.Gravity.CENTER_VERTICAL
+                                it.bottomMargin = 0
                             }
                         }
-                    setPadding(13.dp, 13.dp, 13.dp, 13.dp)
+                    setPadding(14.dp, 14.dp, 14.dp, 14.dp)
+                    oneUiPressFeedback(24f)
                     setImageResource(R.drawable.ic_oneui_back)
                     imageTintList = ColorStateList.valueOf(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
                 }
@@ -619,11 +653,17 @@ class MainActivity : ComponentActivity() {
         }
 
         scroll.isUserScrollEnabled = screen == DashboardScreen.SETTINGS
-        scroll.sectionSnapEnabled = screen == DashboardScreen.SETTINGS && factory.settingsIsRoot
-        findViewById<View>(R.id.scroll_fade).visibility =
-            if (screen == DashboardScreen.OVERVIEW) View.GONE else View.VISIBLE
+        scroll.sectionSnapEnabled = screen == DashboardScreen.SETTINGS
+        scroll.titleStopPx = 0
+        scroll.footerClearance = if (navigation.isVisible) resources.dashboardNavigationClearance else 0
+        val horizontalPadding =
+            if (screen == DashboardScreen.SETTINGS) {
+                maxOf(12.dp, (resources.configuration.screenWidthDp.dp - 720.dp) / 2)
+            } else {
+                12.dp
+            }
         content.setPadding(
-            content.paddingLeft,
+            horizontalPadding,
             if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
                 submenuCompactHeightPx() + SETTINGS_SUBMENU_CARD_GAP_DP.toInt().dp
             } else if (screen != DashboardScreen.OVERVIEW) {
@@ -631,9 +671,9 @@ class MainActivity : ComponentActivity() {
             } else {
                 2.dp
             },
-            content.paddingRight,
+            horizontalPadding,
             when (screen) {
-                DashboardScreen.SETTINGS -> 24.dp
+                DashboardScreen.SETTINGS -> if (navigation.isVisible) resources.dashboardNavigationClearance else 24.dp
                 DashboardScreen.WATCH -> 0
                 DashboardScreen.OVERVIEW -> 0
             },
@@ -648,7 +688,8 @@ class MainActivity : ComponentActivity() {
         val layout =
             android.text.StaticLayout.Builder
                 .obtain(text, 0, text.length, paint, (resources.displayMetrics.widthPixels - 88.dp).coerceAtLeast(1))
-                .setMaxLines(3)
+                .setMaxLines(2)
+                .setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .build()
         return maxOf(56.dp, layout.height + 16.dp)
     }
@@ -707,6 +748,8 @@ class MainActivity : ComponentActivity() {
                             alpha = 0f
                             text = brandedSettingsTitle(factory.settingsTitle)
                             textSize = 34f
+                            maxLines = 2
+                            ellipsize = android.text.TextUtils.TruncateAt.END
                             typeface = android.graphics.Typeface.DEFAULT
                             gravity = android.view.Gravity.CENTER
                             setTextColor(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
@@ -728,15 +771,16 @@ class MainActivity : ComponentActivity() {
             }
             setSubmenuExpansion((requireNotNull(submenuPullBasePx) + distance).coerceIn(0f, submenuMaximumExpansionPx()))
         }
-        scroll.onTopPullFinished = {
+        scroll.onTopPullFinished = onTopPullFinished@{
+            val initial = submenuPullBasePx ?: return@onTopPullFinished
             submenuPullBasePx = null
             val maximum = submenuMaximumExpansionPx()
             val density = resources.displayMetrics.density
-            val target = settingsSubmenuExpansionTarget(submenuExpansionPx / density, maximum / density) * density
+            val target = settingsSubmenuExpansionTarget(submenuExpansionPx / density, initial / density, maximum / density) * density
             submenuExpansionAnimator =
                 android.animation.ValueAnimator.ofFloat(submenuExpansionPx, target).apply {
                     duration = 320L
-                    interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                    interpolator = android.view.animation.PathInterpolator(.22f, .25f, 0f, 1f)
                     addUpdateListener { setSubmenuExpansion(it.animatedValue as Float) }
                     start()
                 }
@@ -759,9 +803,7 @@ class MainActivity : ComponentActivity() {
         if (screen == DashboardScreen.OVERVIEW) return
         if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
             val density = resources.displayMetrics.density
-            val spacer = submenuExpansionView()
             val heading = submenuExpandedTitleView()
-            val firstCard = (0 until settingsContent.childCount).map { settingsContent.getChildAt(it) }.firstOrNull { it !== spacer && it.isVisible }
             val back = findViewById<View>(R.id.top_back)
             val bar = findViewById<View>(R.id.top_app_bar)
             val state =
@@ -769,8 +811,6 @@ class MainActivity : ComponentActivity() {
                     scrollY / density,
                     submenuExpansionPx / density,
                     submenuMaximumExpansionPx() / density,
-                    ((firstCard?.top ?: 0) + content.paddingTop) / density,
-                    (back.bottom.takeIf { it > 0 } ?: (bar.height / 2 + 24.dp)) / density,
                     submenuExpandedTitleHeightPx() / density,
                 )
             findViewById<TextView>(R.id.app_title).apply {
@@ -804,7 +844,8 @@ class MainActivity : ComponentActivity() {
             android.text.TextPaint(titleView?.paint).apply {
                 textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
             }
-        val compactWidth = settingsCompactTitleLayout(heading.width / density, 0f).widthDp
+        val titleStart = 64.dp - content.paddingLeft
+        val compactWidth = settingsCompactTitleLayout(heading.width / density, 0f, titleStart / density).widthDp
         val compactText = titleView?.text ?: ""
         val compactTextHeight =
             android.text.StaticLayout.Builder
@@ -812,7 +853,7 @@ class MainActivity : ComponentActivity() {
                 .setMaxLines(2)
                 .build()
                 .height / density
-        val compact = settingsCompactTitleLayout(heading.width / density, compactTextHeight)
+        val compact = settingsCompactTitleLayout(heading.width / density, compactTextHeight, titleStart / density)
         val bar = findViewById<View>(R.id.top_app_bar)
         (bar.layoutParams as android.widget.LinearLayout.LayoutParams).also {
             val heightPx = (compact.heightDp * density).toInt()
@@ -822,37 +863,32 @@ class MainActivity : ComponentActivity() {
                 bar.layoutParams = it
             }
         }
-        val firstCard = (0 until settingsContent.childCount).map { settingsContent.getChildAt(it) }.firstOrNull { it !== heading && it.isVisible }
         if (screen == DashboardScreen.SETTINGS && factory.settingsIsRoot) {
-            bar.translationY = ((firstCard?.top ?: heading.bottom) + content.paddingTop - scrollY - bar.height - SETTINGS_SUBMENU_CARD_GAP_DP * density).coerceAtLeast(0f)
+            bar.translationY = (heading.bottom + content.paddingTop - scrollY - bar.height - 8.dp).coerceAtLeast(0).toFloat()
         }
-        val state = settingsScrollHeaderState(scrollY / density, heading.height / density, ((firstCard?.top ?: heading.bottom) + content.paddingTop) / density, compact.heightDp)
+        scroll.titleStopPx = (heading.height - bar.height).coerceAtLeast(0)
+        val state = settingsScrollHeaderState(scrollY / density, heading.height / density, (heading.bottom + content.paddingTop) / density, compact.heightDp)
         heading.alpha = state.titleAlpha
         heading.translationY = state.titleOffsetDp * density
         (heading as? TextView)?.apply {
             // Keep the scroll child's measured geometry unchanged during a gesture.
             // Text size/padding mutations request layout and let ScrollView re-anchor focus.
-            pivotX = 0f
+            val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+            pivotX = if (rtl) width.toFloat() else 0f
             pivotY = height / 2f
             scaleX = state.titleScale
             scaleY = state.titleScale
             val textWidth = layout?.let { lines -> (0 until lines.lineCount).maxOfOrNull { lines.getLineWidth(it) } } ?: paint.measureText(text.toString())
             val originalLeft = ((width - textWidth) / 2f).coerceAtLeast(0f)
             val centeredLeft = (width - textWidth * state.titleScale) / 2f
-            val targetLeft = centeredLeft * (1f - state.collapseFraction) + 52.dp * state.collapseFraction
-            translationX = targetLeft - originalLeft * state.titleScale
+            val targetLeft = centeredLeft * (1f - state.collapseFraction) + titleStart * state.collapseFraction
+            translationX = (targetLeft - originalLeft * state.titleScale) * if (rtl) -1f else 1f
         }
         settingsBackCircle.setColor(SugarliciousColors.argb(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.SURFACE))
         settingsBackCircle.setStroke((FloatingSurfaceOutline.WIDTH_DP * density).toInt().coerceAtLeast(1), FloatingSurfaceOutline.color(SugarliciousColors.argb(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.SURFACE)))
         settingsBackCircle.alpha = (state.backCircleAlpha * 255).toInt()
         findViewById<View>(R.id.top_back).background = settingsBackCircle
-        val shadeColor = SugarliciousColors.argb(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.BACKGROUND)
-        if (settingsShadeColor != shadeColor) {
-            settingsTopShade.colors = intArrayOf(shadeColor, android.graphics.Color.TRANSPARENT)
-            settingsShadeColor = shadeColor
-        }
-        settingsTopShade.alpha = 0 // The title scrolls out naturally; only the back button gets an opaque surface.
-        findViewById<View>(R.id.top_app_bar).background = settingsTopShade
+        bar.setBackgroundColor(Color.TRANSPARENT)
     }
 
     private fun renderFixedWatchHeader() {

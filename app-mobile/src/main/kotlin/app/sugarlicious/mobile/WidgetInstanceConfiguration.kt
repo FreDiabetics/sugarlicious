@@ -17,17 +17,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -806,10 +804,9 @@ class WidgetConfigurationActivity : ComponentActivity() {
                         Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
-                            .padding(top = (compactSettingsTitle.heightDp + SETTINGS_SUBMENU_CARD_GAP_DP).dp)
+                            .menuScroll(settingsScroll)
                             .padding(horizontal = 10.dp)
-                            .verticalScroll(settingsScroll)
-                            .padding(top = LocalWidgetHeaderExpansionDp.current.dp),
+                            .padding(top = (compactSettingsTitle.heightDp + SETTINGS_SUBMENU_CARD_GAP_DP + LocalWidgetHeaderExpansionDp.current).dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         WidgetConfigurationPreview(
@@ -1097,7 +1094,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
                             val selected = targets.firstOrNull { it.packageName == (value.launchPackage ?: packageName) } ?: targets.first()
                             OneUiWidgetChoiceRow("App", selected, targets, { it.label }) { value = value.copy(launchPackage = it.packageName) }
                         }
-                        Spacer(Modifier.height(84.dp))
+                        Spacer(Modifier.height(if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.4f) 148.dp else 84.dp))
                     }
                     WidgetSettingsActionPill(
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
@@ -1195,41 +1192,38 @@ internal fun WidgetSettingsActionPill(
     modifier: Modifier = Modifier,
     onCancel: () -> Unit,
     onSave: () -> Unit,
+    saveLabel: String = "Speichern",
 ) {
-    Surface(
-        modifier = modifier.width(220.dp).height(52.dp).floatingSurfaceOutline(OneUiWidgetStyle.action, RoundedCornerShape(999.dp)),
-        color = OneUiWidgetStyle.action,
-        shape = RoundedCornerShape(999.dp),
-        shadowElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                "Abbrechen",
-                color = OneUiWidgetStyle.primary,
-                style = oneUiMenuTypography.labelLarge,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(onClick = onCancel)
-                        .wrapContentSize(Alignment.Center),
-            )
-            Box(Modifier.width(1.dp).height(16.dp).background(ComposeColor(0xFF555555)))
-            Text(
-                "Speichern",
-                color = OneUiWidgetStyle.primary,
-                style = oneUiMenuTypography.labelLarge,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(onClick = onSave)
-                        .wrapContentSize(Alignment.Center),
-            )
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(modifier.width(220.dp)) {
+        val stacked = maxWidth < 220.dp || fontScale >= 1.4f
+        val style = oneUiMenuTypography.labelLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+        val shape = RoundedCornerShape(18.dp)
+        val separator = OneUiWidgetStyle.secondary.copy(alpha = .25f)
+        val action: @androidx.compose.runtime.Composable (String, Modifier, () -> Unit) -> Unit = { label, size, click ->
+            Box(
+                size
+                    .heightIn(min = 52.dp)
+                    .oneUiPress(shape, role = androidx.compose.ui.semantics.Role.Button, onClick = click)
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = OneUiWidgetStyle.primary, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        Surface(color = OneUiWidgetStyle.action, shape = shape, shadowElevation = 0.dp) {
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    action("Abbrechen", Modifier.fillMaxWidth(), onCancel)
+                    action(saveLabel, Modifier.fillMaxWidth(), onSave)
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    action("Abbrechen", Modifier.weight(1f), onCancel)
+                    Box(Modifier.width(1.dp).height(22.dp).background(separator))
+                    action(saveLabel, Modifier.weight(1f), onSave)
+                }
+            }
         }
     }
 }
@@ -1502,7 +1496,7 @@ private fun WidgetColorSetting(
     onEdit: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onEdit), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().oneUiPress(RoundedCornerShape(16.dp), onClick = onEdit), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, color = OneUiWidgetStyle.primary, fontSize = 18.sp, modifier = Modifier.weight(1f))
             Box(
                 Modifier
@@ -1533,7 +1527,16 @@ private fun WidgetPercentSlider(
             fontSize = 18.sp,
             modifier = Modifier.weight(1f).clickable { editorModel.open(value.toFloat()) }.padding(vertical = 6.dp),
         )
-        Text("$value$suffix", color = OneUiWidgetStyle.secondary, fontSize = 14.sp, modifier = Modifier.clickable { editorModel.open(value.toFloat()) })
+        Text(
+            "$value$suffix",
+            color = OneUiWidgetStyle.secondary,
+            fontSize = 14.sp,
+            modifier =
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .oneUiPress(RoundedCornerShape(16.dp)) { editorModel.open(value.toFloat()) }
+                    .padding(vertical = 12.dp),
+        )
         if (resetValue != null && value != resetValue) {
             OneUiResetIcon(onClick = { onChange(resetValue) }, description = "$label zurücksetzen")
         }
@@ -1551,16 +1554,20 @@ private fun WidgetPercentSlider(
                     singleLine = true,
                 )
             },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = OneUiWidgetStyle.card,
+            tonalElevation = 0.dp,
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    editor.text.toIntOrNull()?.takeIf { it in range }?.let {
-                        onChange(it)
-                        editorModel.dismiss()
-                    }
-                }) { Text("ÜBERNEHMEN") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { editorModel.dismiss() }) { Text("ABBRECHEN") }
+                WidgetSettingsActionPill(
+                    onCancel = editorModel::dismiss,
+                    saveLabel = "ÜBERNEHMEN",
+                    onSave = {
+                        editor.text.toIntOrNull()?.takeIf { it in range }?.let {
+                            onChange(it)
+                            editorModel.dismiss()
+                        }
+                    },
+                )
             },
         )
     }

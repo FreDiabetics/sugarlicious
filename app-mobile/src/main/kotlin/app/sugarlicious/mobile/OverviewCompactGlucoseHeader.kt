@@ -45,8 +45,6 @@ internal fun OverviewCompactGlucoseHeader(
     unit: String,
     age: String,
     modifier: Modifier = Modifier,
-    onWatch: (() -> Unit)? = null,
-    onSettings: (() -> Unit)? = null,
     inTargetRange: Boolean = false,
 ) {
     val background = SugarliciousColors.color(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.OVERVIEW_GLUCOSE_PILL)
@@ -67,9 +65,9 @@ internal fun OverviewCompactGlucoseHeader(
             .dropShadow(
                 RoundedCornerShape(40.dp),
                 Shadow(
-                    radius = 5.dp,
-                    color = Color.Black.copy(alpha = if (SugarliciousColors.palette.isLight) .32f else .78f),
-                    offset = DpOffset(0.dp, 5.dp),
+                    radius = 2.dp,
+                    color = Color.Black.copy(alpha = .15f),
+                    offset = DpOffset(0.dp, 4.dp),
                 ),
             ).background(background, RoundedCornerShape(40.dp))
             .floatingSurfaceOutline(background, RoundedCornerShape(40.dp))
@@ -81,9 +79,6 @@ internal fun OverviewCompactGlucoseHeader(
             Icon(painterResource(R.drawable.ic_glucose_blooddrop), "Glukose", tint = if (inTargetRange) SugarliciousColors.BrandGreen else color, modifier = Modifier.requiredSize(52.dp).offset(x = (-3).dp))
         }
         CompactReading(glucose, readableGlucose, trend, delta, unit, age, Modifier.weight(1f))
-        if (onWatch != null && onSettings != null) {
-            OverviewActionMenu(onWatch, onSettings, iconScale = 1.15f)
-        }
     }
 }
 
@@ -96,7 +91,7 @@ private fun CompactReading(glucose: String, color: Color, trend: Trend, delta: S
         // Font measurement already includes system font scaling. Arrow geometry
         // applies that scale once before converting dp to pixels.
         val textStyle = LocalTextStyle.current
-        val glucoseWidth = measurer.measure(glucose, textStyle.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp), softWrap = false).size.width
+        val glucoseWidth = measurer.measure(overviewGlucoseText(glucose, 30f), textStyle.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp), softWrap = false).size.width
         val ageNumber = age.removeSuffix("m").toLongOrNull()?.toString()
         val number = SpanStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold)
         val label = SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

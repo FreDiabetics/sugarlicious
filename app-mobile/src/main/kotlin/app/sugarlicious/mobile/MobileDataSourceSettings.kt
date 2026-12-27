@@ -8,16 +8,15 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sugarlicious.datasource.manufacturer.ManufacturerBroadcastAdapter
+import kotlinx.coroutines.flow.first
 
 // These fields use value-based TextField to save changes immediately through the ViewModel.
 @Suppress("DEPRECATION")
@@ -126,7 +126,7 @@ private val legacyPasswordMask = PasswordVisualTransformation()
         SugarliciousIcon(
             R.drawable.ic_foreground,
             null,
-            tint = OneUiWidgetStyle.primary,
+            tint = if (app.sugarlicious.mobile.ui.theme.LocalSystemAccentEnabled.current) OneUiWidgetStyle.accent else OneUiWidgetStyle.primary,
             colored = false,
             modifier = Modifier.requiredSize(size * (60f / 28f)),
         )
@@ -135,22 +135,60 @@ private val legacyPasswordMask = PasswordVisualTransformation()
 
 @Composable private fun SourceCard(title: String, active: Boolean, onActive: (Boolean) -> Unit, expandedCards: Map<String, Boolean>, onExpanded: (String, Boolean) -> Unit, content: (@Composable () -> Unit)? = null) {
     val expanded = expandedCards[title] == true
-    val nameInteraction = remember { MutableInteractionSource() }
-    val namePressed by nameInteraction.collectIsPressedAsState()
-    Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+    val host = androidx.compose.ui.platform.LocalView.current
+    var bounds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth().onGloballyPositioned { bounds = it }) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                SourceBrandIcon(28.dp)
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f)) {
-                    Text(title, color = OneUiWidgetStyle.primary, fontSize = 16.sp, modifier = Modifier.background(if (namePressed) OneUiWidgetStyle.primary.copy(alpha = .10f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(4.dp)).semantics { stateDescription = if (expanded) "Geöffnet" else "Geschlossen" }.clickable(interactionSource = nameInteraction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = if (expanded) "Zuklappen" else "Aufklappen") { onExpanded(title, !expanded) })
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .semantics { stateDescription = if (expanded) "Geöffnet" else "Geschlossen" }
+                        .oneUiPress(
+                            RoundedCornerShape(16.dp),
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            onClickLabel = if (expanded) "Zuklappen" else "Aufklappen",
+                        ) { onExpanded(title, !expanded) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SourceBrandIcon(28.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(title, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.bodyLarge)
                 }
                 WidgetSettingsToggle(active, {
                     onExpanded(title, it)
                     onActive(it)
                 }, true, title)
             }
-            AnimatedVisibility(expanded && content != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            AnimatedVisibility(
+                expanded && content != null,
+                enter =
+                    expandVertically(
+                        animationSpec =
+                            androidx.compose.animation.core
+                                .tween(240, easing = menuDeceleration),
+                    ) + fadeIn(),
+                exit =
+                    shrinkVertically(
+                        animationSpec =
+                            androidx.compose.animation.core
+                                .tween(190, easing = menuDeceleration),
+                    ) + fadeOut(),
+            ) {
+                val animation = transition
+                androidx.compose.runtime.LaunchedEffect(expanded) {
+                    if (!expanded || content == null) return@LaunchedEffect
+                    val scroller = host.dashboardScroller() ?: return@LaunchedEffect
+                    androidx.compose.runtime
+                        .snapshotFlow { animation.currentState == androidx.compose.animation.EnterExitState.Visible && !animation.isRunning }
+                        .first { it }
+                    val card = bounds?.takeIf { it.isAttached } ?: return@LaunchedEffect
+                    val viewport = IntArray(2)
+                    scroller.getLocationInWindow(viewport)
+                    val start = (card.positionInWindow().y - viewport[1]).toInt() + scroller.scrollY
+                    scroller.revealBounds(start, start + card.size.height)
+                }
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HorizontalDivider(color = OneUiWidgetStyle.secondary.copy(alpha = .16f))
                     content?.invoke()

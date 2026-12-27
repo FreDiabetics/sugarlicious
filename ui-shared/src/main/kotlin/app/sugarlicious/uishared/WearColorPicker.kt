@@ -26,7 +26,7 @@ internal object WearColorPicker {
         var alpha = Color.alpha(initial)
         var syncing = false
         val accent = WearSettingsUi.accent(activity)
-        val surface = Color.rgb(36, 36, 39)
+        val surface = WearSettingsUi.MENU_SURFACE
 
         fun dp(value: Int) = WearSettingsUi.dp(activity, value)
 
@@ -82,7 +82,7 @@ internal object WearColorPicker {
                 minHeight = dp(48)
                 gravity = Gravity.CENTER
                 setPadding(dp(6), dp(10), dp(6), dp(10))
-                background = WearSettingsUi.background(activity, surface)
+                background = WearSettingsUi.editorSurface(activity)
             }
         val sliders = mutableListOf<SeekBar>()
         val values = mutableListOf<TextView>()
@@ -120,13 +120,15 @@ internal object WearColorPicker {
                     gravity = Gravity.CENTER
                     minHeight = dp(48)
                     setPadding(dp(6), dp(10), dp(6), dp(10))
-                    background = WearSettingsUi.background(activity, surface)
+                    background = WearSettingsUi.pressSurface(activity, if (index == 0) WearSettingsUi.MENU_RAISED_SURFACE else surface)
                     isSelected = index == 0
                     setTextColor(if (index == 0) accent else Color.WHITE)
                     setOnClickListener {
+                        if (!isSelected) WearSettingsUi.selectionFeedback(this)
                         repeat(tabs.childCount) { tabIndex ->
                             (tabs.getChildAt(tabIndex) as TextView).apply {
                                 isSelected = tabIndex == index
+                                background = WearSettingsUi.pressSurface(activity, if (isSelected) WearSettingsUi.MENU_RAISED_SURFACE else surface)
                                 setTextColor(if (isSelected) accent else Color.WHITE)
                             }
                         }
@@ -148,7 +150,17 @@ internal object WearColorPicker {
                     View(activity).apply {
                         contentDescription = ArgbColor.format(preset)
                         background = WearSettingsUi.swatch(activity, preset)
-                        setOnClickListener { choose(preset) }
+                        foreground =
+                            android.graphics.drawable.RippleDrawable(
+                                android.content.res.ColorStateList
+                                    .valueOf(if (Color.luminance(preset) > .45f) 0x22000000 else 0x22FFFFFF),
+                                null,
+                                WearSettingsUi.swatch(activity, Color.WHITE),
+                            )
+                        setOnClickListener {
+                            if (preset != color()) WearSettingsUi.selectionFeedback(this)
+                            choose(preset)
+                        }
                     },
                     LinearLayout.LayoutParams(dp(48), dp(48)).apply { setMargins(dp(2), dp(4), dp(2), dp(4)) },
                 )
@@ -217,7 +229,7 @@ internal object WearColorPicker {
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
                 setPadding(dp(6), dp(10), dp(6), dp(10))
-                background = WearSettingsUi.background(activity, surface)
+                background = WearSettingsUi.pressSurface(activity, surface)
                 setOnClickListener { if (commitHex()) (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Farbe", ArgbColor.format(color()))) }
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
@@ -229,7 +241,7 @@ internal object WearColorPicker {
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
                 setPadding(dp(6), dp(10), dp(6), dp(10))
-                background = WearSettingsUi.background(activity, surface)
+                background = WearSettingsUi.pressSurface(activity, surface)
                 setOnClickListener {
                     choose(default)
                     reset()
@@ -244,7 +256,7 @@ internal object WearColorPicker {
                 minHeight = dp(48)
                 setPadding(dp(8), dp(12), dp(8), dp(12))
                 setTextColor(if (Color.luminance(accent) > .45f) Color.BLACK else Color.WHITE)
-                background = WearSettingsUi.background(activity, accent)
+                background = WearSettingsUi.pressSurface(activity, accent)
                 setOnClickListener { if (commitHex()) dialog.dismiss() }
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) },
@@ -254,12 +266,16 @@ internal object WearColorPicker {
                 isFillViewport = true
                 addView(root)
             }
+        WearSettingsUi.applyEditorInsets(scroll)
         dialog.setContentView(scroll)
         dialog.setOnDismissListener { dismissed() }
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.black)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            androidx.core.view.WindowCompat
+                .setDecorFitsSystemWindows(this, false)
+            setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
         refresh(false)
         scroll.requestFocus()

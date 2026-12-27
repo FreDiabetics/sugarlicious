@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -102,6 +102,7 @@ internal fun SugarliciousColorSettingsPanel(
     showMetabolicGraph: Boolean = false,
     themeMode: DashboardThemeMode,
     onThemeModeSelected: (DashboardThemeMode) -> Unit,
+    onSystemAccentChanged: (Boolean) -> Unit,
 ) {
     val model = rememberAppearanceSettingsModel("mobile-appearance", AppearanceColorTarget.MOBILE)
     val uiMode = androidx.compose.ui.platform.LocalConfiguration.current.uiMode
@@ -130,6 +131,7 @@ internal fun SugarliciousColorSettingsPanel(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         MobileSettingsObjectCard("Darstellung") {
             OneUiSettingsModeSelector(themeMode, onSelected = onThemeModeSelected)
+            SystemAccentPreference(onSystemAccentChanged)
         }
         MobileSettingsObjectCard("Trendpfeil") {
             MobileGlucoseElementSize(model, trend = true)
@@ -446,7 +448,7 @@ private fun WidgetColorSettingRow(
             Modifier
                 .fillMaxWidth()
                 .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-                .clickable(onClick = onEdit)
+                .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -530,7 +532,8 @@ internal fun SugarliciousSettingSlider(
                 modifier =
                     Modifier
                         .background(OneUiWidgetStyle.action, RoundedCornerShape(10.dp))
-                        .clickable { editor.open(value) }
+                        .oneUiPress(RoundedCornerShape(10.dp)) { editor.open(value) }
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -539,7 +542,10 @@ internal fun SugarliciousSettingSlider(
     if (editorState.open) {
         AlertDialog(
             onDismissRequest = editor::dismiss,
-            title = { Text(title) },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = OneUiWidgetStyle.card,
+            tonalElevation = 0.dp,
+            title = { Text(title, style = oneUiMenuTypography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
             text = {
                 OutlinedTextField(
                     value = editorState.text,
@@ -549,14 +555,17 @@ internal fun SugarliciousSettingSlider(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    editor.confirm(valueRange)?.let {
-                        onValueChange(it)
-                        onValueChangeFinished()
-                    }
-                }) { Text("ÜBERNEHMEN") }
+                WidgetSettingsActionPill(
+                    onCancel = editor::dismiss,
+                    saveLabel = "ÜBERNEHMEN",
+                    onSave = {
+                        editor.confirm(valueRange)?.let {
+                            onValueChange(it)
+                            onValueChangeFinished()
+                        }
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = editor::dismiss) { Text("ABBRECHEN") } },
         )
     }
 }
@@ -573,7 +582,7 @@ private fun ColorSettingRow(
             Modifier
                 .fillMaxWidth()
                 .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-                .clickable(onClick = onEdit)
+                .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

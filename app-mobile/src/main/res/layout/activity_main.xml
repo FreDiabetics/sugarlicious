@@ -5,9 +5,7 @@
     <LinearLayout android:id="@+id/top_app_bar" android:layout_width="match_parent" android:layout_height="56dp"
         android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="16dp">
         <ImageView android:id="@+id/top_back" android:layout_width="36dp" android:layout_height="36dp" android:contentDescription="@string/navigate_back" android:padding="7dp" android:src="@drawable/ic_arrow_back" android:visibility="gone" />
-        <ImageView android:id="@+id/brand_logo" android:layout_width="34dp" android:layout_height="34dp" android:contentDescription="@string/brand_logo" android:padding="3dp" android:scaleType="fitCenter" android:src="@drawable/ic_sugarlicious_monochrome" />
-        <TextView android:id="@+id/app_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:gravity="start|center_vertical" android:text="@string/app_name" android:textColor="@color/app_text" android:textSize="@dimen/text_app_title" android:textStyle="bold" />
-        <ImageView android:id="@+id/top_settings" android:layout_width="36dp" android:layout_height="36dp" android:contentDescription="@string/screen_settings" android:padding="7dp" android:src="@drawable/ic_settings" />
+        <TextView android:id="@+id/app_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:layout_weight="1" android:gravity="start|center_vertical" android:text="@string/app_name" android:textColor="@color/app_text" android:textSize="@dimen/text_app_title" android:textStyle="bold" />
         <ImageButton android:id="@+id/watch_open" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:src="@drawable/ic_galaxywatch_filled" android:contentDescription="@string/watch_open_app" android:background="?android:attr/selectableItemBackgroundBorderless" android:visibility="gone" />
         <ImageButton android:id="@+id/watch_send" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:src="@drawable/ic_sendtowatch_filled" android:contentDescription="@string/watch_send_preset" android:background="?android:attr/selectableItemBackgroundBorderless" android:visibility="gone" />
     </LinearLayout>
@@ -16,6 +14,39 @@
         <app.sugarlicious.mobile.DashboardScrollView android:id="@+id/dashboard_scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:fillViewport="true" android:overScrollMode="never" android:scrollbars="none">
             <LinearLayout android:id="@+id/dashboard_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/space_md" android:paddingTop="@dimen/space_xxs" android:paddingEnd="@dimen/space_md" android:paddingBottom="24dp" />
         </app.sugarlicious.mobile.DashboardScrollView>
-        <View android:id="@+id/scroll_fade" android:layout_width="match_parent" android:layout_height="22dp" android:layout_gravity="bottom" android:background="@drawable/bg_scroll_fade" android:importantForAccessibility="no" />
+        <app.sugarlicious.mobile.DashboardNavigation
+            android:id="@+id/bottom_navigation"
+            android:layout_width="196dp"
+            android:layout_height="@dimen/dashboard_navigation_height"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="@dimen/dashboard_navigation_margin"
+            android:orientation="horizontal"
+            android:padding="@dimen/dashboard_navigation_padding"
+            android:elevation="6dp">
+            <ImageButton
+                android:id="@+id/nav_overview"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:contentDescription="@string/screen_overview"
+                android:src="@drawable/ic_nav_overview" />
+            <ImageButton
+                android:id="@+id/nav_watch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:contentDescription="@string/screen_watch"
+                android:src="@drawable/ic_galaxywatch_filled" />
+            <ImageButton
+                android:id="@+id/nav_settings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:contentDescription="@string/screen_settings"
+                android:src="@drawable/ic_settings" />
+        </app.sugarlicious.mobile.DashboardNavigation>
     </FrameLayout>
 </LinearLayout>

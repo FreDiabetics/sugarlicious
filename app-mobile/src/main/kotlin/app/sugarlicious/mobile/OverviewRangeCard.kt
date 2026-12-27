@@ -1,26 +1,21 @@
 package app.sugarlicious.mobile
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +26,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -51,11 +47,18 @@ private data class RangeArchiveWindow(
 )
 
 /** One shared period and transition drives both TIR columns and all their bars. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun OverviewRangeCard(state: TherapyDisplayState?, now: Long, showTir: Boolean, showTitr: Boolean, choosingPeriod: Boolean, onChoosingPeriod: (Boolean) -> Unit, onPillBounds: (Rect) -> Unit) {
     val context = LocalContext.current
     var days by remember(context) { mutableIntStateOf(OverviewRangePeriodStore.read(context)) }
+    val view = LocalView.current
+
+    fun selectDay(next: Int) {
+        if (next != days) {
+            days = next
+            view.overviewSelectionFeedback()
+        }
+    }
     val store = remember(context) { TherapyStateStore(context.applicationContext) }
     val revision by store.archiveRevision.collectAsState(initial = 0L)
     val zone = ZoneId.systemDefault()
@@ -90,52 +93,56 @@ internal fun OverviewRangeCard(state: TherapyDisplayState?, now: Long, showTir: 
     val displayedDays = result.first
     val ranges = result.second
     val transition = updateTransition(ranges, label = "measured-range-period")
-    Column(Modifier.fillMaxWidth().background(SugarliciousColors.Surface, RoundedCornerShape(28.dp)).padding(horizontal = 18.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxWidth().background(SugarliciousColors.Surface, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.Top) {
             Text(
                 if (displayedDays == 1) "Heute" else "$displayedDays Tage",
-                color = SugarliciousColors.TextSecondary,
-                style = oneUiMenuTypography.titleLarge,
+                color = if (available.isEmpty()) SugarliciousColors.TextSecondary else MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
                 modifier =
                     Modifier
-                        .clip(RoundedCornerShape(7.dp))
-                        .combinedClickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = true),
+                        .oneUiPress(
+                            RoundedCornerShape(12.dp),
+                            enabled = available.isNotEmpty(),
+                            role = Role.Button,
                             onClickLabel = "Zeitraum wechseln",
-                            onLongClickLabel = "Zeitraum ausw�hlen",
+                            onLongClickLabel = "Zeitraum auswählen",
                             onLongClick = { onChoosingPeriod(true) },
-                            onClick = { days = OverviewRangePeriodStore.advance(context, days, available) },
-                        ).padding(vertical = 2.dp),
+                            onClick = { selectDay(OverviewRangePeriodStore.advance(context, days, available)) },
+                        ).heightIn(min = 48.dp)
+                        .wrapContentHeight()
+                        .padding(horizontal = 4.dp),
             )
             AnimatedVisibility(
                 visible = choosingPeriod,
                 modifier = Modifier.weight(1f).padding(start = 6.dp),
-                enter = expandHorizontally(animationSpec = spring(dampingRatio = .78f, stiffness = Spring.StiffnessLow), expandFrom = Alignment.Start) + fadeIn(),
-                exit = shrinkHorizontally(animationSpec = spring(dampingRatio = .86f, stiffness = Spring.StiffnessLow), shrinkTowards = Alignment.Start) + fadeOut(),
+                enter = expandHorizontally(animationSpec = tween(240, easing = menuDeceleration), expandFrom = Alignment.Start) + fadeIn(tween(240)),
+                exit = shrinkHorizontally(animationSpec = tween(190, easing = menuDeceleration), shrinkTowards = Alignment.Start) + fadeOut(tween(190)),
             ) {
                 Row(
                     Modifier
                         .onGloballyPositioned { onPillBounds(it.boundsInWindow()) }
                         .clip(RoundedCornerShape(50))
                         .background(SugarliciousColors.color(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.OVERVIEW_TIR_PILL))
-                        .horizontalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState(), overscrollEffect = null)
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OverviewRangePeriodStore.periods.forEach { period ->
                         Text(
                             if (period == 1) "Heute" else "$period T",
-                            color = (if (period == days) SugarliciousColors.BrandGreen else SugarliciousColors.TextPrimary).let { if (period in available) it else it.copy(alpha = .35f) },
+                            color = (if (period == days) MaterialTheme.colorScheme.primary else SugarliciousColors.TextPrimary).let { if (period in available) it else it.copy(alpha = .35f) },
                             style = oneUiMenuTypography.bodyLarge,
                             fontWeight = if (period == days) FontWeight.Bold else FontWeight.Normal,
                             modifier =
                                 Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable(enabled = period in available) {
-                                        days = OverviewRangePeriodStore.select(context, period)
+                                    .semantics { selected = period == days }
+                                    .oneUiPress(RoundedCornerShape(50), enabled = period in available, role = Role.RadioButton) {
+                                        selectDay(OverviewRangePeriodStore.select(context, period))
                                         onChoosingPeriod(false)
-                                    }.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    }.heightIn(min = 48.dp)
+                                    .wrapContentHeight()
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
                         )
                     }
                 }
@@ -153,7 +160,7 @@ internal fun OverviewRangeCard(state: TherapyDisplayState?, now: Long, showTir: 
                     listOf<(MeasuredRangeStats) -> Int?>({ it.above }, { it.inRange }, { it.below }).mapIndexed { index, selector ->
                         transition
                             .animateFloat(
-                                transitionSpec = { spring(dampingRatio = .78f, stiffness = 180f) },
+                                transitionSpec = { tween(240, easing = menuDeceleration) },
                                 label = "${if (tight) "titr" else "tir"}-$index",
                             ) { target -> (selector(if (tight) target.titr else target.tir) ?: 0).toFloat() }
                             .value

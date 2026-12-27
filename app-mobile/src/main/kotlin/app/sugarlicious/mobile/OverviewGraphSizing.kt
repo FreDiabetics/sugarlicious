@@ -1,10 +1,17 @@
 package app.sugarlicious.mobile
 
+internal const val OverviewCardGapDp = 5
+
+internal fun overviewHeaderAlpha(scroll: Int, headerHeight: Int, compactHeight: Int): Float {
+    val start = (headerHeight - compactHeight).coerceAtLeast(0)
+    return ((scroll - start).toFloat() / (headerHeight - start).coerceAtLeast(1)).coerceIn(0f, 1f)
+}
+
 /** Fit the first three enabled cards, including the metabolic graph; TIR remains below the fold. */
 internal fun overviewFittedCgmHeight(preferred: Float, viewport: Float, header: Float, visibleCardHeights: List<Float?>): Float {
     if (header <= 0f || null !in visibleCardHeights) return preferred
     val cards = visibleCardHeights.take(3)
-    val spacing = 6f + (cards.size - 1).coerceAtLeast(0) * 12f
+    val spacing = cards.size * OverviewCardGapDp.toFloat()
     return (viewport - header - spacing - cards.filterNotNull().sum()).coerceAtLeast(96f)
 }
 

@@ -240,7 +240,12 @@ internal object HealthConnectDataDialog {
                     setStroke(context.dp(1), border)
                 },
             )
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(accent)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+                setTextColor(accent)
+                minHeight = context.dp(52)
+                textSize = 17f
+                oneUiPressFeedback(18f)
+            }
         }
         dialog.show()
     }

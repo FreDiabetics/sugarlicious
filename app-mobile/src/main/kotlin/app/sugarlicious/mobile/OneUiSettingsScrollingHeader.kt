@@ -28,12 +28,13 @@ internal fun settingsWindowWidthDp(): Float =
         LocalWindowInfo.current.containerSize.width
             .toDp()
             .value
+            .coerceAtMost(720f)
     }
 
 @Composable
 internal fun measuredSettingsCompactTitle(title: String, availableWidthDp: Float): SettingsCompactTitleLayout {
     val density = LocalDensity.current
-    val width = settingsCompactTitleLayout(availableWidthDp, 0f, 58f).widthDp
+    val width = settingsCompactTitleLayout(availableWidthDp, 0f, 64f).widthDp
     val measured =
         rememberTextMeasurer().measure(
             title,
@@ -48,7 +49,7 @@ internal fun measuredSettingsCompactTitle(title: String, availableWidthDp: Float
                 .toDp()
                 .value
         },
-        58f,
+        64f,
     )
 }
 
@@ -59,6 +60,8 @@ internal fun measuredSettingsExpandedTitleHeightDp(title: String): Float {
         rememberTextMeasurer().measure(
             title,
             style = oneUiMenuTypography.headlineLarge.copy(fontSize = 34.sp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             constraints = Constraints(maxWidth = with(density) { (settingsWindowWidthDp() - 32f).coerceAtLeast(1f).dp.roundToPx() }),
         )
     return with(density) {
@@ -69,24 +72,31 @@ internal fun measuredSettingsExpandedTitleHeightDp(title: String): Float {
 }
 
 @Composable
-internal fun OneUiCompactSettingsHeader(onBack: () -> Unit, modifier: Modifier = Modifier, state: SettingsSubmenuHeaderState = settingsSubmenuHeaderState(0f, 0f, 160f, 88f), title: String = "Widget-Einstellungen") {
+internal fun OneUiCompactSettingsHeader(onBack: () -> Unit, modifier: Modifier = Modifier, state: SettingsSubmenuHeaderState = settingsSubmenuHeaderState(0f, 0f, 220f), title: String = "Widget-Einstellungen") {
     val height = measuredSettingsCompactTitle(title, settingsWindowWidthDp()).heightDp
-    Row(modifier.fillMaxWidth().heightIn(min = height.dp).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier
+            .widthIn(max = 720.dp)
+            .fillMaxWidth()
+            .heightIn(min = height.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconButton(
             onBack,
             Modifier
-                .align(Alignment.Bottom)
+                .align(Alignment.CenterVertically)
                 .size(48.dp)
                 .background(OneUiWidgetStyle.card.copy(alpha = state.backCircleAlpha), androidx.compose.foundation.shape.CircleShape)
                 .border(
                     FloatingSurfaceOutline.WIDTH_DP.dp,
                     androidx.compose.ui.graphics
                         .Color(FloatingSurfaceOutline.color(OneUiWidgetStyle.card.toArgb()))
-                        .copy(alpha = 36f / 255f * state.backCircleAlpha),
+                        .copy(alpha = .24f * state.backCircleAlpha),
                     androidx.compose.foundation.shape.CircleShape,
                 ),
         ) {
-            Icon(painterResource(R.drawable.ic_oneui_back), "Zurück", tint = OneUiWidgetStyle.primary, modifier = Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.ic_oneui_back), "Zurück", tint = OneUiWidgetStyle.primary, modifier = Modifier.size(20.dp))
         }
         Text(
             brandedSettingsTitleText(title),

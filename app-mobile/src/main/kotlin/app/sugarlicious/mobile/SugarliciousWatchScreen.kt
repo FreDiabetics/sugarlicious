@@ -1,10 +1,10 @@
 package app.sugarlicious.mobile
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,12 +28,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -114,7 +115,7 @@ internal fun SugarliciousWatchScreen(
                 else -> emptyList()
             }
         }
-    var selectedSlotId by remember(editingFaceIndex) { mutableStateOf(nativeSlotPreviewEntries(nativeSlots).firstOrNull(::isNativeSlotEditable)?.id) }
+    var selectedSlotId by rememberSaveable(editingFaceIndex) { mutableStateOf(nativeSlotPreviewEntries(nativeSlots).firstOrNull(::isNativeSlotEditable)?.id) }
     var slotAssignments by remember(editingFaceIndex) { mutableStateOf(WatchFacePresetStore.readSlots(appContext, editingFaceIndex)) }
     val selectedSlot = nativeSlots.firstOrNull { it.id == selectedSlotId && isNativeSlotEditable(it) }
     val listState = rememberLazyListState()
@@ -140,7 +141,7 @@ internal fun SugarliciousWatchScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(modifier = Modifier.fillMaxWidth().heightIn(max = headerMaximum), color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp)) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.menuScroll(rememberScrollState(), OneUiWidgetStyle.card)) {
                     OverviewWatchFaceTile(
                         state,
                         diagnostics,
@@ -157,7 +158,13 @@ internal fun SugarliciousWatchScreen(
                     if (nativeSlots.isNotEmpty()) NativeWatchSlotPanel(editingFaceIndex, nativeSlots, selectedSlotId, slotAssignments, constrained) { selectedSlotId = it }
                 }
             }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(snapConnection), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MenuList(
+                Modifier.weight(1f).fillMaxWidth().nestedScroll(snapConnection),
+                state = listState,
+                bottomDepth = with(LocalDensity.current) { nativeSlotResources.dashboardNavigationClearance.toDp() } + 24.dp,
+                contentPadding = PaddingValues(bottom = with(LocalDensity.current) { nativeSlotResources.dashboardNavigationClearance.toDp() }),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 watchFaceMenuSections.forEach { (sectionTitle, faceIndices) ->
                     item {
                         Text(
@@ -228,6 +235,10 @@ internal fun SugarliciousWatchScreen(
 }
 
 @Composable
+internal fun watchSelectionColor() =
+    lerp(OneUiWidgetStyle.card, OneUiWidgetStyle.accent, if (OneUiWidgetStyle.page == androidx.compose.ui.graphics.Color.Black) .27f else .19f)
+
+@Composable
 private fun WatchFaceTile(
     modifier: Modifier,
     face: SugarliciousWatchFaceCard,
@@ -254,9 +265,9 @@ private fun WatchFaceTile(
     Surface(
         modifier =
             modifier
-                .aspectRatio(1f)
+                .heightIn(min = 144.dp)
                 .semantics { this.selected = selected }
-                .clickable(enabled = enabled) {
+                .oneUiPress(shape, enabled = enabled, role = Role.RadioButton) {
                     onSelected()
                     scope.launch {
                         val appContext = context.applicationContext
@@ -269,7 +280,7 @@ private fun WatchFaceTile(
                     }
                 },
         shape = shape,
-        color = OneUiWidgetStyle.card,
+        color = if (selected) watchSelectionColor() else OneUiWidgetStyle.card,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
@@ -295,7 +306,6 @@ private fun WatchFaceTile(
                 style = oneUiMenuTypography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
             )
         }
     }

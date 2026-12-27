@@ -5,9 +5,11 @@ import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
+import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.mobile.ui.theme.derivedTargetValueArgb
 import app.sugarlicious.model.CgmGraphScaleMode
 import app.sugarlicious.model.PredictionKind
@@ -150,6 +152,84 @@ class MainActivityTest {
         val backBottom = IntArray(2).also(back::getLocationOnScreen)[1] + back.height
         assertTrue("The back row must remain close above its card", (firstY - backBottom) / density in 4f..16f)
         controller.pause().stop().destroy()
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun `settings rendering follows the selected palette in both modes`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = context.getSharedPreferences("dashboard_ui", android.content.Context.MODE_PRIVATE)
+        val output = java.io.File("build/reports/menu-visual-qa").apply { mkdirs() }
+        val controller = createActivity()
+        val activity = controller.get()
+        openSettings(activity)
+        val root = activity.findViewById<View>(R.id.root)
+        for (mode in listOf("LIGHT", "DARK")) {
+            for (enabled in listOf(false, true)) {
+                prefs
+                    .edit()
+                    .putString("themeMode", mode)
+                    .putBoolean(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY, enabled)
+                    .commit()
+                settleUi(activity)
+                val nav = activity.findViewById<android.widget.ImageButton>(R.id.nav_overview)
+                val scheme =
+                    app.sugarlicious.mobile.ui.theme
+                        .mobileMenuScheme(activity, mode == "DARK")
+                val expected = if (enabled) scheme.primary else scheme.onSurfaceVariant
+                assertEquals(expected.toArgb(), nav.imageTintList?.defaultColor)
+                val selected = activity.findViewById<android.widget.ImageButton>(R.id.nav_settings)
+                val selectedTint = if (enabled) scheme.onSecondaryContainer else scheme.onPrimary
+                assertEquals(selectedTint.toArgb(), selected.imageTintList?.defaultColor)
+                val row = root.findViewWithTag<ViewGroup>("settings-category-general")
+                val icon = row.getChildAt(0) as android.widget.ImageView
+                val layers = icon.drawable as android.graphics.drawable.LayerDrawable
+                val circle = layers.getDrawable(0) as android.graphics.drawable.GradientDrawable
+                val expectedCircle =
+                    if (enabled) {
+                        scheme.surfaceContainerHighest.toArgb()
+                    } else {
+                        SugarliciousColors.argb(SugarliciousColorRole.SETTINGS_GENERAL)
+                    }
+                assertEquals(expectedCircle, circle.color?.defaultColor)
+                val image = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
+                try {
+                    root.draw(android.graphics.Canvas(image))
+                    java.io.File(output, "settings-$mode-$enabled.png").outputStream().use {
+                        assertTrue(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                } finally {
+                    image.recycle()
+                }
+            }
+        }
+    }
+
+    @Test fun `system accent changes navigation live and persists without changing theme mode`() {
+        val controller = createActivity()
+        val activity = controller.get()
+        val preferences = activity.getSharedPreferences("dashboard_ui", android.content.Context.MODE_PRIVATE)
+        val mode = preferences.getString("themeMode", null)
+        val settings = androidx.lifecycle.ViewModelProvider(activity)[MobileSettingsViewModel::class.java]
+        val icon = activity.findViewById<android.widget.ImageButton>(R.id.nav_watch)
+        val normalTint = icon.imageTintList?.defaultColor
+        settings.setSystemAccent(true)
+        settleUi(activity)
+        val expected =
+            app.sugarlicious.mobile.ui.theme
+                .mobileMenuAccentArgb(activity, !SugarliciousColors.palette.isLight)
+        assertEquals(expected, icon.imageTintList?.defaultColor)
+        assertTrue(preferences.getBoolean(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY, false))
+        assertEquals(mode, preferences.getString("themeMode", null))
+        val reopened = controller.recreate().get()
+        settleUi(reopened)
+        val newIcon = reopened.findViewById<android.widget.ImageButton>(R.id.nav_watch)
+        assertEquals(expected, newIcon.imageTintList?.defaultColor)
+        val restoredSettings = androidx.lifecycle.ViewModelProvider(reopened)[MobileSettingsViewModel::class.java]
+        restoredSettings.setSystemAccent(false)
+        settleUi(reopened)
+        assertEquals(normalTint, newIcon.imageTintList?.defaultColor)
     }
 
     @Test fun `background refresh preserves long submenu position without synthetic scroll padding`() {
@@ -626,17 +706,44 @@ class MainActivityTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun `bottom navigation is removed and compact top navigation is available`() {
+    @Test fun `three shortcuts follow the selected main page and hide in settings submenus`() {
         val controller = createActivity()
         val activity = controller.get()
         assertEquals(0, activity.resources.getIdentifier("menu_button", "id", activity.packageName))
         assertEquals(0, activity.resources.getIdentifier("more_button", "id", activity.packageName))
-        assertEquals(0, activity.resources.getIdentifier("bottom_navigation", "id", activity.packageName))
-        assertNotNull(activity.findViewById<View>(R.id.top_app_bar))
-        assertNotNull(activity.findViewById<View>(R.id.top_settings))
+        val pill = activity.findViewById<ViewGroup>(R.id.bottom_navigation)
+        val overview = activity.findViewById<View>(R.id.nav_overview)
+        val watch = activity.findViewById<View>(R.id.nav_watch)
+        val settings = activity.findViewById<View>(R.id.nav_settings)
+        assertEquals(3, pill.childCount)
+        assertEquals(View.VISIBLE, pill.visibility)
+        assertTrue(overview.isSelected)
+        val density = activity.resources.displayMetrics.density
+        val root = activity.findViewById<View>(R.id.root)
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1080, 2400)
+        assertEquals(6f * density, pill.elevation, .01f)
+        assertEquals((pill.parent as View).height - pill.bottom, activity.resources.getDimensionPixelSize(R.dimen.dashboard_navigation_margin))
+        for (button in listOf(overview, watch, settings)) {
+            assertTrue(button.width >= 48f * density && button.height >= 48f * density)
+            assertFalse(button.contentDescription.isNullOrBlank())
+        }
+        watch.performClick()
+        assertTrue(watch.isSelected)
+        assertEquals(View.VISIBLE, pill.visibility)
         openSettings(activity)
-        shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertTrue(textOf(activity.findViewById(R.id.dashboard_content)).contains("Einstellungen"))
+        assertTrue(settings.isSelected)
+        assertEquals(View.VISIBLE, pill.visibility)
+        assertEquals(activity.resources.dashboardNavigationClearance, activity.findViewById<View>(R.id.dashboard_content).paddingBottom)
+        openSettingsCategory(activity, "general")
+        assertEquals(View.GONE, pill.visibility)
+        activity.onBackPressedDispatcher.onBackPressed()
+        awaitSettingsView(activity, "settings_scroll_title")
+        assertEquals(View.VISIBLE, pill.visibility)
+        assertTrue(settings.isSelected)
+        overview.performClick()
+        assertTrue(overview.isSelected)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.top_app_bar).visibility)
         controller.pause().stop().destroy()
     }
 
@@ -726,7 +833,7 @@ class MainActivityTest {
         val scroll = activity.findViewById<DashboardScrollView>(R.id.dashboard_scroll)
 
         assertFalse("Overview uses its viewport-bounded Compose scroller", scroll.isUserScrollEnabled)
-        assertEquals(View.GONE, activity.findViewById<View>(R.id.scroll_fade).visibility)
+        assertEquals(0, activity.resources.getIdentifier("scroll_fade", "id", activity.packageName))
 
         activity.findViewById<View>(R.id.watch_fixed_header)
         activity.javaClass.getDeclaredMethod("navigate", DashboardScreen::class.java).apply {
@@ -923,7 +1030,7 @@ class MainActivityTest {
     }
 
     private fun openSettings(activity: MainActivity) {
-        activity.findViewById<View>(R.id.top_settings).performClick()
+        activity.findViewById<View>(R.id.nav_settings).performClick()
         awaitSettingsView(activity, "settings_scroll_title")
     }
 

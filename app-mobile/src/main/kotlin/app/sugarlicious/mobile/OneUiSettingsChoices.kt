@@ -2,13 +2,19 @@ package app.sugarlicious.mobile
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -19,8 +25,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.sugarlicious.mobile.ui.theme.LocalSystemAccentEnabled
 import app.sugarlicious.model.AppearanceMode
 
 internal fun deviceUsesDarkMode(context: Context): Boolean =
@@ -44,8 +54,8 @@ internal fun settingsSystemMode(enabled: Boolean, deviceDark: Boolean): Dashboar
 
 @Composable
 internal fun OneUiResetIcon(onClick: () -> Unit, modifier: Modifier = Modifier, description: String = "Zurücksetzen", enabled: Boolean = true) {
-    IconButton(onClick, modifier.size(40.dp), enabled = enabled) {
-        Icon(painterResource(R.drawable.ic_oneui_reset), description, tint = if (enabled) OneUiWidgetStyle.accent else OneUiWidgetStyle.secondary, modifier = Modifier.size(22.dp))
+    IconButton(onClick, modifier.size(48.dp), enabled = enabled) {
+        Icon(painterResource(R.drawable.ic_oneui_reset), description, tint = if (enabled) OneUiWidgetStyle.accent else OneUiWidgetStyle.secondary, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -59,7 +69,11 @@ internal fun OneUiSettingsModeSelector(mode: DashboardThemeMode, showSystemChoic
             listOf(DashboardThemeMode.LIGHT, DashboardThemeMode.DARK).forEach { option ->
                 val selected = resolved == if (option == DashboardThemeMode.LIGHT) AppearanceMode.LIGHT else AppearanceMode.DARK
                 Column(
-                    Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { onSelected(option) }.padding(vertical = 10.dp),
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .selectable(selected, role = Role.RadioButton) { onSelected(option) }
+                        .padding(vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -74,6 +88,50 @@ internal fun OneUiSettingsModeSelector(mode: DashboardThemeMode, showSystemChoic
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Geräteabhängig", color = OneUiWidgetStyle.primary, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 WidgetSettingsToggle(mode == DashboardThemeMode.SYSTEM, { onSelected(settingsSystemMode(it, deviceDark)) }, label = "Geräteabhängig")
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SystemAccentPreference(onChanged: (Boolean) -> Unit) {
+    val checked = LocalSystemAccentEnabled.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val label = "Systemakzent verwenden"
+    val colors = MaterialTheme.colorScheme
+    val inactive = if (OneUiWidgetStyle.page == Color.Black) Color(0xFF646464) else Color(0xFFB5B5B5)
+    val track by animateColorAsState(if (checked) colors.primary else inactive, label = "System accent track")
+    val position by animateFloatAsState(if (checked) 1f else 0f, label = "System accent thumb")
+    HorizontalDivider(color = OneUiWidgetStyle.secondary.copy(alpha = .16f))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toggleable(checked, role = Role.Switch) { next ->
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    view.performHapticFeedback(
+                        if (next) android.view.HapticFeedbackConstants.TOGGLE_ON else android.view.HapticFeedbackConstants.TOGGLE_OFF,
+                    )
+                }
+                onChanged(next)
+            }.semantics { contentDescription = label }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = OneUiWidgetStyle.primary, fontSize = 16.sp)
+            Text(
+                "Symbole und Bedienelemente in Sugarlicious übernehmen die Akzentfarbe des Systems.",
+                color = OneUiWidgetStyle.secondary,
+                style = oneUiMenuTypography.bodyMedium,
+            )
+        }
+        Box(Modifier.padding(end = 12.dp).width(52.dp).height(48.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(36.dp, 20.dp)) {
+                drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
+                val fraction = if (layoutDirection == LayoutDirection.Ltr) position else 1f - position
+                val radius = size.height / 2
+                drawCircle(Color.White, 7.75.dp.toPx(), Offset(radius + (size.width - size.height) * fraction, radius))
             }
         }
     }
@@ -149,12 +207,16 @@ internal fun OneUiGlucoseUnitSelector(selected: DisplayUnitPreference, onSelecte
         options.forEachIndexed { index, (option, label) ->
             if (index > 0) VerticalDivider(Modifier.height(45.dp).padding(top = 6.dp), color = OneUiWidgetStyle.secondary.copy(alpha = .25f))
             Column(
-                Modifier.weight(1f).selectable(selected == option, role = Role.RadioButton) { onSelected(option) },
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .selectable(selected == option, role = Role.RadioButton) { onSelected(option) }
+                    .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(painterResource(R.drawable.settings_ic_glucose_units), null, Modifier.size(28.dp), tint = if (selected == option) OneUiWidgetStyle.accent else OneUiWidgetStyle.secondary)
-                Text(label, color = OneUiWidgetStyle.primary, fontSize = 14.sp)
+                Icon(painterResource(R.drawable.settings_ic_glucose_units), null, Modifier.size(28.dp), tint = if (selected == option || LocalSystemAccentEnabled.current) OneUiWidgetStyle.accent else OneUiWidgetStyle.secondary)
+                Text(label, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 RadioButton(selected == option, null)
             }
         }

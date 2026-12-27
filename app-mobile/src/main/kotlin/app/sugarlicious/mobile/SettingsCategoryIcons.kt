@@ -4,9 +4,12 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.widget.ImageView
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
+import app.sugarlicious.mobile.ui.theme.mobileMenuScheme
+import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 
 /** User SVG foregrounds remain black; only their separate circular backgrounds are colored. */
 internal fun settingsCategoryIcon(context: Context, key: String, title: String): ImageView? {
@@ -22,12 +25,14 @@ internal fun settingsCategoryIcon(context: Context, key: String, title: String):
             "about" -> R.drawable.settings_ic_about to SugarliciousColorRole.SETTINGS_ABOUT
             else -> return null
         }
+    val system = context.systemAccentEnabled()
     val background =
         GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(SugarliciousColors.argb(role))
+            setColor(if (system) mobileMenuScheme(context, !SugarliciousColors.palette.isLight).surfaceContainerHighest.toArgb() else SugarliciousColors.argb(role))
         }
     val foreground = checkNotNull(ContextCompat.getDrawable(context, asset)).mutate()
+    if (system) foreground.setTint(android.graphics.Color.WHITE)
     return ImageView(context).apply {
         contentDescription = title
         setImageDrawable(LayerDrawable(arrayOf(background, foreground)))

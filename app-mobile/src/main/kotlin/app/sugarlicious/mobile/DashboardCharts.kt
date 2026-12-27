@@ -139,7 +139,7 @@ internal const val MAX_VISIBLE_GRAPH_HOURS = 24f
 internal const val MIN_VISIBLE_HISTORY_HOURS = 1f
 internal const val BASAL_HEIGHT_FRACTION = 0.10f
 private const val ACTIVITY_HEIGHT_FRACTION = 0.80f
-internal const val GRAPH_CORNER_RADIUS_DP = 18f
+internal const val GRAPH_CORNER_RADIUS_DP = 20f
 private const val GLUCOSE_DISPLAY_MAX = 400.0
 private const val VALUE_AXIS_WIDTH_DP = 29f
 private const val TIME_AXIS_HEIGHT_DP = 24f
@@ -383,6 +383,10 @@ internal abstract class InteractiveChartView(
 ) : View(context, attrs) {
     private val basalScale = SettledGraphScale<Double> { a, b, f -> a + (b - a) * f }
 
+    init {
+        oneUiPressFeedback(GRAPH_CORNER_RADIUS_DP)
+    }
+
     protected fun settledBasalMaximum(points: List<TherapyHistorySample>, start: Long, end: Long, current: Boolean, base: Boolean): Double {
         val result = basalScale.resolve(mobileBasalMaximum(points, start, end, current, base), viewport.isNavigatingGesture, android.os.SystemClock.uptimeMillis())
         if (basalScale.animating) postInvalidateOnAnimation()
@@ -393,6 +397,7 @@ internal abstract class InteractiveChartView(
     private var downX = 0f
     private var downY = 0f
     private var moving = false
+    private var tapCandidate = false
     private var touching = false
     private var velocityTracker: VelocityTracker? = null
     private val flingConfiguration = ViewConfiguration.get(context)
@@ -432,8 +437,12 @@ internal abstract class InteractiveChartView(
 
     override fun onDetachedFromWindow() {
         viewport.removeListener(viewportListener)
+        cancelChartPress()
         if (touching || !flingScroller.isFinished) viewport.setNavigatingGesture(this, false)
         touching = false
+        tapCandidate = false
+        velocityTracker?.recycle()
+        velocityTracker = null
         flingScroller.forceFinished(true)
         super.onDetachedFromWindow()
     }
@@ -443,6 +452,8 @@ internal abstract class InteractiveChartView(
         scaleDetector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                drawableHotspotChanged(event.x, event.y)
+                isPressed = true
                 flingScroller.forceFinished(true)
                 touching = true
                 viewport.setNavigatingGesture(this, true)
@@ -452,9 +463,13 @@ internal abstract class InteractiveChartView(
                 downX = event.x
                 downY = event.y
                 moving = false
+                tapCandidate = true
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                tapCandidate = false
+                moving = false
+                cancelChartPress()
                 parent?.requestDisallowInterceptTouchEvent(true)
                 return true
             }
@@ -462,11 +477,17 @@ internal abstract class InteractiveChartView(
                 velocityTracker?.addMovement(event)
                 if (!scaleDetector.isInProgress && event.pointerCount == 1) {
                     val delta = event.x - lastX
-                    val horizontalGesture = abs(event.x - downX) > abs(event.y - downY) + 4f
-                    if (horizontalGesture && abs(delta) > 0.4f) {
+                    val horizontal = abs(event.x - downX)
+                    val vertical = abs(event.y - downY)
+                    val slop = flingConfiguration.scaledTouchSlop
+                    if (tapCandidate && maxOf(horizontal, vertical) > slop) {
+                        tapCandidate = false
+                        cancelChartPress()
+                        moving = horizontal > vertical
+                    }
+                    if (moving && abs(delta) > 0.4f) {
                         parent?.requestDisallowInterceptTouchEvent(true)
                         viewport.pan(delta, width.toFloat())
-                        moving = true
                     }
                     lastX = event.x
                 }
@@ -475,6 +496,7 @@ internal abstract class InteractiveChartView(
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL,
             -> {
+                if (event.actionMasked == MotionEvent.ACTION_CANCEL) cancelChartPress() else isPressed = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 if (event.actionMasked == MotionEvent.ACTION_UP && moving) {
                     velocityTracker?.apply {
@@ -492,11 +514,17 @@ internal abstract class InteractiveChartView(
                 velocityTracker = null
                 touching = false
                 viewport.setNavigatingGesture(this, !flingScroller.isFinished)
-                if (!moving) performClick()
+                if (tapCandidate && event.actionMasked == MotionEvent.ACTION_UP) performClick()
+                tapCandidate = false
                 return true
             }
         }
         return true
+    }
+
+    private fun cancelChartPress() {
+        isPressed = false
+        cancelOneUiPress()
     }
 
     override fun performClick(): Boolean = super.performClick()

@@ -1,8 +1,5 @@
 package app.sugarlicious.mobile
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,11 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,15 +33,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +48,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.model.GlucosePrediction
-import app.sugarlicious.model.GlucoseTrendSizing
 import app.sugarlicious.model.GlucoseUnit
 import app.sugarlicious.model.GlucoseVisualSpec
 import app.sugarlicious.model.LoopVisualState
@@ -60,8 +59,15 @@ import app.sugarlicious.storage.PredictionDisplayTimeline
 import java.util.Locale
 import kotlin.math.roundToInt
 
+internal class OverviewScrollPositions {
+    var portrait = 0
+    var landscapeHeader = 0
+    var landscapeCards = 0
+}
+
 @Composable
 internal fun SugarliciousOverviewScreen(
+    scrollPositions: OverviewScrollPositions,
     state: TherapyDisplayState?,
     diagnostics: DiagnosticsSnapshot,
     preferences: DashboardUiPreferences,
@@ -76,6 +82,7 @@ internal fun SugarliciousOverviewScreen(
     val knownGlucose = headerStatus.hasValue
     val displayable = TherapyDisplayFormatter.isGlucoseDisplayable(state, now)
     val density = LocalDensity.current
+    val navigationClearance = with(density) { LocalResources.current.dashboardNavigationClearance.toDp() }
     val screenHeightDp =
         with(density) {
             LocalWindowInfo.current.containerSize.height
@@ -84,7 +91,7 @@ internal fun SugarliciousOverviewScreen(
                 .roundToInt()
         }
     val metrics = DashboardLayoutMetrics.forScreenHeight(screenHeightDp)
-    val gap = 12.dp
+    val gap = OverviewCardGapDp.dp
     // Extra spacing scrolls with the cards rather than reducing the existing graph heights.
     val referenceGapDp = if (preferences.compact || preferences.showMetabolicGraph) 5 else 8
     val visibility =
@@ -190,18 +197,27 @@ internal fun SugarliciousOverviewScreen(
         (if (TherapyDisplayFormatter.freshness(state, now) !in setOf(app.sugarlicious.model.Freshness.CURRENT, app.sugarlicious.model.Freshness.DELAYED)) Color(0xFF9E9E9E) else SugarliciousColors.color(overviewGlucoseColorRole(rangePresentation.visibleRole))).let { color -> if (displayable || TherapyDisplayFormatter.freshness(state, now) == app.sugarlicious.model.Freshness.SIGNAL_LOSS) color else color.copy(alpha = 0.62f) }
     val delta = if (displayable) formatDelta(glucose?.deltaMgDl, unit) else "—"
     val age = if (displayable) TherapyDisplayFormatter.ageMinutes(glucose?.measuredAtEpochMs, now) else "\u2014"
-    var glucoseDetailsOpen by remember { mutableStateOf(false) }
-    var rangePickerOpen by remember { mutableStateOf(false) }
+    var glucoseDetailsOpen by rememberSaveable { mutableStateOf(false) }
+    var rangePickerOpen by rememberSaveable { mutableStateOf(false) }
     var rangePickerBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val overviewScroll = rememberScrollState()
-    var heroHeightPx by remember { mutableIntStateOf(with(density) { 240.dp.roundToPx() }) }
+    val overviewScroll = rememberScrollState(scrollPositions.portrait)
+    val landscapeHeaderScroll = rememberScrollState(scrollPositions.landscapeHeader)
+    val landscapeCardsScroll = rememberScrollState(scrollPositions.landscapeCards)
+    DisposableEffect(scrollPositions) {
+        onDispose {
+            scrollPositions.portrait = overviewScroll.value
+            scrollPositions.landscapeHeader = landscapeHeaderScroll.value
+            scrollPositions.landscapeCards = landscapeCardsScroll.value
+        }
+    }
+    var compactHeightPx by remember { mutableIntStateOf(with(density) { 68.dp.roundToPx() }) }
     var headerHeightPx by remember { mutableIntStateOf(0) }
     var therapyHeightPx by remember { mutableIntStateOf(0) }
     var cgmHeadingHeightPx by remember { mutableIntStateOf(with(density) { 28.dp.roundToPx() }) }
     var metabolicHeightPx by remember { mutableIntStateOf(with(density) { (metabolicGraphHeightDp + 28).dp.roundToPx() }) }
-    val compactVisible by remember { derivedStateOf { overviewScroll.value > heroHeightPx - with(density) { 88.dp.toPx() } } }
-
-    fun collapseFraction(): Float = ((overviewScroll.value - heroHeightPx + with(density) { 88.dp.toPx() }) / with(density) { 48.dp.toPx() }).coerceIn(0f, 1f)
+    val compactVisible by remember {
+        derivedStateOf { headerHeightPx > 0 && overviewScroll.value > (headerHeightPx - compactHeightPx).coerceAtLeast(0) }
+    }
 
     if (glucoseDetailsOpen) SoftMotionGlucoseDetails(state, now, glucoseText, delta, unitLabel(unit)) { glucoseDetailsOpen = false }
     BoxWithConstraints(Modifier.fillMaxSize().outsideDoubleTap(rangePickerOpen, rangePickerBounds) { rangePickerOpen = false }) {
@@ -222,15 +238,13 @@ internal fun SugarliciousOverviewScreen(
 
         @Composable fun Header() {
             OverviewInlineHeader(
-                onSettings = { callbacks.navigate(DashboardScreen.SETTINGS) },
-                onWatch = { callbacks.navigate(DashboardScreen.WATCH) },
                 modifier =
                     Modifier
-                        .onSizeChanged { headerHeightPx = it.height }
-                        .then(if (landscape) Modifier else Modifier.overviewHeaderScrollFade(overviewScroll)),
-                pinActionsToBottom = landscape,
+                        .onSizeChanged { headerHeightPx = it.height },
+                landscape = landscape,
+                landscapeScroll = landscapeHeaderScroll,
                 glucoseContent = {
-                    Box(Modifier.onSizeChanged { heroHeightPx = it.height }) {
+                    Box {
                         OverviewGlucoseHero(
                             glucoseText = glucoseText,
                             glucoseColor = glucoseColor,
@@ -253,8 +267,7 @@ internal fun SugarliciousOverviewScreen(
         }
 
         @Composable fun Cards() {
-            // Keep the first card close to the action row; preserve spacing between cards.
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(5.dp))
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 if (preferences.showTherapyProgress) {
                     Box(Modifier.onSizeChanged { therapyHeightPx = it.height }) {
@@ -263,8 +276,8 @@ internal fun SugarliciousOverviewScreen(
                 }
 
                 if (preferences.showCgmGraph) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.onSizeChanged { cgmHeadingHeightPx = it.height + with(density) { 4.dp.roundToPx() } }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Box(Modifier.onSizeChanged { cgmHeadingHeightPx = it.height }) {
                             OverviewSectionHeading("Glukoseverlauf und Basalrate")
                         }
                         GlucoseGraphSurface(
@@ -279,7 +292,7 @@ internal fun SugarliciousOverviewScreen(
                 }
 
                 if (preferences.showMetabolicGraph) {
-                    Column(Modifier.onSizeChanged { metabolicHeightPx = it.height }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.onSizeChanged { metabolicHeightPx = it.height }, verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         OverviewSectionHeading("Insulin und Kohlenhydrate")
                         MetabolicGraphSurface(
                             state = state,
@@ -292,12 +305,13 @@ internal fun SugarliciousOverviewScreen(
                     }
                 }
                 if (preferences.showTir || preferences.showTitr) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         OverviewSectionHeading("Zeit im Zielbereich")
                         OverviewRangeCard(state, now, preferences.showTir, preferences.showTitr, rangePickerOpen, { rangePickerOpen = it }, { rangePickerBounds = it })
                     }
                 }
             }
+            Spacer(Modifier.height(navigationClearance))
         }
         if (landscape) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -305,7 +319,7 @@ internal fun SugarliciousOverviewScreen(
                     Modifier
                         .weight(0.42f)
                         .fillMaxSize()
-                        .padding(2.dp),
+                        .padding(horizontal = 4.dp),
                 ) {
                     Header()
                 }
@@ -313,14 +327,14 @@ internal fun SugarliciousOverviewScreen(
                     Modifier
                         .weight(0.58f)
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(2.dp),
+                        .menuScroll(landscapeCardsScroll, SugarliciousColors.Background, bottomDepth = MenuEdgeDepth + navigationClearance)
+                        .padding(horizontal = 4.dp),
                 ) {
                     Cards()
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().verticalScroll(overviewScroll).padding(2.dp)) {
+            Column(Modifier.fillMaxSize().menuScroll(overviewScroll, SugarliciousColors.Background, bottomDepth = MenuEdgeDepth + navigationClearance).padding(horizontal = 4.dp)) {
                 Header()
                 Cards()
             }
@@ -333,9 +347,12 @@ internal fun SugarliciousOverviewScreen(
                 delta,
                 unitLabel(unit),
                 age,
-                Modifier.align(Alignment.TopCenter).graphicsLayer { alpha = collapseFraction() },
-                onWatch = { callbacks.navigate(DashboardScreen.WATCH) },
-                onSettings = { callbacks.navigate(DashboardScreen.SETTINGS) },
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .onSizeChanged { compactHeightPx = it.height }
+                    .graphicsLayer {
+                        alpha = overviewHeaderAlpha(overviewScroll.value, headerHeightPx, compactHeightPx)
+                    },
                 inTargetRange = TherapyDisplayFormatter.freshness(state, now) in setOf(app.sugarlicious.model.Freshness.CURRENT, app.sugarlicious.model.Freshness.DELAYED) && glucose?.valueMgDl?.let { it in preferences.cgmThresholds.lowMgDl..preferences.cgmThresholds.highMgDl } == true,
             )
         }
@@ -344,22 +361,18 @@ internal fun SugarliciousOverviewScreen(
 
 @Composable
 private fun OverviewSectionHeading(title: String) {
-    Text(title, modifier = Modifier.fillMaxWidth(), color = SugarliciousColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    Text(
+        title,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 28.dp)
+                .padding(horizontal = 16.dp)
+                .wrapContentHeight(Alignment.CenterVertically),
+        color = SugarliciousColors.TextPrimary,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
+    )
 }
-
-/** Fade content only near the viewport edge, moving through the header with the gesture. */
-private fun Modifier.overviewHeaderScrollFade(scroll: ScrollState): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-        drawContent()
-        val offset = scroll.value.toFloat()
-        if (offset > 0f) {
-            val band = minOf(48.dp.toPx(), offset)
-            drawRect(
-                brush = Brush.verticalGradient(listOf(Color.Transparent, Color.White), startY = offset, endY = offset + band),
-                blendMode = BlendMode.DstIn,
-            )
-        }
-    }
 
 internal fun hasVisiblePredictions(
     predictions: List<GlucosePrediction>,
@@ -390,10 +403,10 @@ internal fun GlucoseValueAndTrend(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = glucoseText,
+            text = overviewGlucoseText(glucoseText, visualSpec.glucoseTextSize),
             color = glucoseColor,
             fontSize = visualSpec.glucoseTextSize.sp,
-            lineHeight = (if (centerTextBounds) visualSpec.glucoseTextSize else visualSpec.glucoseTextSize * GlucoseTrendSizing.REFERENCE_GLUCOSE_LINE_HEIGHT_SP / GlucoseTrendSizing.REFERENCE_GLUCOSE_TEXT_SP).sp,
+            lineHeight = (if (centerTextBounds) visualSpec.glucoseTextSize else visualSpec.glucoseTextSize * 52f / 50f).sp,
             style =
                 if (centerTextBounds) {
                     androidx.compose.material3.LocalTextStyle.current
@@ -409,7 +422,7 @@ internal fun GlucoseValueAndTrend(
                     androidx.compose.material3.LocalTextStyle.current
                 },
             fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.8).sp,
+            letterSpacing = 0.sp,
         )
         Spacer(Modifier.width(6.dp))
         SugarliciousTrendIndicator(trend, arrowSize = visualSpec.trendHeight.dp, color = trendColor, style = trendStyle)
@@ -446,7 +459,7 @@ private fun GlucoseGraphSurface(
     onGraphHours: (Int) -> Unit,
 ) {
     var visibleHours by remember(viewport) { mutableFloatStateOf(viewport.visibleHours) }
-    val scaleTapInteraction = remember { MutableInteractionSource() }
+    val view = LocalView.current
     DisposableEffect(viewport) {
         val listener = { visibleHours = viewport.visibleHours }
         viewport.addListener(listener)
@@ -467,19 +480,27 @@ private fun GlucoseGraphSurface(
         )
         Text(
             text = formatVisibleGraphHours(visibleHours),
-            color = Color.Transparent,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
             modifier =
                 Modifier
                     .align(Alignment.TopStart)
-                    .clickable(indication = null, interactionSource = scaleTapInteraction) {
+                    .oneUiPress(RoundedCornerShape(12.dp), role = Role.Button, onClickLabel = "Graphzeitraum wechseln") {
                         val currentIndex = OVERVIEW_GRAPH_HOUR_OPTIONS.indexOf(preferences.graphHours).coerceAtLeast(0)
                         val next = OVERVIEW_GRAPH_HOUR_OPTIONS[(currentIndex + 1) % OVERVIEW_GRAPH_HOUR_OPTIONS.size]
-                        onGraphHours(next)
-                    }.padding(start = 9.dp, top = 7.dp, end = 8.dp, bottom = 7.dp),
+                        if (next != preferences.graphHours) {
+                            onGraphHours(next)
+                            view.overviewSelectionFeedback()
+                        }
+                    }.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(start = 9.dp, top = 7.dp, end = 8.dp, bottom = 7.dp),
         )
     }
+}
+
+internal fun android.view.View.overviewSelectionFeedback() {
+    val tick = if (android.os.Build.VERSION.SDK_INT >= 34) android.view.HapticFeedbackConstants.SEGMENT_TICK else android.view.HapticFeedbackConstants.CLOCK_TICK
+    performHapticFeedback(tick)
 }
 
 internal fun formatVisibleGraphHours(hours: Float): String {

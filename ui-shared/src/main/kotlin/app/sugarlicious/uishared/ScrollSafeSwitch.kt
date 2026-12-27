@@ -17,6 +17,11 @@ class ScrollSafeSwitch(
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isEnabled) {
+            tap = false
+            isPressed = false
+            return false
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
@@ -43,5 +48,5 @@ class ScrollSafeSwitch(
         return true
     }
 
-    override fun performClick(): Boolean = super.performClick()
+    override fun performClick(): Boolean = isEnabled && super.performClick()
 }
