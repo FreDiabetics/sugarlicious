@@ -339,6 +339,21 @@ class WidgetInstanceConfigurationTest {
     }
 
     @Test
+    fun `compact widget first render uses the same profile when the host skips configuration`() {
+        val widgetId = 9122
+        val kind = ConfigurableWidgetKind.GLUCOSE_GRAPH
+        try {
+            assertFalse(WidgetInstanceConfigurationStore.hasStoredConfiguration(context, widgetId))
+            val configuration = WidgetInstanceConfigurationStore.readIsolated(context, widgetId, kind)
+
+            assertEquals(WidgetSystemDefaults.forNewInstance(context, kind), configuration)
+            assertTrue(WidgetInstanceConfigurationStore.hasStoredConfiguration(context, widgetId))
+        } finally {
+            WidgetInstanceConfigurationStore.delete(context, widgetId)
+        }
+    }
+
+    @Test
     fun `glucose widget supplement settings round trip independently per instance`() {
         val first =
             WidgetInstanceConfiguration(

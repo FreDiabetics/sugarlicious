@@ -29,6 +29,22 @@ class WidgetCatalogContractTest {
     }
 
     @Test
+    fun `compact glucose graph can be placed with defaults and configured later`() {
+        val provider =
+            DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(File("src/main/res/xml/glucose_graph_widget_info.xml"))
+                .documentElement
+
+        assertTargetCells("glucose_graph_widget_info.xml", 2, 2)
+        assertEquals("home_screen", provider.getAttribute("android:widgetCategory"))
+        assertEquals("@layout/widget_glucose_graph_preview", provider.getAttribute("android:previewLayout"))
+        assertTrue(provider.getAttribute("android:configure").endsWith(".WidgetConfigurationActivity"))
+        assertEquals(setOf("reconfigurable", "configuration_optional"), provider.getAttribute("android:widgetFeatures").split('|').toSet())
+    }
+
+    @Test
     fun `additional widgets use one visible provider while legacy instances remain supported`() {
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
         val receivers = manifest.getElementsByTagName("receiver")
