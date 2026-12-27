@@ -24,7 +24,7 @@ data class GlucoseRangeBarPalette(
 
 /**
  * Android Canvas equivalent of Mobile's GlucoseRangeBar: round track, two
- * round-ended colored sections and a clear gap exactly at the CGM position.
+ * round-ended sections and a clear gap exactly at the CGM position.
  * The owner provides a canonical GlucoseBarState; invalid/stale data is never
  * converted to an apparent current position.
  */
@@ -39,6 +39,7 @@ class GlucoseRangeBarRenderer {
         state: GlucoseBarState?,
         palette: GlucoseRangeBarPalette = GlucoseRangeBarPalette(),
         gapPx: Float = heightPx * app.sugarlicious.model.TherapyRingStyle.SEGMENT_GAP_STROKE_RATIO,
+        rightSegmentColor: Int? = null,
     ) {
         if (widthPx <= 0f || heightPx <= 0f) return
         val radius = heightPx / 2f
@@ -52,6 +53,7 @@ class GlucoseRangeBarRenderer {
         val gap = gapPx.coerceIn(0f, widthPx)
         paint.color = palette.colorFor(state.range)
         drawSegment(canvas, 0f, (marker - gap / 2f).coerceAtLeast(0f), heightPx, radius)
+        if (rightSegmentColor != null) paint.color = rightSegmentColor
         drawSegment(canvas, (marker + gap / 2f).coerceAtMost(widthPx), widthPx, heightPx, radius)
     }
 

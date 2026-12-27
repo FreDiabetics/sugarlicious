@@ -31,6 +31,20 @@ class GlucoseRangeBarRendererTest {
     }
 
     @Test
+    fun `overview can tint only the right section while retaining the transparent gap`() {
+        val bitmap = Bitmap.createBitmap(200, 16, Bitmap.Config.ARGB_8888)
+        val tile = 0xFF191919.toInt()
+        try {
+            renderer.draw(Canvas(bitmap), 200f, 16f, GlucoseBarState(GlucoseBarRange.HIGH, .5f), palette, 8f, tile)
+            assertEquals(palette.high, bitmap.getPixel(20, 8))
+            assertEquals(android.graphics.Color.TRANSPARENT, bitmap.getPixel(100, 8))
+            assertEquals(tile, bitmap.getPixel(180, 8))
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun `missing or stale data leaves the temporary hidden underlay transparent`() {
         val bitmap = Bitmap.createBitmap(200, 12, Bitmap.Config.ARGB_8888)
         try {
