@@ -11,8 +11,8 @@ val generateOrbitWff5Resources =
     tasks.register<Sync>("generateOrbitWff5Resources") {
         val modeSettings =
             mapOf(
-                "orbit_style_normal" to "normalAccent",
-                "orbit_style_custom" to "primary secondary tertiary",
+                "orbit_style_normal" to "normalAccent metallicBackground progressGradient",
+                "orbit_style_custom" to "primary secondary tertiary progressGradient",
             )
         val modeOption = Regex("""<ListOption\b(?=[^>]*\bdisplayName="(orbit_style_(?:normal|custom))")[^>]*?\s*/>""")
         inputs.property("modeSettings", modeSettings)
@@ -59,6 +59,7 @@ android {
     }
 }
 if (orbitWff5) {
+    apply(from = "../wff5-editor.gradle.kts")
     tasks.named("preBuild") { dependsOn(generateOrbitWff5Resources) }
 }
 

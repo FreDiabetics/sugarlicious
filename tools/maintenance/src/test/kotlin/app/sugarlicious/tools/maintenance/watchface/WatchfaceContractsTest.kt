@@ -65,15 +65,27 @@ class WatchfaceContractsTest {
     @Test fun bothFacesShareOriginalPalettes() {
         listOf("apex", "orbit").forEach { family ->
             val face = face(family)
-            val keys = if (family == "apex") listOf("materialAccent", "materialSubTheme") else listOf("primary", "secondary", "tertiary")
+            val keys = if (family == "apex") listOf("materialAccent", "materialSubTheme", "indexInk") else listOf("primary", "secondary", "tertiary")
             keys.forEach { key ->
                 val options = face.need("UserConfigurations/ColorConfiguration[@id='$key']")
-                assertEquals(78, options.children().size)
+                val extras =
+                    if (key == "materialAccent") {
+                        mapOf(
+                            "apex_salbei" to "#FFE1ECE9 #FFCCE4DF #FF78A597",
+                            "apex_amoled_bunt" to "#FF000000 #FFFF4137 #FFFEBA18",
+                        )
+                    } else {
+                        emptyMap()
+                    }
+                assertEquals(78 + extras.size, options.children().size)
+                extras.forEach { (id, colors) ->
+                    assertEquals(colors, options.need("ColorOption[@id='$id']").attr("colors"))
+                }
                 loadPalettes().forEach { entry ->
                     val identity = entry.getValue(if (family == "apex") "apex_id" else "id")
                     val tones = options.need("ColorOption[@id='$identity']").attr("colors").split(" ")
                     assertEquals(listOf("light", "medium", "vivid").map { "#FF${entry.getValue(it)}" }, tones.take(3))
-                    assertEquals(if (key == "materialAccent") 4 else 3, tones.size)
+                    assertEquals(3, tones.size)
                 }
             }
         }
@@ -128,22 +140,30 @@ class WatchfaceContractsTest {
                     }
                     if (family == "apex") {
                         assertFalse("arcContent" in selected)
-                        assertEquals(face.all("Scene/ComplicationSlot[@isCustomizable='TRUE']").map { it.attr("slotId") }.toSet(), flavor.all("ComplicationSlot").map { it.attr("slotId") }.toSet())
                     }
                     selected
                 }
             val order = definitions.keys.toList()
             val expectedStart =
                 if (family == "orbit") {
-                    listOf("orbitDisplayMode", "normalAccent", "apexHands", "secondSweep", "primary")
+                    listOf("orbitDisplayMode", "apexHands", "secondSweep", "hourMinuteColor", "normalAccent", "metallicBackground", "primary")
                 } else {
-                    listOf("handStyle", "secondStyle", "complicationColorStyle", "materialAccent", "materialSubTheme")
+                    listOf("handStyle", "secondStyle", "complicationColorStyle", "solidAccent", "blackAccent", "metallicAccent", "materialAccent", "materialSubTheme")
                 }
-            assertEquals(expectedStart, order.take(5))
+            assertEquals(expectedStart, order.take(expectedStart.size))
             assertTrue(order.none { it in setOf("progressBars", "arcContent", "weatherLaunch", "glucoseColor", "batteryIndicator", "secondsMotion") })
             val defaults = definitions.values.filter { it.hasAttribute("defaultValue") }.associate { it.attr("id") to it.attr("defaultValue") }
-            val inherited = if (family == "apex") setOf("indexColorAreas", "progressGradient", "outerIndexRing", "complicationColorStyle") else setOf("progressGradient")
-            assertEquals(inherited, defaults.keys - selections[0].keys)
+            val inherited =
+                if (family == "apex") {
+                    setOf("solidAccent", "blackAccent", "metallicAccent", "progressGradient", "outerIndexRing", "outerIndexBrightness", "complicationColorStyle", "hourMinuteColor")
+                } else {
+                    setOf("progressGradient", "hourMinuteColor")
+                }
+            selections.forEach { assertEquals(inherited, defaults.keys - it.keys) }
+            val customizable = face.all("Scene/ComplicationSlot[@isCustomizable='TRUE']").map { it.attr("slotId") }.toSet()
+            flavors.children().forEach { flavor ->
+                assertEquals(customizable, flavor.all("ComplicationSlot").map { it.attr("slotId") }.toSet())
+            }
             assertEquals(defaults, defaults + selections[0])
             if (family == "apex") {
                 listOf("materialAccent", "materialSubTheme").forEach { key ->
@@ -194,12 +214,22 @@ class WatchfaceContractsTest {
                 val fullBar = indicator.need("PartDraw[@name='full-progress-bar']")
                 assertEquals("255", fullBar.attr("alpha"))
                 assertNull(fullBar.one("Arc/Transform[@target='startAngle' or @target='endAngle']"))
-                assertEquals(2, indicator.all("PartDraw[not(contains(@name, '-local-gradient'))]").size)
+                assertEquals(2, indicator.all("PartDraw[not(contains(@name, '-gradient'))]").size)
                 assertNotNull(indicator.one("PartDraw[@name='value-indicator']/Ellipse/Transform[@target='x']"))
                 val overlay = indicator.need("PartDraw[@name='full-progress-bar-local-gradient']")
                 val baseStroke = fullBar.need("Arc/Stroke")
                 val baseTint = baseStroke.attr("color") + baseStroke.all("Transform[@target='color']").joinToString { it.attr("value") }
-                assertContains(baseTint, if (family == "apex") "materialAccent" else "orbitSecondary")
+                if (family == "apex") {
+                    assertContains(baseTint, "[REFERENCE.apexEditorAccent]")
+                    assertContains(baseTint, "[REFERENCE.apexComplicationInk2]")
+                } else {
+                    assertContains(baseTint, "[CONFIGURATION.normalAccent.0]")
+                    assertContains(baseTint, "[REFERENCE.orbitSecondary2]")
+                    val metallic = indicator.need("PartDraw[@name='full-progress-bar-metallic-gradient']")
+                    assertContains(metallic.need("Transform[@target='alpha']").attr("value"), "[CONFIGURATION.orbitDisplayMode] == \"normal\"")
+                    assertEquals(fullBar.need("Arc").attrs(), metallic.need("Arc").attrs())
+                    assertEquals("#B2FFFFFF #B2FFFFFF #00FFFFFF #00FFFFFF", metallic.need("Arc/Stroke/SweepGradient").attr("colors"))
+                }
                 assertEquals("#FFFFFFFF", overlay.need("Arc/Stroke").attr("color"))
                 assertContains(overlay.need("Transform[@target='alpha']").attr("value"), "[CONFIGURATION.progressGradient] == \"TRUE\"")
                 assertEquals(fullBar.need("Arc").attrs(), overlay.need("Arc").attrs())
@@ -246,26 +276,41 @@ class WatchfaceContractsTest {
                     .toSortedMap()
                     .map { (key, value) -> Triple(e.tagName, key, value) }
             }
+        val authored = snapshot(face)
         val before = protected()
+        val authoredCaptions = mapOf("10" to "340:360:START", "1" to "71:90:START", "11" to "180:160:END", "3" to "271:253:END")
+        authoredCaptions.forEach { (id, expected) ->
+            val captions = ranged(face, id).all(".//TextCircular")
+            assertEquals(15, captions.size)
+            captions.forEach { caption ->
+                assertEquals(expected, listOf("startAngle", "endAngle", "align").joinToString(":") { caption.attr(it) })
+            }
+        }
         fitOuterValueText(face)
         assertEquals(before, protected())
         val once = snapshot(face)
         fitOuterValueText(face)
+        assertEquals(authored, once)
         assertEquals(once, snapshot(face))
-        listOf(listOf("10", "337", "361", "START"), listOf("1", "66", "90", "START"), listOf("11", "181", "155", "END"), listOf("3", "282", "246", "END")).forEach { row ->
-            val content = ranged(face, row[0])
-            content.all(".//TextCircular").forEach { assertEquals(row.drop(1), listOf("startAngle", "endAngle", "align").map(it::attr)) }
+        authoredCaptions.keys.forEach { id ->
+            val content = ranged(face, id)
             val images = content.all(".//PartImage")
-            assertEquals(2, images.size)
+            assertEquals(3, images.size)
             images.forEach { image ->
-                assertEquals(listOf("22", "22"), listOf(image.attr("width"), image.attr("height")))
+                assertEquals(listOf("26", "26"), listOf(image.attr("width"), image.attr("height")))
                 assertNull(image.one("Transform[@target='width']"))
                 assertNull(image.one("Transform[@target='height']"))
             }
-            assertTrue(slot(face, row[0]).all(".//Font").all { it.attr("size") == "29.6" })
+            assertTrue(slot(face, id).all(".//Font").all { it.attr("size") == "22" })
         }
-        listOf("4", "5", "6").forEach { id -> slot(face, id).all(".//Font").forEach { font -> assertEquals(if (font.all(".//Parameter").any { "[COMPLICATION.TITLE]" in it.attr("expression") }) "32" else "39", font.attr("size")) } }
-        ranged(face, "1").all(".//TextCircular").also { assertEquals(6, it.size) }.forEach {
+        for (id in listOf("4", "5", "6")) {
+            for (font in slot(face, id).all(".//Font")) {
+                val weatherValue = font.one("ancestor::Compare[@expression='apex_weather_value_in_title']") != null
+                val caption = font.all(".//Parameter").any { "[COMPLICATION.TITLE]" in it.attr("expression") }
+                assertEquals(if (caption && !weatherValue) "32" else "39", font.attr("size"))
+            }
+        }
+        ranged(face, "1").all(".//TextCircular").also { assertEquals(15, it.size) }.forEach {
             assertEquals("START", it.attr("align"))
             assertEquals("90", it.attr("endAngle"))
             assertEquals("CLOCKWISE", it.attr("direction"))
@@ -280,8 +325,15 @@ class WatchfaceContractsTest {
                 Files.createDirectories(target.parent)
                 Files.copy(source("apex").resolve("res/$relative"), target)
             }
-            assertEquals(0, runWatchfaceTool("configure-apex-progress", listOf("--resources", destination.toString())))
+            val original = Files.readAllBytes(destination.resolve("raw/watchface.xml"))
+            val strings = Files.readAllBytes(destination.resolve("values/strings.xml"))
+            for (command in listOf("configure-apex-progress", "curated-palettes")) {
+                assertEquals(0, runWatchfaceTool(command, listOf("--resources", destination.toString())))
+                assertContentEquals(original, Files.readAllBytes(destination.resolve("raw/watchface.xml")))
+                assertContentEquals(strings, Files.readAllBytes(destination.resolve("values/strings.xml")))
+            }
             val once = Files.readAllBytes(destination.resolve("raw/watchface.xml"))
+            assertContentEquals(original, once)
             runWatchfaceTool("configure-apex-progress", listOf("--resources", destination.toString()))
             val twice = Files.readAllBytes(destination.resolve("raw/watchface.xml"))
             if (!once.contentEquals(twice)) {
@@ -303,17 +355,39 @@ class WatchfaceContractsTest {
         val face = face("apex")
         val graph = slot(face, "7")
         assertTrue(graph.need("DefaultProviderPolicy").attr("primaryProvider").endsWith(".NativeApexGraphComplication"))
-        assertEquals(listOf("91", "91", "330", "97"), listOf("x", "y", "width", "height").map(graph.need("BoundingBox")::attr))
+        val panelBounds = listOf("85", "77", "342", "108")
+        val dimensions = listOf("x", "y", "width", "height")
+        assertEquals(panelBounds, dimensions.map(graph.need("BoundingBox")::attr))
         val content = graph.need("Complication[@type='LONG_TEXT']")
         assertNull(content.one(".//RoundRectangle"))
         assertNull(content.one("PartDraw"))
         val clipped = content.need(".//Group[@name='graph-clipped-content']")
         val mask = clipped.need("PartImage[@renderMode='MASK']")
         assertEquals("apex_graph_panel", mask.need("Image").attr("resource"))
-        assertEquals(listOf("91", "91", "330", "97"), listOf("x", "y", "width", "height").map(mask::attr))
-        val ink = clipped.need(".//Group[@name='graph-cap-ink']")
-        listOf("PartDraw", "PartImage").forEach { tag -> assertEquals(listOf("91", "91", "330", "97"), listOf("x", "y", "width", "height").map(ink.need(tag)::attr)) }
-        assertEquals("#FF000000", ink.need("PartDraw/Rectangle/Fill").attr("color"))
+        assertEquals(panelBounds, dimensions.map(mask::attr))
+        val backing = face.need("Scene/Group[@name='inset-graph-panel-backing']/PartImage")
+        assertEquals(panelBounds, dimensions.map(backing::attr))
+        assertEquals("#FF000000", backing.attr("tintColor"))
+        assertEquals("[REFERENCE.apexGraphSurface]", backing.need("Transform[@target='tintColor']").attr("value"))
+        val inkBounds = listOf("87", "88", "338", "89")
+        val legacy = clipped.need(".//Group[@name='legacy-graph-image']")
+        for ((name, resource) in mapOf("graph-cap-ink" to "MONOCHROMATIC_IMAGE", "graph-range-ink" to "SMALL_IMAGE")) {
+            val image = legacy.need("Group[@name='$name']/PartImage")
+            assertEquals(inkBounds, dimensions.map(image::attr))
+            assertEquals("[COMPLICATION.$resource]", image.need("Image").attr("resource"))
+        }
+        val bands = clipped.all(".//Group[starts-with(@name,'graph-band-')]")
+        assertEquals(3, bands.size)
+        bands.forEachIndexed { index, band ->
+            assertEquals("graph-band-$index", band.attr("name"))
+            assertEquals(inkBounds, dimensions.map(band::attr))
+            val clip = band.need("PartDraw[@renderMode='MASK']/Rectangle")
+            assertEquals(listOf("0", "0", "338", "89"), dimensions.map(clip::attr))
+            val image = band.need("PartImage")
+            assertEquals(listOf("0", (-89 * index).toString(), "338", "267"), dimensions.map(image::attr))
+            assertEquals("[COMPLICATION.MONOCHROMATIC_IMAGE]", image.need("Image").attr("resource"))
+            assertEquals(listOf("#FFFF4137", "#FFFFFFFF", "#FFFEBA18")[index], image.attr("tintColor"))
+        }
     }
 
     @Test fun apexGapEditorSecondsAndAmbientContracts() {
@@ -323,24 +397,22 @@ class WatchfaceContractsTest {
         listOf("progressGap", "progressMarker", "upperRightMarkers").forEach { assertNull(configs.one("BooleanConfiguration[@id='$it']")) }
         (4..6).forEach { id ->
             val content = ranged(face, "$id")
-            val gap = content.need(".//Group[@name='progress-gap-$id']")
-            val arc = gap.need("PartDraw/Arc")
-            assertEquals("COUNTER_CLOCKWISE", arc.attr("direction"))
-            assertEquals("ROUND", arc.need("Stroke").attr("cap"))
-            assertTrue("clamp(" in arc.need("Transform[@target='endAngle']").attr("value"))
-            val expression = gap.need("Transform[@target='alpha']").attr("value")
-            assertTrue("< 1" in expression)
-            assertTrue(
-                (
-                    if (id == 6) {
-                        "\"TRUE\" == \"TRUE\""
-                    } else if (id in listOf(4, 5)) {
-                        "\"FALSE\" == \"TRUE\""
-                    } else {
-                        "progressBars"
-                    }
-                ) in expression,
-            )
+            val gaps = content.all(".//Group[@name='progress-gap-$id']")
+            assertEquals(3, gaps.size)
+            gaps.forEach { gap ->
+                val arcs = gap.all(".//PartDraw/Arc")
+                assertTrue(arcs.isNotEmpty())
+                arcs.forEach { arc ->
+                    assertEquals("COUNTER_CLOCKWISE", arc.attr("direction"))
+                    val stroke = arc.need("Stroke | WeightedStroke")
+                    assertEquals("ROUND", stroke.attr("cap"))
+                    if (stroke.tagName == "WeightedStroke") assertEquals("[COMPLICATION.RANGED_VALUE_COLORS]", stroke.attr("colors"))
+                    assertContains(arc.need("Transform[@target='endAngle']").attr("value"), "clamp(")
+                }
+                val expression = gap.need("Transform[@target='alpha']").attr("value")
+                assertContains(expression, "< 1")
+                assertContains(expression, if (id == 6) "\"TRUE\" == \"TRUE\"" else "!(\"FALSE\" == \"TRUE\")")
+            }
         }
         assertNull(ranged(face, "6").one("Group[@name='progress-marker-6']"))
         assertNull(ranged(face, "6").one(".//Group[@name='indicator-gradient-content']"))
@@ -359,16 +431,38 @@ class WatchfaceContractsTest {
                 .toSet()
         assertTrue((used - ids).isEmpty())
         configs.all("Flavors/Flavor/Configuration").forEach { assertTrue(it.attr("id") in ids) }
-        assertEquals(listOf("0", "1"), configs.need("ListConfiguration[@id='indexStyle']").children().map { it.attr("id") })
+        assertEquals(listOf("0", "numbers_colored", "1", "lines_colored"), configs.need("ListConfiguration[@id='indexStyle']").children().map { it.attr("id") })
+        assertEquals(listOf("off", "fixed", "colored"), configs.need("ListConfiguration[@id='outerIndexRing']").children().map { it.attr("id") })
+        assertEquals((0..100 step 10).map(Int::toString), configs.need("ListConfiguration[@id='outerIndexBrightness']").children().map { it.attr("id") })
+        assertEquals(listOf("0", "15", "1", "2", "3", "ultra_progress", "ultra_analog", "balance"), configs.need("ListConfiguration[@id='handStyle']").children().map { it.attr("id") })
+        assertEquals(listOf("0", "1", "3", "2"), configs.need("ListConfiguration[@id='secondStyle']").children().map { it.attr("id") })
         val hands = face.all(".//SecondHand")
-        assertEquals(12, hands.size)
-        assertTrue(hands.all { it.attr("tintColor") == "#FFFFFFFF" })
+        assertEquals(32, hands.size)
+        assertEquals(16, hands.count { it.attr("resource").endsWith("_shadow") })
+        val interactive = face.need("Scene/Group[@name='inset-hands-and-indicators']")
+        assertEquals("0", interactive.need("Variant[@mode='AMBIENT'][@target='alpha']").attr("value"))
+        val ambient = face.need("Scene/Group[@name='ambient-native-clock']")
+        assertEquals("0", ambient.attr("alpha"))
+        assertEquals("255", ambient.need("Variant[@mode='AMBIENT'][@target='alpha']").attr("value"))
+        assertNull(ambient.one(".//SecondHand"))
+        val options = ambient.all("Condition/Compare")
+        assertEquals(7, options.size)
+        options.forEach { option ->
+            val clock = option.need("AnalogClock")
+            assertEquals(clock.all("HourHand").size, clock.all("MinuteHand").size)
+            assertNotNull(clock.one("HourHand"))
+            assertTrue(clock.children().none { it.attr("resource").contains("shadow") })
+        }
+        assertEquals(4, interactive.all(".//Group[@name='seconds-color-0']/Transform[@target='tintColor' and @value='#FFFFFFFF']").size)
+        assertEquals(4, interactive.all(".//Group[@name='seconds-color-1']/Transform[@target='tintColor']").size)
+        assertEquals(4, interactive.all(".//Group[@name='seconds-color-3']/Transform[@target='tintColor']").size)
         hands.forEach {
             assertNotNull(it.one("Sweep"))
             assertNull(it.one("Tick"))
-            assertEquals("0", it.need("Variant[@mode='AMBIENT']").attr("value"))
+            val gate = if (it.attr("resource") == "base_hands_sec") it.need("ancestor::Group[@name='balance-seconds']") else it
+            assertEquals("0", gate.need("Variant[@mode='AMBIENT']").attr("value"))
         }
-        assertEquals(listOf("#FFFFFFFF", "#FF000000"), face.all(".//Group[@name='hands-and-indicators']/Group[@name='fixed-center-hub']//Fill").map { it.attr("color") })
+        assertEquals(listOf("#FFFFFFFF", "#FF000000"), face.all(".//Group[@name='inset-hands-and-indicators']//Group[@name='fixed-center-hub']//Fill").map { it.attr("color") })
         assertEquals(8, face.all("Scene/ComplicationSlot").size)
         assertNull(face.one(".//ComplicationSlot[@slotId='8']"))
         assertNull(configs.one("ListConfiguration[@id='upperMode']"))
@@ -376,15 +470,18 @@ class WatchfaceContractsTest {
         for (id in listOf("10", "1", "3", "11", "4", "5")) {
             assertEquals("0", slot(face, id).need("Variant[@mode='AMBIENT'][@target='alpha']").attr("value"))
         }
-        for (layer in listOf("fixed-outer-indices", "compass-indices")) {
-            assertEquals("0", face.need("Scene/Group[@name='$layer']/Variant[@mode='AMBIENT'][@target='alpha']").attr("value"))
-        }
+        assertEquals("0", face.need("Scene/Group[@name='fixed-outer-indices']/Variant[@mode='AMBIENT'][@target='alpha']").attr("value"))
+        assertNull(face.one("Scene/Group[@name='compass-indices']"))
     }
 
     @Test fun upperRightMarkerIsOnlyInTheIndicatorStyle() {
         val content = ranged(face("apex"), "1")
-        assertNotNull(content.one(".//Group[@name='outer-upper_right-indicator']/PartDraw[@name='value-indicator']/Ellipse"))
-        assertEquals(2, content.all(".//PartDraw[@name='value-indicator']").size)
+        val markers = content.all(".//PartDraw[@name='value-indicator']")
+        assertEquals(3, markers.size)
+        markers.forEach { marker ->
+            assertEquals("outer-upper_right-indicator", (marker.parentNode as Element).attr("name"))
+            assertNotNull(marker.one("Ellipse"))
+        }
     }
 
     @Test fun trendHostCanvasUsesGlucoseOnlyGeometryAndIsIdempotent() {

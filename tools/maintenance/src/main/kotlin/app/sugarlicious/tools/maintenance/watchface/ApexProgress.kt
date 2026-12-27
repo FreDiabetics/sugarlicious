@@ -49,6 +49,8 @@ internal fun configureApexProgress(root: Element, strings: Element) {
 }
 
 internal fun fitOuterValueText(root: Element) {
+    // The current editor stores its own measured caption angles and type sizes.
+    if (root.one("Scene//Group[@name='apex-provider-palette']") != null) return
     val fixedOuterIcons = root.one("UserConfigurations/ListConfiguration[@id='outer_progress_upper_left']") != null
     val captions = mapOf("0" to listOf("337", "361", "START"), "1" to listOf("66", "90", "START"), "2" to listOf("181", "155", "END"), "3" to listOf("282", "246", "END"))
     val angles = mapOf("0" to 276, "1" to 6, "2" to 96, "3" to 186)

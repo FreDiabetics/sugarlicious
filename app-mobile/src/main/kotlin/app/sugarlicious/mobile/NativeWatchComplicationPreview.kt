@@ -1,21 +1,18 @@
 package app.sugarlicious.mobile
 
-import android.graphics.BitmapFactory
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.RectF
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.withRotation
 import app.sugarlicious.model.SugarliciousComplicationIds
@@ -129,13 +126,20 @@ internal fun nativeDefaultVariant(slot: NativeWatchSlot): Int? {
             "TirRangedValueComplication" -> SugarliciousComplicationIds.TIR
             "IobRangedValueComplication" -> SugarliciousComplicationIds.IOB
             "CobRangedValueComplication" -> SugarliciousComplicationIds.COB
-            "GlucoseTrendRangedValueComplication", "ApexGlucoseRangeComplication" -> SugarliciousComplicationIds.GLUCOSE_TREND
+            "GlucoseTrendComplication", "GlucoseTrendRangedValueComplication", "ApexGlucoseRangeComplication" -> SugarliciousComplicationIds.GLUCOSE_TREND
             "GlucoseDeltaComplication" -> SugarliciousComplicationIds.TIME_DELTA
             "DateComplication" -> SugarliciousComplicationIds.DATE
             else -> return null
         }
     return eligibleNativeVariants(slot).firstOrNull { SugarliciousComplicationIds.baseId(it.id) == base && it.type.name == slot.providerType }?.id
         ?: eligibleNativeVariants(slot).firstOrNull { SugarliciousComplicationIds.baseId(it.id) == base }?.id
+}
+
+internal fun nativePreviewTickRange(count: Int, progress: Float, neutral: Float): IntRange {
+    if (neutral == 0f) return 0 until kotlin.math.ceil(progress * count).toInt()
+    val center = count / 2
+    val distance = kotlin.math.round(kotlin.math.abs(progress - neutral) * (count - 1)).toInt()
+    return if (progress < neutral) center - distance..center else center..center + distance
 }
 
 private data class NativeRangedPreview(
@@ -152,58 +156,46 @@ private fun nativeRangedProviderPreview(slot: NativeWatchSlot): NativeRangedPrev
         else -> null
     }
 
-/** Dynamic phone-side demo, using the text, icon and track geometry of the actual WFF template. */
-@Composable
-internal fun NativeWatchComplicationPreview(faceIndex: Int, slots: List<NativeWatchSlot>, assignments: Map<Int, Int>, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
-    val atlas = remember(faceIndex, resources) { BitmapFactory.decodeResource(resources, if (faceIndex == 0) R.drawable.apex_slots_native else R.drawable.orbit_slots_native) }
-    val erasePaint =
-        remember {
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                colorFilter =
-                    ColorMatrixColorFilter(
-                        ColorMatrix(
-                            floatArrayOf(
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                0f,
-                                3.4016f,
-                                11.4432f,
-                                1.1552f,
-                                0f,
-                                -8f,
-                            ),
-                        ),
-                    )
-            }
+/** Render the same native layers for the dial selector and for an edited preset. */
+internal fun DrawScope.drawNativeFacePreview(
+    faceIndex: Int,
+    slots: List<NativeWatchSlot>,
+    assignments: Map<Int, Int>,
+    context: android.content.Context,
+) {
+    val apex = faceIndex == 0
+    val resources = context.resources
+    val background = ImageBitmap.imageResource(resources, if (apex) R.drawable.apex_preview_background else R.drawable.orbit_preview_background)
+    val indices = ImageBitmap.imageResource(resources, if (apex) R.drawable.apex_preview_indices else R.drawable.orbit_preview_indices)
+    val graph = ImageBitmap.imageResource(resources, if (apex) R.drawable.apex_preview_graph else R.drawable.orbit_preview_graph)
+    withTransform({ scale(size.minDimension / 512f, size.minDimension / 512f, Offset.Zero) }) {
+        val dial = IntSize(512, 512)
+        drawImage(background, dstSize = dial)
+        drawImage(indices, dstSize = dial)
+        val graphOffset = if (apex) IntOffset(85, 77) else IntOffset(91, 91)
+        val graphSize = if (apex) IntSize(342, 108) else IntSize(330, 143)
+        drawImage(graph, dstOffset = graphOffset, dstSize = graphSize, colorFilter = ColorFilter.tint(Color.Black))
+        val graphInk = if (apex) Color(0xFFFFCCB1) else Color(0xFFFF5F0D)
+        val trace = listOf(132f, 128f, 125f, 130f, 138f, 142f, 139f, 144f, 149f, 145f, 141f, 138f, 131f, 122f, 118f, 123f)
+        val centerY = graphOffset.y + graphSize.height * .58f
+        val left = graphOffset.x + graphSize.width * .15f
+        val right = graphOffset.x + graphSize.width * .85f
+        for (limit in listOf(70f, 180f)) {
+            val y = centerY - (limit - 138f) * .38f
+            drawLine(graphInk.copy(alpha = .7f), Offset(left, y), Offset(right, y), strokeWidth = 1.5f)
         }
-    Canvas(modifier) {
-        withTransform({ scale(size.minDimension / 512f, size.minDimension / 512f, Offset.Zero) }) {
-            slots.filter { it.id in assignments }.forEach { slot ->
-                drawIntoCanvas { composeCanvas ->
-                    val canvas = composeCanvas.nativeCanvas
-                    val saved = canvas.saveLayer(null, null)
-                    canvas.clipPath(nativeDynamicPreviewBackdrop(slot, nativeDefaultVariant(slot)).asAndroidPath())
-                    canvas.drawBitmap(atlas, null, RectF(0f, 0f, 512f, 512f), erasePaint)
-                    canvas.restoreToCount(saved)
-                }
-                drawNativeSlotDemo(slot, assignments[slot.id], context)
+        trace.forEachIndexed { index, value ->
+            val x = left + (right - left) * index / trace.lastIndex
+            drawCircle(Color.White, 2.8f, Offset(x, centerY - (value - 138f) * .38f))
+        }
+        slots.forEach { slot ->
+            if (slot.bounds.kind == "BoundingOval") {
+                drawPath(nativeWatchSlotPath(slot.bounds), Color.Black)
             }
+            drawNativeSlotDemo(slot, assignments[slot.id], context)
         }
     }
+    drawNativePreviewHands(faceIndex, resources)
 }
 
 internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?, context: android.content.Context) {
@@ -252,20 +244,46 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
                     sweep
                 }
             paint.color = template.trackColor
-            if (remaining != 0f) canvas.drawArc(rect, b.startAngle - 90f, remaining, false, paint)
-            paint.color = template.fillColor
-            if (fraction != null) {
+            val ticks = if (nativeRanged != null && template.cgmTicks.isNotEmpty()) template.cgmTicks else template.ticks
+            if (ticks.isNotEmpty()) {
+                val active = nativePreviewTickRange(ticks.size, fraction ?: 0f, nativeRanged?.neutral ?: 0f)
+                ticks.forEachIndexed { index, tick ->
+                    paint.strokeWidth = tick.thickness
+                    paint.color = if (index in active) template.fillColor else template.trackColor
+                    canvas.drawLine(tick.x1, tick.y1, tick.x2, tick.y2, paint)
+                }
+            } else if (template.progressStyle == "indicator" && fraction != null) {
+                paint.color = template.fillColor
+                canvas.drawArc(rect, b.startAngle - 90f, sweep, false, paint)
+                val angle = Math.toRadians((b.startAngle - 90f + sweep * fraction).toDouble())
+                val markerX = rect.centerX() + rect.width() / 2f * kotlin.math.cos(angle).toFloat()
+                val markerY = rect.centerY() + rect.height() / 2f * kotlin.math.sin(angle).toFloat()
+                paint.color = android.graphics.Color.BLACK
+                paint.strokeWidth = 4.964f
+                canvas.drawCircle(markerX, markerY, 10.492f, paint)
+            } else if (fraction != null) {
+                if (remaining != 0f) canvas.drawArc(rect, b.startAngle - 90f, remaining, false, paint)
+                paint.color = template.fillColor
                 val fillSweep = kotlin.math.abs(sweep) * if (template.fillClockwise) 1f else -1f
                 val neutral = nativeRanged?.neutral ?: 0f
                 val start = (template.fillStartAngle ?: b.startAngle) - 90f + fillSweep * neutral
                 canvas.drawArc(rect, start, fillSweep * (fraction - neutral), false, paint)
+            } else {
+                canvas.drawArc(rect, b.startAngle - 90f, sweep, false, paint)
             }
             paint.style = Paint.Style.FILL
         }
         val title = demo?.primary?.takeIf { demo.secondary.isNotBlank() }.orEmpty()
         val value =
             demo?.let { nativeDemoValue(it, template.icon != null && it.trend?.let(::nativeTrendIconResource) != null) } ?: systemText
-        resolveNativeTemplateText(template, title, value, hasIcon = template.icon != null && iconRes != null).forEach { resolved ->
+        val resolvedTexts = resolveNativeTemplateText(template, title, value, hasIcon = template.icon != null && iconRes != null)
+        val visibleTexts =
+            if (slot.bounds.kind == "BoundingOval" && type == "SHORT_TEXT") {
+                resolvedTexts.distinctBy { it.template.expression }
+            } else {
+                resolvedTexts
+            }
+        visibleTexts.forEach { resolved ->
             val text = resolved.template
             val value = resolved.value
             paint.color = text.color
@@ -311,11 +329,12 @@ internal fun DrawScope.drawNativeSlotDemo(slot: NativeWatchSlot, variantId: Int?
             }
             val icon = iconRes?.let { ContextCompat.getDrawable(context, it)?.mutate() }
             if (icon != null) {
-                val iconBounds =
-                    demo?.trend?.let(TrendVisuals::spec)?.let { spec ->
-                        val width = b.height * spec.aspectRatio
-                        b.copy(x = b.x + (b.width - width) / 2, width = width)
-                    } ?: b
+                val aspectRatio =
+                    demo?.trend?.let(TrendVisuals::spec)?.aspectRatio
+                        ?: if (icon.intrinsicWidth > 0 && icon.intrinsicHeight > 0) icon.intrinsicWidth.toFloat() / icon.intrinsicHeight else b.width / b.height
+                val height = minOf(b.height, b.width / aspectRatio)
+                val width = height * aspectRatio
+                val iconBounds = b.copy(x = b.x + (b.width - width) / 2, y = b.y + (b.height - height) / 2, width = width, height = height)
                 icon.setTint(template.iconColor)
                 icon.setBounds(iconBounds.x.toInt(), iconBounds.y.toInt(), (iconBounds.x + iconBounds.width).toInt(), (iconBounds.y + iconBounds.height).toInt())
                 canvas.withRotation(template.iconAngle, b.x + b.width / 2, b.y + b.height / 2) {

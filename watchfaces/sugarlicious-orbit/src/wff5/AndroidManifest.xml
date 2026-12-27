@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <application>
+    <application android:hasCode="false">
         <property
             android:name="com.google.wear.watchface.format.version"
             android:value="5"

@@ -1,5 +1,5 @@
 <WatchFaceInfo>
-    <Preview value="@drawable/preview" />
+    <Preview value="@drawable/orbit_catalog_preview" />
     <MultipleInstancesAllowed value="true" />
     <FlavorsSupported value="true" />
     <Editable value="true" />

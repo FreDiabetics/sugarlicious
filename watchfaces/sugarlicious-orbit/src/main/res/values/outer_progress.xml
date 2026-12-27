@@ -3,6 +3,11 @@
     <string name="orbit_style_normal">Metallic</string>
     <string name="orbit_style_custom">Normal</string>
     <string name="orbit_normal_accent">Akzentfarbe (Metallic)</string>
+    <string name="orbit_hand_color">Zeiger Farbe</string>
+    <string name="orbit_hand_set_1_half">Hand set 2</string>
+    <string name="orbit_metallic_background">Hintergrund (Metallic)</string>
+    <string name="orbit_metallic_background_gray">Grau</string>
+    <string name="orbit_metallic_sage">Salbei</string>
     <string name="outer_progress_style_gap">Füllung mit Abstand</string>
     <string name="outer_progress_style_indicator">Voller Balken mit Anzeiger</string>
     <string name="outer_progress_style_ticks">Teilstriche</string>

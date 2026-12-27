@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -143,7 +142,6 @@ internal fun SugarliciousWatchScreen(
             Surface(modifier = Modifier.fillMaxWidth().heightIn(max = headerMaximum), color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp)) {
                 Column(Modifier.menuScroll(rememberScrollState(), OneUiWidgetStyle.card)) {
                     OverviewWatchFaceTile(
-                        state,
                         diagnostics,
                         activeFaceIndex,
                         onSelectedFace = ::selectFace,
@@ -187,7 +185,6 @@ internal fun SugarliciousWatchScreen(
                                     modifier = Modifier.weight(1f),
                                     face = sugarliciousWatchFaceCards.getValue(index),
                                     index = index,
-                                    state = state,
                                     slotAssignments = if (index == editingFaceIndex) slotAssignments else WatchFacePresetStore.readSlots(appContext, index),
                                     selected = activeFaceIndex == index,
                                     enabled = enabled,
@@ -243,7 +240,6 @@ private fun WatchFaceTile(
     modifier: Modifier,
     face: SugarliciousWatchFaceCard,
     index: Int,
-    state: TherapyDisplayState?,
     slotAssignments: Map<Int, Int>,
     selected: Boolean,
     enabled: Boolean,
@@ -287,16 +283,8 @@ private fun WatchFaceTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f).aspectRatio(1f, matchHeightConstraintsFirst = true)) {
-                FaceDial(
-                    index = index,
-                    state = state,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (slotAssignments.isNotEmpty()) {
-                    NativeWatchComplicationPreview(index, nativeSlots, slotAssignments, Modifier.fillMaxSize())
-                    NativePreviewHands(index, Modifier.fillMaxSize())
-                }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                FaceDial(index, nativeSlots, slotAssignments, Modifier.fillMaxSize())
             }
 
             Text(

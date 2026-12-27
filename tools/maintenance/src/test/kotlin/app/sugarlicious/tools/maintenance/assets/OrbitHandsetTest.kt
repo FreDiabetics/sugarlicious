@@ -46,17 +46,25 @@ class OrbitHandsetTest {
                 .single { it.getAttribute("id") == "apexHands" }
                 .children()
                 .filter { it.tagName == "ListOption" }
-        assertEquals(listOf("0", "1", "2", "3"), options.map { it.getAttribute("id") })
+        assertEquals(listOf("0", "15", "1", "2", "3", "ultra_progress", "ultra_analog", "balance"), options.map { it.getAttribute("id") })
         val hands = face.all("Group").single { it.getAttribute("name") == "hands-3" }
-        val clock = hands.children().single { it.tagName == "AnalogClock" }
+        val layers = hands.child("Group")
+        assertEquals("hour-minute-color", layers.getAttribute("name"))
+        val clock = layers.children().single { it.tagName == "AnalogClock" }
+        val shadows = layers.child("Group").child("AnalogClock")
+        assertEquals("orbit_custom_hour_4_shadow", shadows.child("HourHand").getAttribute("resource"))
+        assertEquals("orbit_custom_minute_4_shadow", shadows.child("MinuteHand").getAttribute("resource"))
         assertEquals(1, clock.all("HourHand").size)
         assertEquals(1, clock.all("MinuteHand").size)
         assertEquals("orbit_custom_hour_4", clock.all("HourHand").single().getAttribute("resource"))
         assertEquals("orbit_custom_minute_4", clock.all("MinuteHand").single().getAttribute("resource"))
         assertTrue((clock.all("HourHand") + clock.all("MinuteHand")).none { it.hasAttribute("tintColor") })
-        assertTrue(hands.all("SecondHand").all { it.getAttribute("resource") == "orbit_custom_second_4" })
-        assertEquals(6, hands.all("Transform").count { it.getAttribute("target") == "tintColor" && it.getAttribute("value").contains("normalAccent") })
-        assertEquals("custom-hub-4", hands.children().last().getAttribute("name"))
+        val secondHands = hands.all("SecondHand")
+        assertEquals(6, secondHands.count { it.getAttribute("resource") == "minimal_analog_seconds" })
+        assertEquals(6, secondHands.count { it.getAttribute("resource") == "minimal_analog_seconds_shadow" })
+        assertEquals(2, hands.all("Transform").count { it.getAttribute("target") == "tintColor" && it.getAttribute("value").contains("normalAccent") })
+        assertEquals("custom-hub-4", hands.child("PartImage").getAttribute("name"))
+        assertEquals("orbit_custom_hub_4", hands.child("PartImage").child("Image").getAttribute("resource"))
         assertTrue(hands.all("PartImage").none { it.getAttribute("name") == "custom-top-4" })
         val hub = ImageIO.read(resources.resolve("drawable-nodpi/orbit_custom_hub_4.png").toFile())
         assertEquals(512, hub.width)
@@ -68,8 +76,10 @@ class OrbitHandsetTest {
         assertEquals(-1, second.getRGB(256, 100))
         val seconds = face.all("ListConfiguration").single { it.getAttribute("id") == "secondSweep" }
         assertEquals(7, seconds.children().size)
-        assertEquals(6, hands.all("SecondHand").size)
-        hands.all("SecondHand").forEach { secondHand ->
+        assertEquals(12, secondHands.size)
+        assertEquals(6, hands.all("Sweep").size)
+        assertEquals(6, hands.all("Tick").size)
+        secondHands.forEach { secondHand ->
             assertEquals("0.5", secondHand.getAttribute("pivotX"))
             assertEquals("0.5", secondHand.getAttribute("pivotY"))
             assertTrue(secondHand.children().any { it.tagName == "Variant" && it.getAttribute("mode") == "AMBIENT" && it.getAttribute("value") == "0" })

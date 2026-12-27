@@ -8,6 +8,7 @@ import kotlin.test.*
 class MaintenanceCliParityTest {
     private val required =
         mapOf(
+            "configure-ambient-clock" to listOf("--resources", "res", "--face", "apex"),
             "configure-apex-progress" to listOf("--resources", "res"),
             "configure-indicator-gradient" to listOf("--resources", "res", "--face", "apex"),
             "configure-trend-icon-geometry" to emptyList(),

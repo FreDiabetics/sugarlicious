@@ -73,7 +73,7 @@
   <string name="option_off">Aus</string>
   <string name="night_red">Rot</string>
   <string name="night_green">Grün</string>
-  <string name="background_pattern">Hintergrund</string>
+  <string name="background_pattern">Hintergrundmuster</string>
   <string name="pattern_none">Keines</string>
   <string name="pattern_web">Netz</string>
   <string name="pattern_target">Kreise</string>
@@ -81,11 +81,11 @@
   <string name="seconds_sweep">Fließend</string>
   <string name="seconds_tick">Tickend</string>
   <string name="index_style">Stunden</string>
-  <string name="index_numeric">Zahlen</string>
-  <string name="index_lines">Striche</string>
+  <string name="index_numeric">Zahlen weiß</string>
+  <string name="index_lines">Striche weiß</string>
   <string name="minute_markers">Minuten</string>
   <string name="markers_dot">Punkte</string>
-  <string name="markers_line">Striche</string>
+  <string name="markers_line">Striche weiß</string>
   <string name="aod_style">Daueranzeige</string>
   <string name="aod_dimmed">Gedimmt</string>
   <string name="aod_hands_index">Zeiger und Stunden</string>
@@ -120,9 +120,9 @@
   <string name="material_orange">Material Orange</string>
   <string name="material_red">Material Rot</string>
   <string name="hand_style_label">Zeiger</string>
-  <string name="hand_style_standard">Standard</string>
-  <string name="hand_style_transparent">Transparent</string>
-  <string name="hand_style_black_gray">Schwarz &amp; Grau</string>
+  <string name="hand_style_standard">Hand set 1</string>
+  <string name="hand_style_transparent">Hand set 3</string>
+  <string name="hand_style_black_gray">Hand set 4</string>
   <string name="material_amber">Material Bernstein</string>
   <string name="material_gold">Material Gold</string>
   <string name="material_pink">Material Pink</string>
@@ -153,7 +153,7 @@
   <string name="vivid_fire">Vivid · Feuer</string>
   <string name="progress_gap">TrennlÃ¼cke</string>
   <string name="seconds_white">Weiß</string>
-  <string name="seconds_theme">Themefarbe</string>
+<string name="seconds_theme">Akzent</string>
   <string name="seconds_red">Rot</string>
   <string name="curated_palette_70">Neon Orange</string>
   <string name="curated_palette_3">Watermelon</string>
@@ -249,5 +249,5 @@
   <string name="native_profile_aurora">Aurora</string>
   <string name="native_profile_solar">Solarsturm</string>
 <string name="progress_gradient_toggle">Farbverlauf</string>
-  <string name="hand_style_orbit_four">Orbit · 4</string>
+  <string name="hand_style_orbit_four">Hand set 5</string>
 </resources>

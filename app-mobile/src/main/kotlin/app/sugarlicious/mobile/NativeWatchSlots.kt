@@ -52,6 +52,17 @@ internal data class NativeSlotTemplate(
     val fillStartAngle: Float? = null,
     val fillClockwise: Boolean = true,
     val trackGapDegrees: Float = 0f,
+    val progressStyle: String = "",
+    val ticks: List<NativeTick> = emptyList(),
+    val cgmTicks: List<NativeTick> = emptyList(),
+)
+
+internal data class NativeTick(
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+    val thickness: Float,
 )
 
 internal fun nativeArcSweep(start: Float, end: Float, clockwise: Boolean): Float {
@@ -128,8 +139,9 @@ private fun templateFor(
     color: (String) -> Int,
     defaultApexPalette: String,
     orbitMetallic: Boolean,
+    listDefaults: Map<String, String>,
 ): NativeSlotTemplate {
-    val paletteNames = setOf("apex-normal-palette", "apex-user-palette")
+    val paletteNames = setOf("apex-normal-palette", "apex-user-palette", "apex-provider-palette")
 
     fun Element.inSelectedPalette(): Boolean =
         generateSequence(this) { it.parentNode as? Element }
@@ -174,7 +186,7 @@ private fun templateFor(
                 val circular = part.elements("TextCircular").firstOrNull()
                 val font = part.elements("Font").firstOrNull() ?: return@mapNotNull null
                 val expression = part.elements("Parameter").joinToString(" ") { it.getAttribute("expression") }
-                if (!expression.contains("COMPLICATION.")) return@mapNotNull null
+                if (!expression.contains("COMPLICATION.TEXT") && !expression.contains("COMPLICATION.TITLE")) return@mapNotNull null
                 val bounds =
                     if (circular != null) {
                         NativeSlotBounds("BoundingArc", circular.num("centerX") - circular.num("width") / 2, circular.num("centerY") - circular.num("height") / 2, circular.num("width"), circular.num("height"), circular.num("startAngle"), circular.num("endAngle"), font.num("size"))
@@ -205,6 +217,24 @@ private fun templateFor(
     val image = element.elements("PartImage").firstOrNull { it.inSelectedPalette() && it.elements("Image").any { image -> image.getAttribute("resource").contains("COMPLICATION") } }
     val maskFill = image?.takeIf { it.getAttribute("renderMode") == "MASK" }?.let { (it.parentNode as? Element)?.elements("Fill")?.firstOrNull() }
     val track = element.elements("Arc").firstOrNull { it.inSelectedPalette() && it.num("startAngle") != it.num("endAngle") }
+    val progress = element.elements("Group").firstOrNull { it.inSelectedPalette() && it.getAttribute("name").startsWith("outer-") && it.getAttribute("name").endsWith("-gap") }
+    val position = progress?.getAttribute("name")?.removePrefix("outer-")?.removeSuffix("-gap")
+    val style = listDefaults["outer_progress_$position"].orEmpty()
+
+    fun readTicks(name: String): List<NativeTick> {
+        if (style != "ticks") return emptyList()
+        return element
+            .elements("Group")
+            .firstOrNull { it.inSelectedPalette() && it.getAttribute("name") == name }
+            ?.elements("Line")
+            .orEmpty()
+            .filter { it.elements("Stroke").firstOrNull()?.getAttribute("color") != "#FF000000" }
+            .filterNot { (it.parentNode as? Element)?.getAttribute("name")?.startsWith("delta-zero-highlight") == true }
+            .map { line ->
+                NativeTick(line.num("startX"), line.num("startY"), line.num("endX"), line.num("endY"), line.elements("Stroke").firstOrNull()?.num("thickness") ?: 5f)
+            }.distinctBy { listOf(it.x1, it.y1, it.x2, it.y2) }
+    }
+
     val fill =
         element
             .elements("PartDraw")
@@ -228,6 +258,9 @@ private fun templateFor(
         trackClockwise = track?.getAttribute("direction") != "COUNTER_CLOCKWISE",
         fillStartAngle = fill?.num("startAngle"),
         fillClockwise = fill?.getAttribute("direction") != "COUNTER_CLOCKWISE",
+        progressStyle = style,
+        ticks = readTicks("outer-$position-ticks"),
+        cgmTicks = readTicks("outer-$position-cgm-ticks"),
         trackGapDegrees =
             track
                 ?.elements("Transform")
@@ -313,16 +346,25 @@ internal fun readNativeWatchSlots(input: InputStream): List<NativeWatchSlot> {
                     .split(Regex("\\s+"))
                     .mapNotNull(::nativeLiteralColor)
         }
-    val orbitReferences =
-        root.elements("Reference").filter { it.getAttribute("name").startsWith("orbit") }.associate { reference ->
+    val references =
+        root.elements("Reference").associate { reference ->
             val owner = reference.parentNode as Element
-            "[REFERENCE.${reference.getAttribute("name")}]" to owner.previewColor(reference.getAttribute("source"), orbitMetallic)
+            val name = reference.getAttribute("name")
+            val defaultInk =
+                when {
+                    name.startsWith("apexComplicationInk") -> "[CONFIGURATION.materialAccent.${name.last()}]"
+                    name.startsWith("apexAmoledDetailInk") -> "[CONFIGURATION.materialSubTheme.${name.last()}]"
+                    name == "apexEditorAccent" -> "[CONFIGURATION.materialAccent.0]"
+                    name == "apexInnerReferenceIcon" || name == "apexReferenceIndex" -> "#FFFAFAFA"
+                    else -> owner.previewColor(reference.getAttribute("source"), orbitMetallic)
+                }
+            "[REFERENCE.$name]" to defaultInk
         }
 
     fun color(value: String): Int {
         var expression = value.removeSurrounding("(", ")")
-        repeat(orbitReferences.size) {
-            expression = orbitReferences[expression] ?: return resolveNativeFontColor(expression, palettes)
+        repeat(references.size) {
+            expression = references[expression] ?: return resolveNativeFontColor(expression, palettes)
         }
         return resolveNativeFontColor(expression, palettes)
     }
@@ -349,7 +391,7 @@ internal fun readNativeWatchSlots(input: InputStream): List<NativeWatchSlot> {
             templates =
                 slot.elements("Complication").associate { element ->
                     fun NativeSlotBounds.global() = copy(x = x + slot.number("x"), y = y + slot.number("y"))
-                    val template = templateFor(element, ::color, defaultApexPalette, orbitMetallic)
+                    val template = templateFor(element, ::color, defaultApexPalette, orbitMetallic, listDefaults)
                     element.getAttribute("type") to template.copy(texts = template.texts.map { it.copy(bounds = it.bounds.global(), emptyTitleY = it.emptyTitleY?.plus(slot.number("y"))) }, icon = template.icon?.global(), track = template.track?.global())
                 },
             bounds =

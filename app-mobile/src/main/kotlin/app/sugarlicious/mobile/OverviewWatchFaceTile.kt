@@ -31,22 +31,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
-import app.sugarlicious.model.TherapyDisplayState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -158,7 +165,6 @@ internal fun watchPreviewHandAngles(
 
 @Composable
 internal fun OverviewWatchFaceTile(
-    state: TherapyDisplayState?,
     diagnostics: DiagnosticsSnapshot,
     selectedFaceIndex: Int,
     onSelectedFace: (Int) -> Unit,
@@ -268,18 +274,10 @@ internal fun OverviewWatchFaceTile(
                                 scaleX = scale
                                 scaleY = scale
                                 alpha = carouselPageVisibility(rawDistance)
-                            }.oneUiPress(androidx.compose.foundation.shape.CircleShape, onClick = onEdit),
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
-                    FaceDial(
-                        index = index,
-                        state = state,
-                        modifier = Modifier.size(faceSize),
-                    )
-                    if (index == selected && slotAssignments.isNotEmpty()) {
-                        NativeWatchComplicationPreview(index, editableSlots, slotAssignments, Modifier.size(faceSize))
-                        NativePreviewHands(index, Modifier.size(faceSize))
-                    }
+                    FaceDial(index, editableSlots, if (index == selected) slotAssignments else emptyMap(), Modifier.size(faceSize))
                     if (index == selected && highlightedSlot != null) {
                         NativeWatchSlotHighlight(highlightedSlot, Modifier.size(faceSize))
                     }
@@ -292,7 +290,7 @@ internal fun OverviewWatchFaceTile(
                         Modifier
                             .matchParentSize()
                             .then(oneStepSwipe)
-                            .oneUiPress(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), onClick = onEdit),
+                            .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit),
                 )
             }
         }
@@ -341,13 +339,40 @@ private fun GalaxyWatchUltraFrame() {
 @Composable
 internal fun FaceDial(
     index: Int,
-    state: TherapyDisplayState?,
+    slots: List<NativeWatchSlot>,
+    assignments: Map<Int, Int>,
     modifier: Modifier = Modifier,
 ) {
-    val faceModifier = modifier.clip(CircleShape)
-    when (supportedSugarliciousFaceIndex(index)) {
-        2 -> OrbitFacePreview(modifier = faceModifier)
-        else -> SugarliciousAnalogFacePreview(state = state, modifier = faceModifier)
+    Box(modifier.clip(CircleShape)) {
+        if (assignments.isEmpty()) {
+            Image(
+                painter = painterResource(if (index == 2) R.drawable.orbit_catalog_preview else R.drawable.apex_catalog_preview),
+                contentDescription = "${sugarliciousWatchFaceCards.getValue(index).name} · Vorschau",
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            val context = LocalContext.current
+            val preview =
+                remember(index, slots, assignments, context) {
+                    val bitmap = ImageBitmap(512, 512)
+                    CanvasDrawScope().draw(
+                        Density(1f),
+                        LayoutDirection.Ltr,
+                        Canvas(bitmap),
+                        Size(512f, 512f),
+                    ) {
+                        drawNativeFacePreview(index, slots, assignments, context)
+                    }
+                    bitmap
+                }
+            Image(
+                preview,
+                "${sugarliciousWatchFaceCards.getValue(index).name} · Vorschau",
+                Modifier.matchParentSize(),
+                contentScale = ContentScale.Fit,
+            )
+        }
     }
 }
 

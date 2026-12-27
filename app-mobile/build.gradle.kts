@@ -49,14 +49,14 @@ val syncNativeWatchSlots =
                 val listConfigurations = input.getElementsByTagName("ListConfiguration")
                 (0 until listConfigurations.length).forEach { index ->
                     val config = listConfigurations.item(index) as org.w3c.dom.Element
-                    if (config.getAttribute("id") in setOf("complicationColorStyle", "orbitDisplayMode")) {
+                    if (config.getAttribute("id") in setOf("complicationColorStyle", "orbitDisplayMode") || config.getAttribute("id").startsWith("outer_progress_")) {
                         root.appendChild(output.importNode(config, false))
                     }
                 }
                 val references = input.getElementsByTagName("Reference")
                 (0 until references.length).forEach { index ->
                     val reference = references.item(index) as org.w3c.dom.Element
-                    if (reference.getAttribute("name").startsWith("orbit")) {
+                    if (reference.getAttribute("name").startsWith(name)) {
                         root.appendChild(output.importNode(reference.parentNode, true))
                     }
                 }
@@ -87,21 +87,37 @@ val syncNativeWatchSlots =
     }
 val syncOrbitPreviewAsset =
     tasks.register<Sync>("syncOrbitPreviewAsset") {
-        from(rootProject.file("watchfaces/sugarlicious-orbit/src/main/res/drawable-nodpi/preview.webp")) {
-            rename { "sugarlicious_orbit_preview.webp" }
+        from(rootProject.file("watchfaces/sugarlicious-orbit/src/main/res/drawable-nodpi")) {
+            include("orbit_catalog_preview.png", "orbit_custom_hour_4.png", "orbit_custom_minute_4.png", "orbit_custom_hub_4.png", "minimal_analog_seconds.png")
+        }
+        from(rootProject.file("watchfaces/sugarlicious-orbit/src/main/res/drawable-nodpi")) {
+            val artwork =
+                mapOf(
+                    "ultra_metal_bg_10.png" to "orbit_preview_background.png",
+                    "hour_indices.png" to "orbit_preview_indices.png",
+                    "orbit_graph_panel.png" to "orbit_preview_graph.png",
+                )
+            include(artwork.keys)
+            rename { artwork.getValue(it) }
         }
         into(generatedOrbitPreviewRes.map { it.dir("drawable-nodpi") })
     }
 val syncSugarliciousAnalogPreviewAssets =
     tasks.register<Sync>("syncSugarliciousAnalogPreviewAssets") {
-        from(rootProject.file("watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi/apex_template_preview.webp"))
-        from(rootProject.file("watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi")) {
-            include("hour_hand.png", "minute_hand.png", "second_hand.png")
-            rename { "apex_preview_$it" }
-        }
+        from(rootProject.file("watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi/apex_catalog_preview.png"))
         from(rootProject.file("watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi")) {
             include("hour_hand_transparent.png", "minute_hand_transparent.png", "second_hand_transparent.png")
-            rename { "orbit_preview_${it.replace("_transparent", "")}" }
+            rename { "apex_preview_${it.replace("_transparent", "")}" }
+        }
+        from(rootProject.file("watchfaces/sugarlicious-analog/src/main/res/drawable-nodpi")) {
+            val artwork =
+                mapOf(
+                    "sugarlicious_analog_template.png" to "apex_preview_background.png",
+                    "hour_indices.png" to "apex_preview_indices.png",
+                    "apex_graph_panel.png" to "apex_preview_graph.png",
+                )
+            include(artwork.keys)
+            rename { artwork.getValue(it) }
         }
         into(generatedAnalogPreviewRes)
         eachFile { path = "drawable-nodpi/$name" }

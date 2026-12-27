@@ -47,3 +47,75 @@ internal fun restoreNativeHands(root: Element, family: String) {
         }
     scene.appendChild(hotspot)
 }
+
+// Use the same hand selection in Ambient without the interactive shadows, seconds and complication opacity.
+internal fun installAmbientNativeClock(root: Element, family: String) {
+    val scene = root.need("Scene")
+    // An authored AOD can include separate handsets, inlays and a different center hub.
+    if (scene.one("Group[@name='ambient-native-clock']") != null) return
+    val interactiveName = if (family == "apex") "inset-hands-and-indicators" else "hands"
+    val interactive =
+        (
+            scene.one("Group[@name='$interactiveName']")
+                ?: if (family == "apex") scene.one("Group[@name='hands-and-indicators']") else null
+        ) ?: return
+    if (interactive.one("Variant[@mode='AMBIENT'][@target='alpha']") == null) {
+        val variant = interactive.add("Variant", "mode" to "AMBIENT", "target" to "alpha", "value" to "0")
+        interactive.insertBefore(variant, interactive.firstChild)
+    }
+    val configuration = if (family == "apex") "handStyle" else "apexHands"
+    val interactiveSelection =
+        interactive.all(".//Condition").firstOrNull { condition ->
+            condition.all("Expressions/Expression").any { it.textContent.contains("[CONFIGURATION.$configuration]") }
+        }
+    val width = root.attr("width")
+    val height = root.attr("height")
+    val ambient = scene.add("Group", "name" to "ambient-native-clock", "x" to "0", "y" to "0", "width" to width, "height" to height, "alpha" to "0")
+    ambient.add("Variant", "mode" to "AMBIENT", "target" to "alpha", "value" to "255")
+    scene.insertBefore(ambient, interactive.nextSibling)
+
+    fun addStandardHub(parent: Element) {
+        val hub = parent.add("PartDraw", "name" to "ambient-center-hub", "x" to "0", "y" to "0", "width" to width, "height" to height)
+        for ((diameter, color) in listOf(24 to "#FFFFFFFF", 14 to "#FF000000")) {
+            hub
+                .add("Ellipse", "x" to ((width.toInt() - diameter) / 2).toString(), "y" to ((height.toInt() - diameter) / 2).toString(), "width" to diameter.toString(), "height" to diameter.toString())
+                .add("Fill", "color" to color)
+        }
+    }
+    if (interactiveSelection == null) {
+        val clock = ambient.add("AnalogClock", "x" to "0", "y" to "0", "width" to width, "height" to height)
+        for ((tag, resource) in listOf("HourHand" to "hour_hand", "MinuteHand" to "minute_hand")) {
+            clock.add(tag, "x" to "0", "y" to "0", "width" to width, "height" to height, "pivotX" to "0.5", "pivotY" to "0.5", "resource" to resource, "tintColor" to "#FFFFFFFF")
+        }
+        addStandardHub(ambient)
+        return
+    }
+    interactive
+        .all("Transform")
+        .filter { it.attr("target") in setOf("scaleX", "scaleY") }
+        .forEach { ambient.appendChild(it.copy()) }
+    val selection = ambient.add("Condition")
+    selection.appendChild(interactiveSelection.need("Expressions").cloneNode(true))
+    for (interactiveOption in interactiveSelection.all("Compare")) {
+        val foregroundClock = interactiveOption.need(".//AnalogClock[@x='0'][@y='0'][HourHand and MinuteHand]")
+        val option = selection.add("Compare", "expression" to interactiveOption.attr("expression"))
+        val ambientClock = foregroundClock.cloneNode(true) as Element
+        ambientClock.children().filterNot { it.tagName == "HourHand" || it.tagName == "MinuteHand" }.forEach { it.remove() }
+        ambientClock.children().forEach { it.set("tintColor" to "#FFFFFFFF") }
+        option.appendChild(ambientClock)
+        val hubs =
+            interactiveOption.all(".//PartImage").filter { image ->
+                image.attr("name") in setOf("transparent-center-white", "transparent-center-black") ||
+                    image.one("Image[@resource='orbit_custom_hub_4']") != null
+            }
+        if (hubs.isEmpty()) {
+            addStandardHub(option)
+        } else {
+            for (source in hubs) {
+                val hub = source.cloneNode(true) as Element
+                hub.children().filterNot { it.tagName == "Image" }.forEach { it.remove() }
+                option.appendChild(hub)
+            }
+        }
+    }
+}

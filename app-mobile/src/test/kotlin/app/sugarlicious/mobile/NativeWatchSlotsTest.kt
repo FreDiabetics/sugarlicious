@@ -20,6 +20,25 @@ class NativeWatchSlotsTest {
     }
 
     @Test
+    fun `CGM delta marks start at zero and the age scale fills from its first tick`() {
+        val slots = source("sugarlicious-orbit").inputStream().use(::readNativeWatchSlots)
+
+        fun cgmTicks(slotId: Int): List<NativeTick> {
+            val slot = slots.single { it.id == slotId }
+            return slot.templates.getValue("RANGED_VALUE").cgmTicks
+        }
+
+        val delta = cgmTicks(10)
+        val age = cgmTicks(11)
+        assertEquals(13, delta.size)
+        assertEquals(10, age.size)
+        assertEquals(6..9, nativePreviewTickRange(delta.size, .75f, .5f))
+        assertEquals(3..6, nativePreviewTickRange(delta.size, .25f, .5f))
+        assertEquals(6..6, nativePreviewTickRange(delta.size, .5f, .5f))
+        assertEquals(0..3, nativePreviewTickRange(age.size, .4f, 0f))
+    }
+
+    @Test
     fun `curved preview glyphs center on the native text circle`() {
         assertEquals(10f, nativeCircularTextBaselineOffset(-28f, 8f), .001f)
     }
@@ -316,9 +335,9 @@ class NativeWatchSlotsTest {
         assertEquals(90f, arc.bounds.endAngle, 0f)
         assertEquals(440f, arc.bounds.width, 0f)
         val circle = slots.single { it.id == 4 }
-        assertEquals(77f, circle.bounds.x, 0f)
-        assertEquals(189f, circle.bounds.y, 0f)
-        assertEquals(135f, circle.bounds.width, 0f)
+        assertEquals(74f, circle.bounds.x, 0f)
+        assertEquals(186f, circle.bounds.y, 0f)
+        assertEquals(141f, circle.bounds.width, 0f)
     }
 
     private fun source(face: String): File = projectFile("watchfaces/$face/src/main/res/raw/watchface.xml")

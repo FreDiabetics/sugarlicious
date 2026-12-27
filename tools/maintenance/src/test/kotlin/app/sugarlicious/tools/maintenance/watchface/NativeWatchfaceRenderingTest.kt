@@ -8,7 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Source contracts preserved from test_native_watchface_rendering.py. */
+/** Geometry and provider contracts for the generated ApeX and Orbit faces. */
 class NativeWatchfaceRenderingTest {
     private val root = watchfaceRepositoryRoot()
 
@@ -22,7 +22,9 @@ class NativeWatchfaceRenderingTest {
             assertEquals("LONG_TEXT", slot.need("DefaultProviderPolicy").attr("primaryProviderType"))
             assertNotNull(xml.one("Scene/Group//HourHand"))
             assertNull(slot.one(".//HourHand"))
-            assertEquals(listOf("91", "91", "330", if (family == "analog") "97" else "153"), listOf("x", "y", "width", "height").map { slot.need("BoundingBox").attr(it) })
+            val bounds = if (family == "analog") listOf("85", "77", "342", "108") else listOf("91", "91", "330", "143")
+            assertEquals(bounds, listOf("x", "y", "width", "height").map { slot.need("BoundingBox").attr(it) })
+            assertEquals("FALSE", slot.attr("isCustomizable"))
             xml.all(".//Group[@name='fixed-gradient-content']").forEach { fixed ->
                 assertTrue(fixed.all(".//Rectangle").isEmpty())
                 assertTrue(fixed.all("PartDraw/Arc/Stroke/SweepGradient").isNotEmpty())
@@ -38,9 +40,10 @@ class NativeWatchfaceRenderingTest {
             assertFalse(apex.need("Scene/ComplicationSlot[@slotId='$id']").all(".//Group").any { it.attr("name").startsWith("progress-marker-") })
         }
         val orbit = face("orbit")
-        assertEquals(listOf("10", "7", "11", "3", "4", "5", "18"), orbit.all("Scene/ComplicationSlot").map { it.attr("slotId") })
-        val battery = orbit.need("Scene/ComplicationSlot[@slotId='3']")
-        assertTrue(battery.all(".//Arc[Stroke]").isNotEmpty())
+        assertEquals(listOf("18", "10", "7", "11", "3", "4", "5"), orbit.all("Scene/ComplicationSlot").map { it.attr("slotId") })
+        val lowerLeft = orbit.need("Scene/ComplicationSlot[@slotId='3']")
+        assertTrue(lowerLeft.all(".//Arc[Stroke]").isNotEmpty())
+        assertTrue(lowerLeft.need("DefaultProviderPolicy").attr("primaryProvider").endsWith(".GlucoseTrendRangedValueComplication"))
     }
 
     @Test fun roundCapsAndApexGraphOnlyPolicyRemain() {
@@ -70,13 +73,17 @@ class NativeWatchfaceRenderingTest {
 
     @Test fun lowerIconAndLiveRangeGlyphPaddingRemain() {
         val xml = face("analog")
-        val short = xml.need("Scene/ComplicationSlot[@slotId='3']/Complication[@type='SHORT_TEXT']//Group[@name='apex-user-palette']//PartImage")
-        assertEquals("22", short.attr("width"))
-        listOf("10", "1", "11", "3").forEach { id ->
+        val centers = mapOf("10" to (58 to 219), "1" to (300 to 59), "11" to (455 to 288), "3" to (211 to 453))
+        for ((id, center) in centers) {
             val slot = xml.need("Scene/ComplicationSlot[@slotId='$id']")
-            slot.all("Complication//Group[@name='apex-user-palette']//PartImage").forEach { image ->
-                assertEquals("22", image.attr("width"))
-                assertEquals("22", image.attr("height"))
+            val images = slot.all("Complication//Group[@name='apex-user-palette']//PartImage")
+            assertEquals(if (id == "1") 3 else 2, images.size)
+            images.forEach { image ->
+                assertEquals("26", image.attr("width"))
+                assertEquals("26", image.attr("height"))
+                assertEquals(center.first, image.attr("x").toInt() + 13)
+                assertEquals(center.second, image.attr("y").toInt() + 13)
+                assertEquals("[COMPLICATION.MONOCHROMATIC_IMAGE]", image.need("Image").attr("resource"))
                 assertNull(image.one("Transform[@target='width']"))
                 assertNull(image.one("Transform[@target='height']"))
             }
@@ -89,7 +96,8 @@ class NativeWatchfaceRenderingTest {
             val markers = face(family).all("Scene//PartDraw[@name='value-indicator' or @name='cgm-value-indicator']/Ellipse")
             val diameter = if (family == "analog") "20.984" else "19.528"
             val stroke = if (family == "analog") "4.964" else "4.506"
-            assertEquals(if (family == "analog") 14 else 6, markers.size)
+            val expected = if (family == "analog") mapOf("10" to 6, "1" to 6, "11" to 6, "3" to 3) else mapOf("10" to 2, "7" to 2, "11" to 2)
+            assertEquals(expected, markers.groupingBy { it.need("ancestor::ComplicationSlot").attr("slotId") }.eachCount())
             for (marker in markers) {
                 assertEquals(diameter, marker.attr("width"))
                 assertEquals(diameter, marker.attr("height"))
@@ -125,14 +133,29 @@ class NativeWatchfaceRenderingTest {
             val xml = face(family)
             val tap = xml.need("Scene//PartDraw[@name='native-hands-center-tap']")
             assertEquals(listOf("230", "230", "52", "52"), listOf("x", "y", "width", "height").map(tap::attr))
-            assertNotNull(tap.one("Launch"))
+            val activity = if (family == "analog") "ApexHandsOpacityActivity" else "OrbitHandsOpacityActivity"
+            assertEquals("app.sugarlicious/app.sugarlicious.complications.$activity", tap.need("Launch").attr("target"))
+            assertEquals("0", tap.need("Variant[@mode='AMBIENT'][@target='alpha']").attr("value"))
             val reference = xml.need("Scene/ComplicationSlot/Complication//Group[@name='native-hands-opacity-state']/Reference")
             assertEquals("nativeHandsOpacity", reference.attr("name"))
             assertEquals("alpha", reference.attr("source"))
             val hands = xml.need("Scene//Group[@name='hands' or @name='hands-and-indicators']")
             assertEquals("[REFERENCE.nativeHandsOpacity]", hands.need("Transform[@target='alpha']").attr("value"))
             assertNotNull(hands.one(".//HourHand"))
-            assertNull(hands.one(".//*[@renderMode='MASK']"))
+            // The hand color masks cover the entire dial and only modulate hour/minute artwork.
+            val masks = hands.all(".//*[@renderMode='MASK']")
+            assertEquals(if (family == "analog") 2 else 6, masks.size)
+            for (mask in masks) {
+                val group = mask.parentNode as Element
+                assertNull(group.one(".//SecondHand"))
+                assertNotNull(group.one(".//HourHand"))
+                assertNotNull(group.one(".//MinuteHand"))
+                val fill = mask.need("preceding-sibling::PartDraw[@blendMode='MODULATE'][1]")
+                for (part in listOf(fill, mask)) {
+                    assertEquals(listOf("0", "0", "512", "512"), listOf("x", "y", "width", "height").map(part::attr))
+                }
+                assertEquals("#FFFFFFFF", mask.need("Rectangle/Fill").attr("color"))
+            }
         }
     }
 

@@ -5,7 +5,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:hasCode="false"
-        android:icon="@drawable/preview"
+        android:icon="@drawable/apex_catalog_preview"
         android:label="ApeX"
         android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />

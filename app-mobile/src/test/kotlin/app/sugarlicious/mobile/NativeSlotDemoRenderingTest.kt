@@ -2,6 +2,7 @@ package app.sugarlicious.mobile
 
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -22,6 +23,30 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NativeSlotDemoRenderingTest {
+    @Test
+    fun `native face previews keep the full dial centered at selector and editor size`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        for ((face, resource) in listOf(0 to R.raw.native_apex_slots, 2 to R.raw.native_orbit_slots)) {
+            val slots = context.resources.openRawResource(resource).use(::readNativeWatchSlots)
+            for (size in listOf(135, 512)) {
+                val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                CanvasDrawScope().draw(
+                    Density(1f),
+                    LayoutDirection.Ltr,
+                    Canvas(bitmap.asImageBitmap()),
+                    Size(size.toFloat(), size.toFloat()),
+                ) {
+                    drawNativeFacePreview(face, slots, emptyMap(), context)
+                }
+                assertTrue(bitmap.getPixel(size / 2, size / 2) != 0)
+                assertTrue(bitmap.getPixel(size / 2, size / 4) != 0)
+                val file = File(System.getProperty("java.io.tmpdir"), "sugarlicious-face-$face-$size.png")
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+            }
+        }
+    }
+
     @Test
     fun `isolated Orbit inner pills share normalized slot outlines`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
