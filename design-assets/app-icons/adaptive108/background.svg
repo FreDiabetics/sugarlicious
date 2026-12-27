@@ -3,13 +3,14 @@
   <defs>
     <style>
       .cls-1 {
-        fill: url(#Unbenannter_Verlauf_330);
+        fill: url(#Unbenannter_Verlauf_124);
       }
     </style>
-    <linearGradient id="Unbenannter_Verlauf_330" data-name="Unbenannter Verlauf 330" x1="96.28" y1="11.72" x2="11.72" y2="96.28" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#22eb60"/>
-      <stop offset=".5" stop-color="#ffd047"/>
-      <stop offset="1" stop-color="#ff508a"/>
+    <linearGradient id="Unbenannter_Verlauf_124" data-name="Unbenannter Verlauf 124" x1="54" y1="0" x2="54" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a3b69e"/>
+      <stop offset=".15" stop-color="#a3b69e"/>
+      <stop offset=".83" stop-color="#5f785e"/>
+      <stop offset="1" stop-color="#5f785e"/>
     </linearGradient>
   </defs>
   <rect class="cls-1" x="0" y="0" width="108" height="108" rx="40.01" ry="40.01"/>
