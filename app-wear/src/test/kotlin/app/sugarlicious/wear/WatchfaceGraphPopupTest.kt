@@ -58,6 +58,29 @@ class WatchfaceGraphPopupTest {
     @Test fun `apex outline uses the passed middle dial color`() {
         val target = GraphPopupTarget.parse(Uri.parse("app://sugarlicious.watchface-graph/apex?color=FFFFCCB1&inRange=FFEFF0E4&outline=FFFF935C"))!!
         assertEquals(0xFFFF935C.toInt(), target.outlineArgb)
+        assertEquals(Color.BLACK, target.backgroundArgb)
+        val background = GraphPopupTarget.parse(Uri.parse("app://sugarlicious.watchface-graph/apex?color=FFFFCCB1&background=FF252525"))!!
+        assertEquals(0xFF252525.toInt(), background.backgroundArgb)
+        val orbit = GraphPopupTarget.parse(Uri.parse("app://sugarlicious.watchface-graph/orbit?style=normal"))!!
+        val bounds = graphPopupComplicationBounds(orbit, 512f, 512f)
+        assertEquals(91f, bounds.left, .01f)
+        assertEquals(91f, bounds.top, .01f)
+        assertEquals(421f, bounds.right, .01f)
+        assertEquals(234f, bounds.bottom, .01f)
+    }
+
+    @Test fun `ApeX popup follows dial background ink and inset geometry`() {
+        val uri = Uri.parse("app://sugarlicious.watchface-graph/apex?color=FFFFFFFF&low=FFF7EBF4&high=FFF7EBF4&outline=FFE5B6E7&background=FF252525&inset=1")
+        val target = requireNotNull(GraphPopupTarget.parse(uri))
+        assertEquals(0xFF252525.toInt(), target.backgroundArgb)
+        assertEquals(0xFFE5B6E7.toInt(), target.outlineArgb)
+        assertTrue(target.inset)
+        val bounds = graphPopupComplicationBounds(target, 512f, 512f)
+        assertEquals(102.21f, bounds.left, .01f)
+        assertEquals(94.93f, bounds.top, .01f)
+        assertEquals(409.79f, bounds.right, .01f)
+        assertEquals(189.57f, bounds.bottom, .01f)
+        assertNull(GraphPopupTarget.parse(uri.buildUpon().appendQueryParameter("background", "FF000000").build()))
     }
 
     @Test fun `tapping popup card dismisses it and a later launch opens again`() {
