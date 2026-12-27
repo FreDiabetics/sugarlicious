@@ -14,11 +14,15 @@ class SourceBrandContractsTest {
     private val root = Path.of(System.getProperty("maintenance.sharedRoot"))
     private val targets =
         mapOf(
-            "app-mobile" to listOf("drawable/ic_launcher_foreground.xml", "drawable/ic_launcher_monochrome.xml", "drawable/ic_foreground.xml", "drawable/ic_sugarlicious_monochrome.xml", "drawable/ic_notification.xml", "drawable/ic_notification_outlined.xml", "drawable-anydpi/ic_notification.xml", "drawable-anydpi/ic_notification_outlined.xml"),
+            "app-mobile" to listOf("drawable/ic_launcher_foreground.xml", "drawable/ic_launcher_monochrome.xml", "drawable/ic_foreground.xml", "drawable/ic_notification.xml", "drawable/ic_notification_outlined.xml", "drawable-anydpi/ic_notification.xml", "drawable-anydpi/ic_notification_outlined.xml"),
             "app-wear" to listOf("drawable/ic_foreground.xml", "drawable/ic_monochrome_outlined.xml", "drawable/ic_notification.xml"),
         )
 
     @Test fun activeMobileWearAndNotificationVectorsUseSuppliedPath() {
+        val resources = parse(root.resolve("app-mobile/src/main/res/values/styles.xml")).documentElement
+        val alias = resources.all("item").single { it.getAttribute("name") == "ic_sugarlicious_monochrome" }
+        assertEquals("drawable", alias.getAttribute("type"))
+        assertEquals("@drawable/ic_launcher_monochrome", alias.textContent)
         val data = parse(root.resolve("design-assets/app-icons/adaptive108/foreground.svg")).documentElement.child("path").getAttribute("d")
         targets.forEach { (module, names) ->
             names.forEach { name ->

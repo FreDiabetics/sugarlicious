@@ -1,4 +1,6 @@
 <resources>
+    <item type="drawable" name="ic_sugarlicious_monochrome">@drawable/ic_launcher_monochrome</item>
+
     <style name="AppTheme" parent="android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>

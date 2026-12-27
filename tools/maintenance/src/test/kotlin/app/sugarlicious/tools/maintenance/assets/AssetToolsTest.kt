@@ -69,7 +69,7 @@ class AssetToolsTest {
         val source = shared.resolve("design-assets/app-icons/adaptive108")
         copy(source.resolve("foreground.svg"), sources.resolve("ic_foreground2.svg"))
         copy(source.resolve("background.svg"), sources.resolve("ic_background2.svg"))
-        val names = mapOf("app-mobile" to listOf("drawable/ic_launcher_monochrome.xml", "drawable/ic_foreground.xml", "drawable/ic_sugarlicious_monochrome.xml", "drawable/ic_notification.xml", "drawable/ic_notification_outlined.xml", "drawable-anydpi/ic_notification.xml", "drawable-anydpi/ic_notification_outlined.xml"), "app-wear" to listOf("drawable/ic_foreground.xml", "drawable/ic_monochrome_outlined.xml", "drawable/ic_notification.xml"))
+        val names = mapOf("app-mobile" to listOf("drawable/ic_launcher_monochrome.xml", "drawable/ic_foreground.xml", "drawable/ic_notification.xml", "drawable/ic_notification_outlined.xml", "drawable-anydpi/ic_notification.xml", "drawable-anydpi/ic_notification_outlined.xml"), "app-wear" to listOf("drawable/ic_foreground.xml", "drawable/ic_monochrome_outlined.xml", "drawable/ic_notification.xml"))
         names.forEach { (module, files) ->
             files.forEach { file -> copy(shared.resolve("$module/src/main/res/$file"), root.resolve("$module/src/main/res/$file")) }
             Files.createDirectories(root.resolve("$module/src/main/res/mipmap-anydpi-v26"))
