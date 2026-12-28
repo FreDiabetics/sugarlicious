@@ -1232,8 +1232,8 @@ abstract class TherapyComplicationService(
 
         private const val GLUCOSE_GAUGE_MIN = 40f
         private const val GLUCOSE_GAUGE_MAX = 260f
-        private const val IOB_GAUGE_MAX = 10f
-        private const val COB_GAUGE_MAX = 150f
+        private const val IOB_GAUGE_MAX = 5f
+        private const val COB_GAUGE_MAX = 60f
         private const val SENSOR_AGE_GAUGE_MAX_DAYS = 14f
         private const val TIR_GOAL_PERCENT = 70f
         private const val TIR_WINDOW_MS = 24 * 60 * 60_000L

@@ -33,5 +33,10 @@ class GlucoseComplicationColorTest {
         val service = Robolectric.buildService(IobRangedValueComplication::class.java).create().get()
         val data = service.getPreviewData(ComplicationType.RANGED_VALUE) as RangedValueComplicationData
         assertNull(data.colorRamp)
+        assertEquals(5f, data.max)
+        val cob = Robolectric.buildService(CobRangedValueComplication::class.java).create().get()
+        val carbs = cob.getPreviewData(ComplicationType.RANGED_VALUE) as RangedValueComplicationData
+        assertEquals(60f, carbs.max)
+        assertNull(carbs.colorRamp)
     }
 }
