@@ -166,10 +166,6 @@ internal fun View.oneUiPressFeedback(radiusDp: Float) {
     if (current == null || current.color != color || current.radius != radius) foreground = MenuHighlight(color, radius)
 }
 
-internal fun View.cancelOneUiPress() {
-    (foreground as? MenuHighlight)?.cancelPress()
-}
-
 private class MenuHighlight(
     val color: Int,
     val radius: Float,
@@ -201,11 +197,6 @@ private class MenuHighlight(
         pressed = down
         animate(target, if (down) PRESS_MS else RELEASE_MS, quickRelease)
         return true
-    }
-
-    fun cancelPress() {
-        pressed = false
-        animate(0, CANCEL_MS)
     }
 
     private fun animate(target: Int, durationMs: Int, finishPress: Boolean = false) {

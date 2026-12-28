@@ -6,6 +6,7 @@ import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,6 +17,21 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class OverviewGraphRegressionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test
+    fun `holding either overview chart leaves its plot unobscured`() {
+        val charts = listOf(GlucoseDashboardChart(context), MetabolicDashboardChart(context))
+        for (chart in charts) {
+            val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 32f, 32f, 0)
+            try {
+                assertTrue(chart.onTouchEvent(down))
+                assertTrue(chart.isPressed)
+                assertNull(chart.foreground)
+            } finally {
+                down.recycle()
+            }
+        }
+    }
 
     @Test
     fun `chart fires only for a completed tap and clears press after cancellation or drag`() {
