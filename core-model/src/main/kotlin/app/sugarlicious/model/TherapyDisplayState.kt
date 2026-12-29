@@ -212,6 +212,7 @@ enum class CanonicalDataField {
     val source: DataSourceId = DataSourceId.ANDROID_APS,
     val sourceVersion: String? = null,
     val sourceContract: String? = null,
+    val sugarApsStatus: SugarApsStatus? = null,
     @SerialName("aapsDisplaySemantics")
     val therapyBridgeDisplaySemantics: TherapyBridgeDisplaySemantics? = null,
     val receivedAtEpochMs: Long,

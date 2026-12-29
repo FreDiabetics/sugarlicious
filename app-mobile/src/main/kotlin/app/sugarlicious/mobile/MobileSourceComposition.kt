@@ -123,6 +123,7 @@ private fun verifiedDifferentSensorSession(first: GlucoseSample, second: Glucose
 
 /** The display archive survives source selection; raw source caches remain isolated. */
 internal fun retainMobileDisplayHistory(previous: TherapyDisplayState?, current: TherapyDisplayState, now: Long): TherapyDisplayState {
+            sugarApsStatus = therapy?.sugarApsStatus,
     if (previous == null) return current
     val archiveCandidates =
         previous.glucoseHistory +
@@ -153,6 +154,9 @@ internal fun retainMobileDisplayHistory(previous: TherapyDisplayState?, current:
         }
     }
     val history = DisplayHistoryAccumulator.merge(previous, current, now)
+        sugarApsStatus = incoming.sugarApsStatus?.let { status ->
+            if (status.history == null) status.copy(history = prior?.sugarApsStatus?.history) else status
+        },
     return current.copy(
         glucoseHistory = CanonicalCgmHistory.merge(displayed, now, current.source, maxPoints = DisplayHistoryAccumulator.MAX_POINTS),
         therapyHistory = history.therapyHistory,

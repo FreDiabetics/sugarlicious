@@ -1,5 +1,7 @@
 <manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.type.watch" android:required="true" />
+    <permission android:name="app.sugarlicious.permission.READ_THERAPY" android:protectionLevel="signature" />
+    <uses-permission android:name="app.sugarlicious.permission.READ_THERAPY" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
@@ -30,6 +32,8 @@
         <provider android:name=".ProductMigrationProvider" android:authorities="${applicationId}.product-migration" android:exported="true" android:initOrder="1000" tools:ignore="ExportedContentProvider" />
 
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
+        <provider android:name=".TherapyStateProvider" android:authorities="app.sugarlicious.therapy"
+            android:exported="true" android:permission="app.sugarlicious.permission.READ_THERAPY" />
         <meta-data android:name="com.google.android.wearable.marketplace.DEFAULT_WATCHFACE_VALIDATION_TOKEN" android:value="@string/default_wf_token" />
         <activity android:name=".WearSettingsActivity" android:exported="false" android:taskAffinity="" />
         <activity android:name=".WearActivity" android:exported="true" android:taskAffinity=""><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>

@@ -237,6 +237,7 @@ object WearProtocol {
                 // These raw AAPS JSON documents are diagnostic input, not Wear presentation data,
                 // and can each be larger than the complete Data Layer allowance.
                 loop = state.loop?.copy(suggestedPayload = null, enactedPayload = null),
+                sugarApsStatus = state.sugarApsStatus?.copy(constrained = null, history = null),
                 glucoseHistory = graphHistoryForTransport(state.glucoseHistory, 2000),
                 therapyHistory = state.therapyHistory.takeLast(288),
                 therapyEvents = state.therapyEvents.takeLast(180),

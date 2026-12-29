@@ -82,7 +82,7 @@ internal object DisplayHistoryAccumulator {
             }.filter { it.measuredAtEpochMs in earliest..latest }
         val therapy = retainTherapyHistory(therapyCandidates)
         val therapyEvents =
-            (previous?.therapyEvents.orEmpty() + current.therapyEvents)
+            (previous?.therapyEvents.orEmpty().takeIf { current.sugarApsStatus?.history == null }.orEmpty() + current.therapyEvents)
                 .asSequence()
                 .filter { it.timestampEpochMs in earliest..latest && it.amount.isFinite() }
                 .distinctBy { it.id }

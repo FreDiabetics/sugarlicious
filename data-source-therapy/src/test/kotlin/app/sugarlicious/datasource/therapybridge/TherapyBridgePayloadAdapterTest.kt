@@ -4,6 +4,42 @@ import kotlin.test.*
 
 class TherapyBridgePayloadAdapterTest {
     @Test
+    fun `SugarAPS snapshot keeps extended carbs and separates requested SMB from delivery`() {
+        val now = 1_800_000_000_000L
+        val data = mapOf(
+            "glucoseMgdl" to 125.0, "glucoseTimeStamp" to now,
+            "sugarliciousVersion" to 1, "statusTimestamp" to now, "historyStart" to now - 86_400_000L,
+            "loopEnabled" to true, "loopStatus" to "CLOSED", "smb" to 0.3, "carbsReq" to 12,
+            "targetBG" to 110.0, "tempTargetStart" to now, "tempTargetDurationInMinutes" to 60,
+            "therapyEvents" to """[{"id":"ca-1","type":"ECARBS","timestamp":$now,"amount":24,"durationMinutes":120}]""",
+            "carbsHistory" to """[{"time":$now,"grams":24,"durationMs":7200000}]""",
+            "bolusHistory" to """[{"time":$now,"units":1.5,"type":"NORMAL"}]""",
+            "extendedBolusHistory" to """[{"time":$now,"units":2,"durationMs":3600000}]""",
+            "targetHistory" to """[{"time":$now,"durationMs":3600000,"low":100,"high":120,"reason":"ACTIVITY"}]""",
+            "basalHistory" to """[{"time":$now,"durationMs":1800000,"rate":50,"absolute":false,"type":"NORMAL"}]""",
+            "eventHistory" to """[{"time":$now,"type":"SITE_CHANGE","durationMs":0}]""",
+            "glucoseHistory" to """[{"time":$now,"mgdl":125,"trend":"Flat"},{"time":${now + 1},"mgdl":90,"trend":"Flat"}]""",
+        )
+        val state = assertNotNull(TherapyBridgePayloadAdapter.parse(data, now))
+        val status = assertNotNull(state.sugarApsStatus)
+        val history = assertNotNull(status.history)
+        assertEquals(120, state.therapyEvents.single().durationMinutes)
+        assertEquals(7_200_000L, history.carbs.single().durationMs)
+        assertEquals(1.5, history.boluses.single().units)
+        assertEquals(2.0, history.extendedBoluses.single().units)
+        assertEquals(110.0, state.targetHistory.first().valueMgDl)
+        assertFalse(history.basals.single().absolute)
+        assertEquals("SITE_CHANGE", history.events.single().type)
+        assertEquals(125.0, state.glucoseHistory.single().valueMgDl)
+        assertEquals(0.3, status.requestedSmbUnits)
+        assertNull(state.loop?.smbUnits)
+        assertEquals(12, status.carbsRequired)
+        val damaged = assertNotNull(TherapyBridgePayloadAdapter.parse(data + ("carbsHistory" to "{"), now))
+        assertNull(damaged.sugarApsStatus?.history)
+        assertEquals(125.0, damaged.glucose?.valueMgDl)
+    }
+
+    @Test
     fun `marks every supplied AndroidAPS field as source provenance`() {
         val state =
             assertNotNull(

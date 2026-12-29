@@ -53,7 +53,8 @@ object TherapyBridgePayloadAdapter {
         val explicitLoopEnabled = values.boolean("loopEnabled")
         val explicitLoopStatus = (values["loopStatus"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
         val parsedTarget = TherapyBridgeTargetParser.parseTarget(suggestedPayload) ?: TherapyBridgeTargetParser.parseTarget(enactedPayload)
-        val targetValue = parsedTarget?.valueMgDl
+        val status = SugarApsStatusParser.parse(values, receivedAtEpochMs)
+        val targetValue = parsedTarget?.valueMgDl ?: values.number("targetBG")?.takeIf { it > 0 }
         val targetStart = values.number("tempTargetStart")?.toLong()?.takeIf { it > 0 }
         val targetDuration = values.number("tempTargetDurationInMinutes")?.toLong()?.takeIf { it > 0 }
         val targetEnd =
@@ -206,7 +207,7 @@ object TherapyBridgePayloadAdapter {
                             explicitLoopEnabled == true -> "on"
                             else -> null
                         },
-                    lastRunAtEpochMs = enactedAt ?: suggestedAt,
+                    lastRunAtEpochMs = values.number("lastAPSRun")?.toLong()?.takeIf { it > 0 } ?: enactedAt ?: suggestedAt,
                     suggestedAtEpochMs = suggestedAt,
                     enactedAtEpochMs = enactedAt,
                     suggestedPayload = suggestedPayload,
@@ -220,6 +221,8 @@ object TherapyBridgePayloadAdapter {
         return TherapyDisplayState(
             receivedAtEpochMs = receivedAtEpochMs,
             sourceContract = detectedContract,
+            sugarApsStatus = status,
+            glucoseHistory = status?.history?.glucose.orEmpty().map { GlucoseSample(it.mgdl, it.time) },
             therapyBridgeDisplaySemantics = TherapyBridgeDisplaySemantics(glucoseUnit = unit),
             glucose =
                 GlucoseState(
@@ -233,11 +236,12 @@ object TherapyBridgePayloadAdapter {
                     receivedAtEpochMs = receivedAtEpochMs,
                     trendOrigin = if (trend == Trend.UNKNOWN) ValueProvenance.UNAVAILABLE else ValueProvenance.SOURCE,
                 ),
-            targetHistory =
-                targetValue
+            targetHistory = status?.history?.targets.orEmpty().map {
+                TargetSample((it.low + it.high) / 2, it.time, it.time + it.durationMs, temporary = true)
+            } + targetValue
                     ?.let { target ->
                         val observedAt = targetStart ?: suggestedAt ?: enactedAt ?: measured
-                        listOf(TargetSample(target, observedAt, targetEnd ?: observedAt, parsedTarget.temporary || targetStart != null))
+                        listOf(TargetSample(target, observedAt, targetEnd ?: observedAt, parsedTarget?.temporary == true || targetStart != null))
                     }.orEmpty(),
             glucosePredictions = predictions,
             therapyHistory =
