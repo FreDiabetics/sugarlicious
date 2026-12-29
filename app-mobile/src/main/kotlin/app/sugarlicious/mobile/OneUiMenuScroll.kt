@@ -13,8 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,7 @@ internal fun MenuList(
     contentPadding: PaddingValues,
     verticalArrangement: Arrangement.Vertical,
     bottomDepth: Dp = MenuEdgeDepth,
+    revealTopBackdrop: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val stretch =
@@ -68,6 +72,7 @@ internal fun MenuList(
             bottomDepth,
             topDistance = { state.scrollEdgeDepth(forward = false) },
             bottomDistance = { state.scrollEdgeDepth(forward = true) },
+            revealTopBackdrop = revealTopBackdrop,
         )
     LazyColumn(
         modifier = with(stretch) { viewport.stretchAtEdge() },
@@ -98,17 +103,26 @@ private fun Modifier.menuScrollFade(
     bottomFadeDepth: Dp,
     topDistance: () -> Float,
     bottomDistance: () -> Float,
+    revealTopBackdrop: Boolean = false,
 ): Modifier {
     val activationDistance = with(LocalDensity.current) { MenuEdgeRamp.toPx().coerceAtLeast(1f) }
     val maxBottomFade = with(LocalDensity.current) { bottomFadeDepth.toPx().coerceAtLeast(1f) }
     // Only the range that can still scroll past the bottom edge needs a backdrop.
     val bottomReveal = { (bottomDistance() / maxBottomFade).coerceIn(0f, 1f) }
+    // Isolate the list so the fade removes blurred content while preserving the moving dashboard glow.
+    val viewport =
+        if (revealTopBackdrop) {
+            graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        } else {
+            this
+        }
     val fade =
-        drawWithCache {
+        viewport.drawWithCache {
             val ramp = MenuEdgeRamp.toPx().coerceAtMost(size.height / 2)
             val topFade = topFadeDepth.toPx().coerceAtMost(size.height / 2)
             val bottomFade = bottomFadeDepth.toPx().coerceAtMost(size.height / 2)
             val clear = background.copy(alpha = 0f)
+            val topBlend = if (revealTopBackdrop) BlendMode.DstOut else BlendMode.SrcOver
             val top =
                 Brush.verticalGradient(
                     0f to background,
@@ -121,7 +135,9 @@ private fun Modifier.menuScrollFade(
                 if (ramp > 0f) {
                     val topAlpha = (topDistance() / ramp).coerceIn(0f, 1f)
                     val bottomAlpha = (bottomDistance() / ramp).coerceIn(0f, 1f)
-                    if (topAlpha > 0f && topFade > 0f) drawRect(top, size = Size(size.width, topFade), alpha = topAlpha)
+                    if (topAlpha > 0f && topFade > 0f) {
+                        drawRect(top, size = Size(size.width, topFade), alpha = topAlpha, blendMode = topBlend)
+                    }
                     val bottomHeight = bottomFade * bottomReveal()
                     if (bottomAlpha > 0f && bottomHeight > 0f) {
                         val start = size.height - bottomHeight

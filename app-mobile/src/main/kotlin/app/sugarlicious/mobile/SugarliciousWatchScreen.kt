@@ -136,6 +136,7 @@ internal fun SugarliciousWatchScreen(
             Modifier.fillMaxSize(),
             state = listState,
             bottomDepth = clearance + 24.dp,
+            revealTopBackdrop = true,
             contentPadding = PaddingValues(bottom = clearance + 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

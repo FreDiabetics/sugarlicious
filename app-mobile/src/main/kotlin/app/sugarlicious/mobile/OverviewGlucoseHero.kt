@@ -82,7 +82,7 @@ internal fun OverviewGlucoseHero(
     val reference = GlucoseVisualSpec.twoByTwoWidgetReference()
     val selected = reference.scaled(glucoseScalePercent, trendScalePercent)
     BoxWithConstraints(Modifier.fillMaxWidth().oneUiPress(RoundedCornerShape(20.dp), role = Role.Button, onClickLabel = "Glukosedetails", onClick = onClick)) {
-        val textSize = 50f * selected.glucoseTextSize / reference.glucoseTextSize
+        val textSize = 84f * selected.glucoseTextSize / reference.glucoseTextSize
         val arrowHeight = 50f * selected.trendHeight / reference.trendHeight * density.fontScale
         val arrowWidth = (TrendVisuals.spec(trend)?.aspectRatio ?: 0f) * arrowHeight
         val measured = measurer.measure(overviewGlucoseText(glucoseText, textSize), LocalTextStyle.current.copy(fontSize = textSize.sp, fontWeight = FontWeight.Bold), softWrap = false)

@@ -283,6 +283,22 @@ class MainActivityTest {
             Thread.sleep(15)
         }
         capture("Watch")
+
+        val downTime = android.os.SystemClock.uptimeMillis()
+
+        fun touch(action: Int, y: Float, elapsed: Long) {
+            val event = android.view.MotionEvent.obtain(downTime, downTime + elapsed, action, root.width / 2f, y, 0)
+            try {
+                root.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+        touch(android.view.MotionEvent.ACTION_DOWN, root.height * .7f, 0)
+        touch(android.view.MotionEvent.ACTION_MOVE, root.height * .6f, 50)
+        touch(android.view.MotionEvent.ACTION_MOVE, root.height * .3f, 250)
+        touch(android.view.MotionEvent.ACTION_UP, root.height * .3f, 400)
+        capture("WatchScrolled")
     }
 
     @Test fun `system accent changes navigation live and persists without changing theme mode`() {
