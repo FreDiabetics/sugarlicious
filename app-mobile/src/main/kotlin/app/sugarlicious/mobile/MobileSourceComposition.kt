@@ -117,9 +117,10 @@ internal fun mergeMobileSourceInput(previous: TherapyDisplayState?, incoming: Th
         target = if (incoming.sugarApsStatus != null) incoming.target else merged.target,
         loop = if (incoming.sugarApsStatus != null) incoming.loop else merged.loop,
         basal = if (incoming.sugarApsStatus != null) incoming.basal else merged.basal,
-        sugarApsStatus = incoming.sugarApsStatus?.let { status ->
-            if (status.history == null) status.copy(history = prior?.sugarApsStatus?.history) else status
-        },
+        sugarApsStatus =
+            incoming.sugarApsStatus?.let { status ->
+                if (status.history == null) status.copy(history = prior?.sugarApsStatus?.history) else status
+            },
         capabilities = merged.capabilities + (if (glucose?.deltaMgDl != null) setOf(DataCapability.DELTA) else emptySet()) + (if (glucose?.trend != null && glucose.trend != Trend.UNKNOWN) setOf(DataCapability.TREND) else emptySet()),
         fieldProvenance = merged.fieldProvenance + (if (glucose?.trendOrigin == ValueProvenance.DERIVED) mapOf(CanonicalDataField.DELTA to ValueProvenance.DERIVED, CanonicalDataField.TREND to ValueProvenance.DERIVED) else emptyMap()),
         fieldSources = merged.fieldSources + (if (glucose?.deltaMgDl != null) mapOf(CanonicalDataField.DELTA to incoming.source) else emptyMap()),
