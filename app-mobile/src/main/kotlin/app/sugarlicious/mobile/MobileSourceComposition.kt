@@ -90,6 +90,7 @@ internal object MobileSourceComposition {
             device = therapy?.device,
             profile = therapy?.profile,
             therapyBridgeDisplaySemantics = therapy?.therapyBridgeDisplaySemantics,
+            sugarApsStatus = therapy?.sugarApsStatus,
             capabilities = cgmCapabilities + (therapy?.capabilities.orEmpty() - GLUCOSE_CAPABILITIES - DataCapability.PREDICTIONS) + (if (predictions.isNotEmpty()) setOf(DataCapability.PREDICTIONS) else emptySet()) + if (therapy?.insulin != null) setOf(DataCapability.IOB) else emptySet(),
             fieldProvenance = provenance,
             fieldSources = fields,
@@ -100,6 +101,9 @@ internal object MobileSourceComposition {
 internal fun mergeMobileSourceInput(previous: TherapyDisplayState?, incoming: TherapyDisplayState, now: Long): TherapyDisplayState {
     require(incoming.source in MOBILE_INPUT_SOURCES)
     val prior = previous?.takeIf { it.source == incoming.source }
+    val oldTimestamp = prior?.sugarApsStatus?.timestamp
+    val newTimestamp = incoming.sugarApsStatus?.timestamp
+    if (oldTimestamp != null && newTimestamp != null && newTimestamp < oldTimestamp) return prior
     val merged = DisplayHistoryAccumulator.merge(prior, incoming, now)
     var glucose = listOfNotNull(incoming.glucose, prior?.glucose).maxByOrNull { it.measuredAtEpochMs }
     if (glucose != null && incoming.source != DataSourceId.ANDROID_APS) {
@@ -110,6 +114,12 @@ internal fun mergeMobileSourceInput(previous: TherapyDisplayState?, incoming: Th
     }
     return merged.copy(
         glucose = glucose,
+        target = if (incoming.sugarApsStatus != null) incoming.target else merged.target,
+        loop = if (incoming.sugarApsStatus != null) incoming.loop else merged.loop,
+        basal = if (incoming.sugarApsStatus != null) incoming.basal else merged.basal,
+        sugarApsStatus = incoming.sugarApsStatus?.let { status ->
+            if (status.history == null) status.copy(history = prior?.sugarApsStatus?.history) else status
+        },
         capabilities = merged.capabilities + (if (glucose?.deltaMgDl != null) setOf(DataCapability.DELTA) else emptySet()) + (if (glucose?.trend != null && glucose.trend != Trend.UNKNOWN) setOf(DataCapability.TREND) else emptySet()),
         fieldProvenance = merged.fieldProvenance + (if (glucose?.trendOrigin == ValueProvenance.DERIVED) mapOf(CanonicalDataField.DELTA to ValueProvenance.DERIVED, CanonicalDataField.TREND to ValueProvenance.DERIVED) else emptyMap()),
         fieldSources = merged.fieldSources + (if (glucose?.deltaMgDl != null) mapOf(CanonicalDataField.DELTA to incoming.source) else emptyMap()),
@@ -123,7 +133,6 @@ private fun verifiedDifferentSensorSession(first: GlucoseSample, second: Glucose
 
 /** The display archive survives source selection; raw source caches remain isolated. */
 internal fun retainMobileDisplayHistory(previous: TherapyDisplayState?, current: TherapyDisplayState, now: Long): TherapyDisplayState {
-            sugarApsStatus = therapy?.sugarApsStatus,
     if (previous == null) return current
     val archiveCandidates =
         previous.glucoseHistory +
@@ -154,9 +163,6 @@ internal fun retainMobileDisplayHistory(previous: TherapyDisplayState?, current:
         }
     }
     val history = DisplayHistoryAccumulator.merge(previous, current, now)
-        sugarApsStatus = incoming.sugarApsStatus?.let { status ->
-            if (status.history == null) status.copy(history = prior?.sugarApsStatus?.history) else status
-        },
     return current.copy(
         glucoseHistory = CanonicalCgmHistory.merge(displayed, now, current.source, maxPoints = DisplayHistoryAccumulator.MAX_POINTS),
         therapyHistory = history.therapyHistory,

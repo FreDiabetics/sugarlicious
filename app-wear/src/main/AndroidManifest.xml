@@ -30,10 +30,10 @@
         <activity-alias android:name="app.sugarlicious.complications.OrbitHandsOpacityActivity" android:exported="true" android:targetActivity="app.sugarlicious.complications.WatchfaceHandsOpacityActivity" />
         <activity-alias android:name="app.sugarlicious.complications.ApexHandsOpacityActivity" android:exported="true" android:targetActivity="app.sugarlicious.complications.WatchfaceHandsOpacityActivity" />
         <provider android:name=".ProductMigrationProvider" android:authorities="${applicationId}.product-migration" android:exported="true" android:initOrder="1000" tools:ignore="ExportedContentProvider" />
-
-        <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
         <provider android:name=".TherapyStateProvider" android:authorities="app.sugarlicious.therapy"
             android:exported="true" android:permission="app.sugarlicious.permission.READ_THERAPY" />
+
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
         <meta-data android:name="com.google.android.wearable.marketplace.DEFAULT_WATCHFACE_VALIDATION_TOKEN" android:value="@string/default_wf_token" />
         <activity android:name=".WearSettingsActivity" android:exported="false" android:taskAffinity="" />
         <activity android:name=".WearActivity" android:exported="true" android:taskAffinity=""><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>

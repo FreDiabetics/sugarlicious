@@ -584,12 +584,12 @@ class StateDataLayerService : WearableListenerService() {
                     ),
             )
             store.save(merged)
+            TherapyStateProvider.notifyChange(applicationContext, old, merged)
             deliveryPreferences.edit {
                 putInt(STATE_PAYLOAD_SIZE, fingerprint.size)
                 putString(STATE_PAYLOAD_SHA256, fingerprint.sha256Hex)
             }
             getSharedPreferences("diagnostics", Context.MODE_PRIVATE)
-            TherapyStateProvider.notifyChange(applicationContext, old, merged)
                 .edit {
                     putLong("wearCommittedAt", System.currentTimeMillis())
                         .putString("wearEventId", delivery.eventId)

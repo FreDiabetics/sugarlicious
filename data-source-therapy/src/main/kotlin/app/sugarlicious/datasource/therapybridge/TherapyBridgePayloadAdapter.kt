@@ -16,9 +16,12 @@ object TherapyBridgePayloadAdapter {
         values: Map<String, Any?>,
         receivedAtEpochMs: Long,
     ): TherapyDisplayState? {
-        if (!TherapyPayloadValidator().isValid(values, receivedAtEpochMs)) return null
-        val value = values.number("glucoseMgdl") ?: return null
-        val measured = values.number("glucoseTimeStamp")?.toLong() ?: return null
+        val status = SugarApsStatusParser.parse(values, receivedAtEpochMs)
+        val hasGlucose = "glucoseMgdl" in values || "glucoseTimeStamp" in values
+        if (hasGlucose && !TherapyPayloadValidator().isValid(values, receivedAtEpochMs)) return null
+        if (!hasGlucose && status == null) return null
+        val value = values.number("glucoseMgdl")
+        val measured = values.number("glucoseTimeStamp")?.toLong() ?: requireNotNull(status).timestamp
         val trend = CanonicalTrendPolicy.fromDirection(values["slopeArrow"] as? String)
         val unit = if ((values["units"] as? String)?.startsWith("mmol", true) == true) GlucoseUnit.MMOL_L else GlucoseUnit.MG_DL
         val delta = values.number("deltaMgdl")
@@ -53,7 +56,6 @@ object TherapyBridgePayloadAdapter {
         val explicitLoopEnabled = values.boolean("loopEnabled")
         val explicitLoopStatus = (values["loopStatus"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
         val parsedTarget = TherapyBridgeTargetParser.parseTarget(suggestedPayload) ?: TherapyBridgeTargetParser.parseTarget(enactedPayload)
-        val status = SugarApsStatusParser.parse(values, receivedAtEpochMs)
         val targetValue = parsedTarget?.valueMgDl ?: values.number("targetBG")?.takeIf { it > 0 }
         val targetStart = values.number("tempTargetStart")?.toLong()?.takeIf { it > 0 }
         val targetDuration = values.number("tempTargetDurationInMinutes")?.toLong()?.takeIf { it > 0 }
@@ -70,7 +72,7 @@ object TherapyBridgePayloadAdapter {
         val rigBattery = values.number("rigBattery")?.toInt()?.takeIf { it in 0..100 }
         val caps =
             buildSet {
-                add(DataCapability.GLUCOSE)
+                if (hasGlucose) add(DataCapability.GLUCOSE)
                 if (trend !=
                     Trend.UNKNOWN
                 ) {
@@ -167,7 +169,7 @@ object TherapyBridgePayloadAdapter {
                 fun sourceIf(field: CanonicalDataField, present: Boolean) {
                     if (present) put(field, ValueProvenance.SOURCE)
                 }
-                put(CanonicalDataField.GLUCOSE, ValueProvenance.SOURCE)
+                sourceIf(CanonicalDataField.GLUCOSE, hasGlucose)
                 sourceIf(CanonicalDataField.TREND, trend != Trend.UNKNOWN)
                 sourceIf(CanonicalDataField.DELTA, delta != null)
                 sourceIf(CanonicalDataField.AVERAGE_DELTA, averageDelta != null)
@@ -224,7 +226,7 @@ object TherapyBridgePayloadAdapter {
             sugarApsStatus = status,
             glucoseHistory = status?.history?.glucose.orEmpty().map { GlucoseSample(it.mgdl, it.time) },
             therapyBridgeDisplaySemantics = TherapyBridgeDisplaySemantics(glucoseUnit = unit),
-            glucose =
+            glucose = value?.let {
                 GlucoseState(
                     value,
                     unit,
@@ -235,7 +237,8 @@ object TherapyBridgePayloadAdapter {
                     source = DataSourceId.ANDROID_APS,
                     receivedAtEpochMs = receivedAtEpochMs,
                     trendOrigin = if (trend == Trend.UNKNOWN) ValueProvenance.UNAVAILABLE else ValueProvenance.SOURCE,
-                ),
+                )
+            },
             targetHistory = status?.history?.targets.orEmpty().map {
                 TargetSample((it.low + it.high) / 2, it.time, it.time + it.durationMs, temporary = true)
             } + targetValue

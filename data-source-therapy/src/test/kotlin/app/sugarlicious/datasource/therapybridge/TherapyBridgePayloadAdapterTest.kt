@@ -4,6 +4,18 @@ import kotlin.test.*
 
 class TherapyBridgePayloadAdapterTest {
     @Test
+    fun `extended loop status without glucose does not create a reading`() {
+        val now = 1_800_000_000_000L
+        val values = mapOf("sugarliciousVersion" to 1, "statusTimestamp" to now, "loopEnabled" to false, "iob" to 1.5)
+        val state = assertNotNull(TherapyBridgePayloadAdapter.parse(values, now))
+        assertNull(state.glucose)
+        assertEquals(1.5, state.insulin?.totalIob)
+        assertEquals("off", state.loop?.status)
+        assertFalse(DataCapability.GLUCOSE in state.capabilities)
+        assertNull(TherapyBridgePayloadAdapter.parse(values + ("glucoseMgdl" to 125.0), now))
+    }
+
+    @Test
     fun `SugarAPS snapshot keeps extended carbs and separates requested SMB from delivery`() {
         val now = 1_800_000_000_000L
         val data = mapOf(
