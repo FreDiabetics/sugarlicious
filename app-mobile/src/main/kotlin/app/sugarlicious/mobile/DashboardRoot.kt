@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withTranslation
 import kotlin.math.abs
 
 /** The three pages share a single coordinate system. Only the viewport moves. */
@@ -94,10 +95,9 @@ internal class DashboardRoot(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val save = canvas.save()
-        canvas.translate(-position * width, 0f)
-        for (pool in lightPools) canvas.drawRect(0f, 0f, width * lightPools.size.toFloat(), height.toFloat(), pool)
-        canvas.restoreToCount(save)
+        canvas.withTranslation(-position * width, 0f) {
+            for (pool in lightPools) drawRect(0f, 0f, width * lightPools.size.toFloat(), height.toFloat(), pool)
+        }
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
@@ -123,6 +123,8 @@ internal class DashboardRoot(
         }
         return false
     }
+
+    override fun performClick(): Boolean = super.performClick()
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!dragging) return super.onTouchEvent(event)

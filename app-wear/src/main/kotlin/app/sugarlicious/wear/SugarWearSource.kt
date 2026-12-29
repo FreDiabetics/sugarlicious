@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
-import android.net.Uri
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import app.sugarlicious.model.DiagnosticSeverity
 import app.sugarlicious.model.Trend
 import app.sugarlicious.protocol.SugarWearSample
@@ -51,7 +51,7 @@ internal class SugarWearSource(
             previous = null
             try {
                 val node = Wearable.getNodeClient(context).localNode.await()
-                Wearable.getDataClient(context).deleteDataItems(Uri.parse("wear://${node.id}${SugarWearSnapshot.PATH}")).await()
+                Wearable.getDataClient(context).deleteDataItems("wear://${node.id}${SugarWearSnapshot.PATH}".toUri()).await()
                 preferences.edit { remove(PUBLISHED) }
             } catch (failure: CancellationException) {
                 throw failure
@@ -204,6 +204,6 @@ internal class SugarWearSource(
         private const val PACKAGE = "app.sugarwear"
         private const val AUTHORITY = "app.sugarwear.readings"
         private const val PERMISSION = "app.sugarwear.permission.READ_G7_DATA"
-        private val ROOT = Uri.parse("content://$AUTHORITY")
+        private val ROOT = "content://$AUTHORITY".toUri()
     }
 }
