@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="style">Stil</string>
+    <string name="style_solid_black">Einfarbig Schwarz</string>
+    <string name="style_solid_color">Einfarbig</string>
+    <string name="style_metallic">Metallisch</string>
+    <string name="color_solid_black">Farbe Schwarz</string>
+    <string name="color_solid_black_color_0" translatable="false">#FFFF8DF7</string>
+    <string name="color_solid_black_color_1" translatable="false">#FFFF3B3B</string>
+    <string name="color_solid_black_color_2" translatable="false">#FFFF610D</string>
+    <string name="color_solid_black_color_3" translatable="false">#FFFFEF22</string>
+    <string name="color_solid_black_color_4" translatable="false">#FFE8A62C</string>
+    <string name="color_solid_black_color_5" translatable="false">#FFA3FF39</string>
+    <string name="color_solid_black_color_6" translatable="false">#FF1BEF61</string>
+    <string name="color_solid_black_color_7" translatable="false">#FFBDEB64</string>
+    <string name="color_solid_black_color_8" translatable="false">#FF5CCDFF</string>
+    <string name="color_solid_black_color_9" translatable="false">#FF9FB6FF</string>
+    <string name="color_solid_black_color_10" translatable="false">#FFB988FF</string>
+    <string name="color_solid_black_color_11" translatable="false">#FFFAFAFA</string>
+    <string name="color_solid_color">Farbe Einfarbig</string>
+    <string name="color_solid_color_color_0" translatable="false">#FFEBC5E6</string>
+    <string name="color_solid_color_color_1" translatable="false">#FFF3C5C9</string>
+    <string name="color_solid_color_color_2" translatable="false">#FFEFD7BE</string>
+    <string name="color_solid_color_color_3" translatable="false">#FFEBDABE</string>
+    <string name="color_solid_color_color_4" translatable="false">#FFDEC8BA</string>
+    <string name="color_solid_color_color_5" translatable="false">#FFCED7C4</string>
+    <string name="color_solid_color_color_6" translatable="false">#FFC6D6CA</string>
+    <string name="color_solid_color_color_7" translatable="false">#FFDBE5DA</string>
+    <string name="color_solid_color_color_8" translatable="false">#FFC1CFE5</string>
+    <string name="color_solid_color_color_9" translatable="false">#FFCFC9E5</string>
+    <string name="color_solid_color_color_10" translatable="false">#FFDDC1E6</string>
+    <string name="color_solid_color_color_11" translatable="false">#FFE3E5E4</string>
+    <string name="color_solid_color_color_12" translatable="false">#FFCC4ECC</string>
+    <string name="color_solid_color_color_13" translatable="false">#FFBB254A</string>
+    <string name="color_solid_color_color_14" translatable="false">#FFEF6600</string>
+    <string name="color_solid_color_color_15" translatable="false">#FFCE8400</string>
+    <string name="color_solid_color_color_16" translatable="false">#FFA36426</string>
+    <string name="color_solid_color_color_17" translatable="false">#FF578E00</string>
+    <string name="color_solid_color_color_18" translatable="false">#FF05663E</string>
+    <string name="color_solid_color_color_19" translatable="false">#FF586624</string>
+    <string name="color_solid_color_color_20" translatable="false">#FF0040B2</string>
+    <string name="color_solid_color_color_21" translatable="false">#FF381493</string>
+    <string name="color_solid_color_color_22" translatable="false">#FF7E209C</string>
+    <string name="color_solid_color_color_23" translatable="false">#FF4F4F4F</string>
+    <string name="color_metallic">Farbe Metallisch</string>
+    <string name="color_metallic_color_0" translatable="false">#FF89237D</string>
+    <string name="color_metallic_color_1" translatable="false">#FF6D1E1E</string>
+    <string name="color_metallic_color_2" translatable="false">#FF863600</string>
+    <string name="color_metallic_color_3" translatable="false">#FF816221</string>
+    <string name="color_metallic_color_4" translatable="false">#FF665041</string>
+    <string name="color_metallic_color_5" translatable="false">#FF567425</string>
+    <string name="color_metallic_color_6" translatable="false">#FF3A4E36</string>
+    <string name="color_metallic_color_7" translatable="false">#FF4C4C2C</string>
+    <string name="color_metallic_color_8" translatable="false">#FF254456</string>
+    <string name="color_metallic_color_9" translatable="false">#FF283758</string>
+    <string name="color_metallic_color_10" translatable="false">#FF3A2C65</string>
+    <string name="color_metallic_color_11" translatable="false">#FF78416C</string>
+    <string name="color_metallic_color_12" translatable="false">#FF181818</string>
+    <string name="color_metallic_color_13">Metallisch 14</string>
+    <string name="color_metallic_color_14" translatable="false">#FFE3E3E3</string>
+    <string name="color_metallic_color_15">Metallisch 16</string>
+    <string name="hands">Zeiger</string>
+    <string name="hands_hands_1">Zeiger 1</string>
+    <string name="hands_hands_2">Zeiger 2</string>
+    <string name="night_mode">Nachtmodus</string>
+    <string name="night_mode_auto">Automatisch</string>
+    <string name="night_mode_on">Ein</string>
+    <string name="night_mode_off">Aus</string>
+    <string name="preset_0">Voreinstellung 1</string>
+    <string name="preset_1">Voreinstellung 2</string>
+    <string name="preset_2">Voreinstellung 3</string>
+    <string name="preset_3">Voreinstellung 4</string>
+    <string name="preset_4">Voreinstellung 5</string>
+    <string name="preset_5">Voreinstellung 6</string>
+    <string name="preset_6">Voreinstellung 7</string>
+    <string name="preset_7">Voreinstellung 8</string>
+    <string name="preset_8">Voreinstellung 9</string>
+    <string name="slot_arc">Glukoseverlauf</string>
+    <string name="slot_bottom">Unten</string>
+    <string name="slot_left">Links</string>
+    <string name="slot_right">Rechts</string>
+</resources>

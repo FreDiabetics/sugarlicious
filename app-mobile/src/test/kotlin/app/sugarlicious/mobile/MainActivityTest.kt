@@ -206,6 +206,85 @@ class MainActivityTest {
         }
     }
 
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun `dashboard overview and watch render with the shared background`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context
+            .getSharedPreferences("dashboard_ui", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("themeMode", "DARK")
+            .commit()
+        SugarliciousWatchFaceSelectionStore.write(context, 20)
+        val now = System.currentTimeMillis()
+        val samples = listOf(131, 135, 142, 144, 139, 131, 127, 123, 122, 118, 115, 109, 105, 104, 107, 111, 112, 115, 119, 122, 128, 134, 141, 148, 151, 154, 149, 140, 130, 124, 113, 106, 108, 112, 113, 118, 123)
+        val history =
+            samples.mapIndexed { index, value ->
+                app.sugarlicious.model.GlucoseSample(value.toDouble(), now - (samples.lastIndex - index) * 300_000L)
+            }
+        val state =
+            app.sugarlicious.model.TherapyDisplayState(
+                receivedAtEpochMs = now,
+                glucose =
+                    app.sugarlicious.model.GlucoseState(
+                        123.0,
+                        app.sugarlicious.model.GlucoseUnit.MG_DL,
+                        app.sugarlicious.model.Trend.FLAT,
+                        now,
+                        deltaMgDl = 5.0,
+                    ),
+                glucoseHistory = history,
+                insulin = app.sugarlicious.model.InsulinState(totalIob = 1.8),
+                carbs = app.sugarlicious.model.CarbState(cobGrams = 24.0),
+                basal = app.sugarlicious.model.BasalState(currentUnitsPerHour = .85),
+                therapyHistory =
+                    history.mapIndexed { index, sample ->
+                        app.sugarlicious.model.TherapyHistorySample(
+                            sample.measuredAtEpochMs,
+                            totalIob = 1.8 + (samples.lastIndex - index) * .06,
+                            cobGrams = 24.0 + (samples.lastIndex - index) * 1.4,
+                            basalUnitsPerHour = .85,
+                        )
+                    },
+            )
+        kotlinx.coroutines.runBlocking {
+            app.sugarlicious.storage
+                .TherapyStateStore(context)
+                .save(state)
+        }
+        val activity = createActivity().get()
+        val model = androidx.lifecycle.ViewModelProvider(activity)[DashboardViewModel::class.java]
+        awaitUiCondition(activity, "Overview received the sample") {
+            model.uiState.value.therapy
+                ?.glucose
+                ?.valueMgDl == 123.0
+        }
+        val root = activity.findViewById<View>(R.id.root)
+        val output = java.io.File("build/reports/menu-visual-qa").apply { mkdirs() }
+
+        fun capture(name: String) {
+            repeat(8) { settleUi(activity) }
+            val image = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                root.draw(android.graphics.Canvas(image))
+                java.io.File(output, "$name.png").outputStream().use {
+                    assertTrue(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally {
+                image.recycle()
+            }
+        }
+        capture("Overview")
+        activity.findViewById<View>(R.id.nav_watch).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(400, TimeUnit.MILLISECONDS)
+        repeat(24) {
+            settleUi(activity)
+            Thread.sleep(15)
+        }
+        capture("Watch")
+    }
+
     @Test fun `system accent changes navigation live and persists without changing theme mode`() {
         val controller = createActivity()
         val activity = controller.get()
@@ -326,14 +405,8 @@ class MainActivityTest {
         val root = activity.findViewById<ViewGroup>(R.id.dashboard_content)
         val heading = root.findViewWithTag<TextView>("settings_scroll_title")
         assertEquals(MobileSettingsStyle.text(false), heading.currentTextColor)
-        val styledTitle = heading.text as android.text.Spanned
-        assertTrue(
-            styledTitle.getSpans(0, styledTitle.length, android.text.style.ForegroundColorSpan::class.java).any {
-                it.foregroundColor ==
-                    app.sugarlicious.mobile.ui.theme.SugarliciousColors
-                        .argb(SugarliciousColorRole.BRAND_GREEN)
-            },
-        )
+        val styledTitle = android.text.SpannedString(heading.text)
+        assertTrue(styledTitle.getSpans(0, styledTitle.length, android.text.style.ForegroundColorSpan::class.java).isEmpty())
         openSettingsCategory(activity, "overview_graphs")
         val actual = activity.findViewById<android.widget.Switch>(R.id.dashboard_compact_switch)
         val expected = mobileSettingsSwitch(activity, actual.isChecked) {}
@@ -824,6 +897,32 @@ class MainActivityTest {
         assertEquals(View.GONE, activity.findViewById<View>(R.id.top_app_bar).visibility)
         openSettings(activity)
         assertEquals(expected, categories())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `dashboard swipe moves the shared background and settles on the adjacent page`() {
+        val controller = createActivity()
+        val activity = controller.get()
+        val root = activity.findViewById<DashboardRoot>(R.id.root)
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1080, 2400)
+        val scroll = activity.findViewById<View>(R.id.dashboard_scroll)
+
+        fun touch(action: Int, x: Float) {
+            val event = android.view.MotionEvent.obtain(0, 10, action, x, 120f, 0)
+            try {
+                root.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+        touch(android.view.MotionEvent.ACTION_DOWN, 840f)
+        touch(android.view.MotionEvent.ACTION_MOVE, 700f)
+        touch(android.view.MotionEvent.ACTION_MOVE, 300f)
+        assertTrue(scroll.translationX < 0f)
+        touch(android.view.MotionEvent.ACTION_UP, 300f)
+        assertTrue(activity.findViewById<View>(R.id.nav_watch).isSelected)
         controller.pause().stop().destroy()
     }
 

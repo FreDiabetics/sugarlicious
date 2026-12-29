@@ -123,11 +123,6 @@ val analogWatchFaceApk =
         "watchfaces/sugarlicious-analog/build/outputs/apk/release/sugarlicious-analog-release.apk",
     )
 val validatorDirectory = rootProject.layout.buildDirectory.dir("watchface-push/tools")
-val orbitWatchFaceApk =
-    rootProject.layout.projectDirectory.file(
-        "watchfaces/sugarlicious-orbit/build/outputs/apk/release/sugarlicious-orbit-release.apk",
-    )
-
 val prepareAnalogWatchFace =
     tasks.register<PrepareDefaultWatchFaceTask>("prepareAnalogWatchFace") {
         dependsOn(
@@ -145,27 +140,38 @@ val prepareAnalogWatchFace =
         tokenResourceName.set("default_wf_token")
     }
 
-val prepareOrbitWatchFace =
-    tasks.register<PrepareDefaultWatchFaceTask>("prepareOrbitWatchFace") {
-        dependsOn(":watchfaces:sugarlicious-orbit:assembleRelease", ":prepareWatchFaceValidatorCli")
-        watchFaceApk.set(orbitWatchFaceApk)
-        validatorJars.from(rootProject.fileTree(validatorDirectory) { include("validator-push-cli-*.jar") })
-        outputApk.set(generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_orbit.apk") })
-        outputTokenResource.set(generatedWatchFaceAssets.map { it.file("watchfaces/sugarlicious_orbit_token.txt") })
-        tokenResourceName.set("")
+val selectableWatchFaces =
+    listOf(
+        "sugarlicious-orbit",
+        "sugarlicious-apex2",
+        "sugarlicious-orbit2",
+        "sugarlicious-vigil",
+        "sugarlicious-axis",
+        "sugarlicious-pulse",
+        "sugarlicious-atlas",
+        "sugarlicious-aktiv",
+        "sugarlicious-tinte",
+        "sugarlicious-simpleultra",
+        "sugarlicious-aapsv4",
+    ).map { module ->
+        val asset = module.replace('-', '_')
+        tasks.register<PrepareDefaultWatchFaceTask>("prepareWatchFace_$asset") {
+            dependsOn(":watchfaces:$module:assembleRelease", ":prepareWatchFaceValidatorCli")
+            watchFaceApk.set(rootProject.file("watchfaces/$module/build/outputs/apk/release/$module-release.apk"))
+            validatorJars.from(rootProject.fileTree(validatorDirectory) { include("validator-push-cli-*.jar") })
+            outputApk.set(generatedWatchFaceAssets.map { it.file("watchfaces/$asset.apk") })
+            outputTokenResource.set(generatedWatchFaceAssets.map { it.file("watchfaces/${asset}_token.txt") })
+            tokenResourceName.set("")
+        }
     }
 
 tasks.configureEach {
     if (
-        name != prepareAnalogWatchFace.name &&
-        name != prepareOrbitWatchFace.name &&
-        (
-            name.contains("Assets") ||
-                name.contains("Resources") ||
-                name.endsWith("SourceSetPaths")
-        )
+        name.contains("Assets") ||
+        name.contains("Resources") ||
+        name.endsWith("SourceSetPaths")
     ) {
-        dependsOn(prepareAnalogWatchFace, prepareOrbitWatchFace)
+        dependsOn(prepareAnalogWatchFace, selectableWatchFaces)
     }
 }
 

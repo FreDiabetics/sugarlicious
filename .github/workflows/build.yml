@@ -116,6 +116,16 @@ jobs:
           :watchfaces:test-wff:assembleRelease
           :watchfaces:sugarlicious-analog:assembleRelease
           :watchfaces:sugarlicious-orbit:assembleRelease
+          :watchfaces:sugarlicious-apex2:assembleRelease
+          :watchfaces:sugarlicious-orbit2:assembleRelease
+          :watchfaces:sugarlicious-vigil:assembleRelease
+          :watchfaces:sugarlicious-axis:assembleRelease
+          :watchfaces:sugarlicious-pulse:assembleRelease
+          :watchfaces:sugarlicious-atlas:assembleRelease
+          :watchfaces:sugarlicious-aktiv:assembleRelease
+          :watchfaces:sugarlicious-tinte:assembleRelease
+          :watchfaces:sugarlicious-simpleultra:assembleRelease
+          :watchfaces:sugarlicious-aapsv4:assembleRelease
 
       - name: Upload Android widget visual QA previews
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

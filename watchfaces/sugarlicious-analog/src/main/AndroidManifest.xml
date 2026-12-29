@@ -6,7 +6,7 @@
         android:fullBackupContent="false"
         android:hasCode="false"
         android:icon="@drawable/apex_catalog_preview"
-        android:label="ApeX"
+        android:label="ApeX Classic"
         android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
         <property android:name="com.google.wear.watchface.format.version" android:value="4" />

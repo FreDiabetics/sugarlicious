@@ -34,6 +34,18 @@ class MobileDataLayerService : WearableListenerService() {
         super.onCreate()
     }
 
+    override fun onDataChanged(events: com.google.android.gms.wearable.DataEventBuffer) {
+        for (event in events) {
+            if (event.type != com.google.android.gms.wearable.DataEvent.TYPE_CHANGED ||
+                event.dataItem.uri.path != app.sugarlicious.protocol.SugarWearSnapshot.PATH
+            ) {
+                continue
+            }
+            val bytes = event.dataItem.data ?: continue
+            scope.launch { acceptSugarWearSnapshot(applicationContext, bytes) }
+        }
+    }
+
     override fun onMessageReceived(event: MessageEvent) {
         recordWatchContact(applicationContext)
         when (event.path) {
@@ -173,6 +185,11 @@ internal fun readWatchConfig(context: Context): WatchConfig {
         // Mobile is intentionally AndroidAPS-only. Do not leak a removed legacy source choice
         // into Wear configuration before the next AAPS payload has had a chance to migrate it.
         dataSource = WatchDataSource.PHONE,
+        sugarWearSubscription =
+            MobileSourceConfigurationStore
+                .read(context)
+                .takeIf { MobileGlucoseSource.SUGARWEAR in it.enabledGlucoseSources }
+                ?.sugarWearSubscription,
         showTherapyStats = preferences.getBoolean("showDetails", true),
         graphColors =
             WatchGraphColors(

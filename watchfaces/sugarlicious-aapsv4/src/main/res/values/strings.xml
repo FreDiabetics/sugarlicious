@@ -1,0 +1,5 @@
+<resources>
+    <string name="hand_style_label">Zeiger</string>
+    <string name="hand_style_digital">Digital</string>
+    <string name="hand_style_balance">Analoge Balance</string>
+</resources>

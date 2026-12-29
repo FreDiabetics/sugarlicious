@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <property android:name="com.google.wear.watchface.format.version"
+            android:value="4" tools:replace="android:value" />
+    </application>
+</manifest>

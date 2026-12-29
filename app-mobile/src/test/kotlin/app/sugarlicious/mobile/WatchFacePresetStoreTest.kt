@@ -24,7 +24,7 @@ class WatchFacePresetStoreTest {
 
     @Test
     fun `preset list stays aligned with every Sugarlicious watch face`() {
-        assertEquals(listOf(0, 2), WatchFacePresetStore.supportedFaceIndices)
+        assertEquals(listOf(0, 2) + (20..29), WatchFacePresetStore.supportedFaceIndices)
         assertEquals(sugarliciousWatchFaceCards.size, WatchFacePresetStore.readAll(context).size)
         assertEquals(List(sugarliciousWatchFaceCards.size) { emptyList<Int>() }, WatchFacePresetStore.readAll(context))
     }

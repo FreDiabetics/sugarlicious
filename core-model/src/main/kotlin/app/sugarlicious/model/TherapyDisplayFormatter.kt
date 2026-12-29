@@ -143,6 +143,7 @@ object TherapyDisplayFormatter {
     fun sourceName(source: DataSourceId?): String =
         when (source) {
             DataSourceId.DEXCOM_G7_WATCH -> "Watch Direct"
+            DataSourceId.SUGARWEAR -> "SugarWear"
             DataSourceId.ANDROID_APS -> "AndroidAPS"
             DataSourceId.DEXCOM_G7_APP -> "Dexcom G7 App"
             DataSourceId.DEXCOM_SHARE -> "Dexcom Share"

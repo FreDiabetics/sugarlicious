@@ -17,7 +17,7 @@ internal fun settingsScrollHeaderState(scrollDp: Float, titleHeightDp: Float, fi
         titleAlpha = (1f - pastHeader / 8f).coerceIn(0f, 1f),
         titleOffsetDp = collapseDistance * .5f * progress,
         backCircleAlpha = (1f - (firstCardTopDp - compactHeightDp - scroll) / 24f).coerceIn(0f, 1f),
-        titleScale = 1f - (1f - 20f / 34f) * progress,
+        titleScale = 1f - (1f - 20f / 32f) * progress,
         collapseFraction = progress,
     )
 }

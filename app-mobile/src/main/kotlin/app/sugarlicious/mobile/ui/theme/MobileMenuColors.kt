@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.sugarlicious.mobile.MobileSettingsStyle
 import app.sugarlicious.mobile.R
 import org.json.JSONArray
 import org.json.JSONException
@@ -56,41 +57,41 @@ internal fun mobileMenuScheme(context: Context, dark: Boolean): ColorScheme {
     val system = if (context.systemAccentEnabled()) systemAccent(context, dark) else null
     val accent = system ?: sageAccent(context, dark)
     val ink = if (accent.luminance() > .179f) Color.Black else Color.White
-    val text = if (dark) Color.White else Color.Black
+    val text = Color(MobileSettingsStyle.text(!dark))
     val neutral =
         if (dark) {
             darkColorScheme(
-                background = Color.Black,
-                surface = Color.Black,
+                background = Color(MobileSettingsStyle.page(!dark)),
+                surface = Color(MobileSettingsStyle.card(!dark)),
                 surfaceDim = Color(0xFF141414),
                 surfaceBright = Color(0xFF393939),
                 surfaceContainerLowest = Color(0xFF101010),
                 surfaceContainerLow = Color(0xFF171717),
-                surfaceContainer = Color(0xFF1D1D1D),
-                surfaceContainerHigh = Color(0xFF262626),
+                surfaceContainer = Color(MobileSettingsStyle.card(false)),
+                surfaceContainerHigh = Color(MobileSettingsStyle.action(false)),
                 surfaceContainerHighest = Color(0xFF303030),
                 surfaceVariant = Color(0xFF454545),
                 inverseSurface = Color(0xFFE6E6E6),
                 inverseOnSurface = Color.Black,
                 outline = Color(0xFF929292),
-                outlineVariant = Color(0xFF444444),
+                outlineVariant = Color(MobileSettingsStyle.divider(false)),
             )
         } else {
             lightColorScheme(
-                background = Color.White,
-                surface = Color.White,
+                background = Color(MobileSettingsStyle.page(!dark)),
+                surface = Color(MobileSettingsStyle.card(!dark)),
                 surfaceDim = Color(0xFFDDDDDD),
                 surfaceBright = Color.White,
                 surfaceContainerLowest = Color.White,
                 surfaceContainerLow = Color(0xFFF7F7F7),
-                surfaceContainer = Color(0xFFF1F1F1),
-                surfaceContainerHigh = Color(0xFFEAEAEA),
+                surfaceContainer = Color(MobileSettingsStyle.card(true)),
+                surfaceContainerHigh = Color(MobileSettingsStyle.action(true)),
                 surfaceContainerHighest = Color(0xFFE2E2E2),
                 surfaceVariant = Color(0xFFE8E8E8),
                 inverseSurface = Color(0xFF303030),
                 inverseOnSurface = Color.White,
                 outline = Color(0xFF777777),
-                outlineVariant = Color(0xFFCCCCCC),
+                outlineVariant = Color(MobileSettingsStyle.divider(true)),
             )
         }
     val container = lerp(neutral.surfaceContainer, accent, if (dark) .26f else .14f)
@@ -110,7 +111,7 @@ internal fun mobileMenuScheme(context: Context, dark: Boolean): ColorScheme {
         onTertiaryContainer = text,
         onBackground = text,
         onSurface = text,
-        onSurfaceVariant = if (dark) Color(0xFFC9C9C9) else Color(0xFF606060),
+        onSurfaceVariant = Color(MobileSettingsStyle.secondary(!dark)),
         surfaceTint = Color.Transparent,
     )
 }

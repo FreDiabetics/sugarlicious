@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -169,7 +170,7 @@ internal fun OneUiWidgetColorPicker(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(22.dp))
-                                    .background(if (active) lerp(colors.card, colors.accent, if (colors.page == Color.Black) .27f else .19f) else Color.Transparent)
+                                    .background(if (active) lerp(colors.card, colors.accent, if (colors.page.luminance() < .5f) .27f else .19f) else Color.Transparent)
                                     .semantics { this.selected = active }
                                     .oneUiPress(RoundedCornerShape(22.dp), role = Role.Tab) { model.setSpectrum(index == 1) }
                                     .padding(vertical = 8.dp),
@@ -183,7 +184,7 @@ internal fun OneUiWidgetColorPicker(
                     } else {
                         PickerSwatches(selected.argb, colors) { update(selected.swatch(it)) }
                     }
-                    Text("Transparenz ${(100 - selected.opacity * 100).roundToInt()} %", color = colors.secondary, fontSize = 14.sp)
+                    Text("Transparenz ${(100 - selected.opacity * 100).roundToInt()} %", color = colors.secondary, style = oneUiMenuTypography.bodyMedium)
                     AlphaPicker(Color(selected.argb).copy(alpha = 1f), selected.opacity) { update(selected.opacity(it)) }
                     OutlinedTextField(
                         value = hex,

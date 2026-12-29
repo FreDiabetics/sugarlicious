@@ -1480,8 +1480,8 @@ internal fun WidgetSettingsSection(
     modifier: Modifier = Modifier,
     content: @androidx.compose.runtime.Composable () -> Unit,
 ) {
-    Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(30.dp), modifier = modifier.fillMaxWidth().settingsSnapHeading(title)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp), modifier = modifier.fillMaxWidth().settingsSnapHeading(title)) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = OneUiWidgetStyle.primary, fontWeight = FontWeight.Bold, style = oneUiMenuTypography.titleMedium)
             androidx.compose.material3.HorizontalDivider(color = OneUiWidgetStyle.secondary.copy(alpha = .16f))
             content()
@@ -1496,8 +1496,8 @@ private fun WidgetColorSetting(
     onEdit: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().oneUiPress(RoundedCornerShape(16.dp), onClick = onEdit), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = OneUiWidgetStyle.primary, fontSize = 18.sp, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).oneUiPress(RoundedCornerShape(16.dp), onClick = onEdit), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.bodyLarge, modifier = Modifier.weight(1f))
             Box(
                 Modifier
                     .width(26.dp)

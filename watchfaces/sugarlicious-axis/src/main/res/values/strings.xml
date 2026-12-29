@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="color">Farbe</string>
+    <string name="clocktype">Uhrentyp</string>
+    <string name="font">Schriftart</string>
+    <string name="bg_color">Hintergrund</string>
+    <string name="complication_color">Komplikationsfarbe</string>
+    <string name="clock_digital">Digital</string>
+    <string name="clock_analog">Analog</string>
+    <string name="color_color_1">1</string>
+    <string name="color_color_2">2</string>
+    <string name="color_color_3">3</string>
+    <string name="color_color_4">4</string>
+    <string name="color_color_5">5</string>
+    <string name="color_color_6">6</string>
+    <string name="color_color_7">7</string>
+    <string name="color_color_8">8</string>
+    <string name="color_color_9">9</string>
+    <string name="color_color_10">10</string>
+    <string name="color_color_11">11</string>
+    <string name="color_color_12">12</string>
+    <string name="color_color_13">13</string>
+    <string name="color_color_14">14</string>
+    <string name="color_color_15">15</string>
+    <string name="color_color_16">16</string>
+    <string name="color_color_17">17</string>
+    <string name="color_color_18">18</string>
+    <string name="slot_1">Links</string>
+    <string name="slot_2">Datum</string>
+    <string name="slot_3">Schritte</string>
+    <string name="graph_title">Glukoseverlauf</string>
+</resources>

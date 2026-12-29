@@ -104,6 +104,18 @@ class GraphImageDensityTest {
     }
 
     @Test
+    fun `new Orbit keeps its target range separate from classic graph layers`() {
+        val service = Robolectric.buildService(NativeOrbitTargetGraphComplication::class.java).create().get()
+        val data = service.getPreviewData(ComplicationType.LONG_TEXT) as LongTextComplicationData
+        val image = requireNotNull(data.monochromaticImage)
+        val bitmap = (image.image.loadDrawable(service) as BitmapDrawable).bitmap
+        val profile = WatchfaceGraphProfile.ORBIT
+        assertEquals(profile.width, bitmap.width)
+        assertEquals(profile.height * 5, bitmap.height)
+        assertTrue((profile.height * 4 until bitmap.height).any { y -> Color.alpha(bitmap.getPixel(bitmap.width / 2, y)) > 0 })
+    }
+
+    @Test
     fun `fixed size graph bitmap does not magnify dots when device density increases`() {
         try {
             val normal = whitePixels(preview("mdpi"))

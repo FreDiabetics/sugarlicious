@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?><WatchFace clipShape="CIRCLE" height="450" width="450">
+    <Metadata key="CLOCK_TYPE" value="ANALOG"/>
+    <Metadata key="PREVIEW_TIME" value="10:08:32"/>
+    <UserConfigurations>
+        <BooleanConfiguration defaultValue="FALSE" displayName="hands_visibility" highlight="editor_display_highlight" icon="editor_display_icon" id="showHands" screenReaderText="hands_visibility"/>
+        <BooleanConfiguration defaultValue="TRUE" displayName="digital_time_visibility" highlight="editor_digital_highlight" icon="editor_digital_icon" id="showDigitalTime" screenReaderText="digital_time_visibility"/>
+        <ListConfiguration defaultValue="1" displayName="hand_style_label" highlight="editor_hands_highlight" icon="editor_hands_icon" id="handStyle" screenReaderText="hand_style_label"><ListOption displayName="hand_style_transparent" id="1" screenReaderText="hand_style_transparent"/><ListOption displayName="hand_style_orbit_four" icon="orbit_hand_preview_18" id="3" screenReaderText="hand_style_orbit_four"/></ListConfiguration><BooleanConfiguration defaultValue="TRUE" displayName="seconds_visibility" highlight="editor_seconds_highlight" icon="editor_seconds_icon" id="showSecondHand" screenReaderText="seconds_visibility"/>
+        <ColorConfiguration defaultValue="red" displayName="seconds_color" highlight="editor_seconds_highlight" icon="editor_seconds_icon" id="secondColor" screenReaderText="seconds_color">
+            <ColorOption colors="#FFFF3B30" displayName="seconds_red" id="red" screenReaderText="seconds_red"/>
+            <ColorOption colors="#FF9E9E9E" displayName="seconds_gray" id="gray" screenReaderText="seconds_gray"/>
+        </ColorConfiguration>
+        <BooleanConfiguration defaultValue="TRUE" displayName="minute_markers_visibility" highlight="editor_minute_markers_highlight" icon="editor_minute_markers_icon" id="showMinuteMarkers" screenReaderText="minute_markers_visibility"/>
+        <BooleanConfiguration defaultValue="TRUE" displayName="hour_markers_visibility" highlight="editor_hour_markers_highlight" icon="editor_hour_markers_icon" id="showHourMarkers" screenReaderText="hour_markers_visibility"/>
+        <ListConfiguration defaultValue="close" displayName="marker_set" highlight="editor_markers_highlight" icon="editor_markers_icon" id="markerSet" screenReaderText="marker_set">
+            <ListOption displayName="markers_close" id="close" screenReaderText="markers_close"/>
+            <ListOption displayName="markers_wide" id="wide" screenReaderText="markers_wide"/>
+        </ListConfiguration>
+        <ColorConfiguration defaultValue="original" displayName="minute_marker_color" highlight="editor_minute_markers_highlight" icon="editor_minute_markers_icon" id="minuteMarkerColor" screenReaderText="minute_marker_color">
+            <ColorOption colors="#FF2B2B2B" displayName="marker_original" id="original" screenReaderText="marker_original"/>
+            <ColorOption colors="#FFFFFFFF" displayName="marker_gray_0" id="gray0" screenReaderText="marker_gray_0"/>
+            <ColorOption colors="#FFE6E6E6" displayName="marker_gray_1" id="gray1" screenReaderText="marker_gray_1"/>
+            <ColorOption colors="#FFCCCCCC" displayName="marker_gray_2" id="gray2" screenReaderText="marker_gray_2"/>
+            <ColorOption colors="#FFB3B3B3" displayName="marker_gray_3" id="gray3" screenReaderText="marker_gray_3"/>
+            <ColorOption colors="#FF999999" displayName="marker_gray_4" id="gray4" screenReaderText="marker_gray_4"/>
+            <ColorOption colors="#FF808080" displayName="marker_gray_5" id="gray5" screenReaderText="marker_gray_5"/>
+            <ColorOption colors="#FF666666" displayName="marker_gray_6" id="gray6" screenReaderText="marker_gray_6"/>
+            <ColorOption colors="#FF4D4D4D" displayName="marker_gray_7" id="gray7" screenReaderText="marker_gray_7"/>
+            <ColorOption colors="#FF333333" displayName="marker_gray_8" id="gray8" screenReaderText="marker_gray_8"/>
+            <ColorOption colors="#FF1A1A1A" displayName="marker_gray_9" id="gray9" screenReaderText="marker_gray_9"/>
+            <ColorOption colors="#FF000000" displayName="marker_gray_10" id="gray10" screenReaderText="marker_gray_10"/>
+        </ColorConfiguration>
+        <ColorConfiguration defaultValue="original" displayName="hour_marker_color" highlight="editor_hour_markers_highlight" icon="editor_hour_markers_icon" id="hourMarkerColor" screenReaderText="hour_marker_color">
+            <ColorOption colors="#FF282828" displayName="marker_original" id="original" screenReaderText="marker_original"/>
+            <ColorOption colors="#FFFFFFFF" displayName="marker_gray_0" id="gray0" screenReaderText="marker_gray_0"/>
+            <ColorOption colors="#FFE6E6E6" displayName="marker_gray_1" id="gray1" screenReaderText="marker_gray_1"/>
+            <ColorOption colors="#FFCCCCCC" displayName="marker_gray_2" id="gray2" screenReaderText="marker_gray_2"/>
+            <ColorOption colors="#FFB3B3B3" displayName="marker_gray_3" id="gray3" screenReaderText="marker_gray_3"/>
+            <ColorOption colors="#FF999999" displayName="marker_gray_4" id="gray4" screenReaderText="marker_gray_4"/>
+            <ColorOption colors="#FF808080" displayName="marker_gray_5" id="gray5" screenReaderText="marker_gray_5"/>
+            <ColorOption colors="#FF666666" displayName="marker_gray_6" id="gray6" screenReaderText="marker_gray_6"/>
+            <ColorOption colors="#FF4D4D4D" displayName="marker_gray_7" id="gray7" screenReaderText="marker_gray_7"/>
+            <ColorOption colors="#FF333333" displayName="marker_gray_8" id="gray8" screenReaderText="marker_gray_8"/>
+            <ColorOption colors="#FF1A1A1A" displayName="marker_gray_9" id="gray9" screenReaderText="marker_gray_9"/>
+            <ColorOption colors="#FF000000" displayName="marker_gray_10" id="gray10" screenReaderText="marker_gray_10"/>
+        </ColorConfiguration>
+    </UserConfigurations>
+    <Scene backgroundColor="#FF000000">
+        <Group height="450" name="vigil-perimeter-markers" width="450" x="0" y="0">
+            <Condition>
+                <Expressions>
+                    <Expression name="handsVisible">[CONFIGURATION.showHands] == "TRUE"</Expression>
+                </Expressions>
+                <Compare expression="handsVisible">
+                    <Condition>
+                        <Expressions>
+                            <Expression name="minuteVisible">[CONFIGURATION.showMinuteMarkers] == "TRUE"</Expression>
+                        </Expressions>
+                        <Compare expression="minuteVisible">
+                            <Condition>
+                                <Expressions>
+                                    <Expression name="minuteclose">[CONFIGURATION.markerSet] == "close"</Expression>
+                                </Expressions>
+                                <Compare expression="minuteclose">
+                                    <PartImage height="450" tintColor="[CONFIGURATION.minuteMarkerColor.0]" width="450" x="0" y="0">
+                                        <Variant mode="AMBIENT" target="alpha" value="110"/>
+                                        <Image resource="vigil_minutemarkers_close"/>
+                                    </PartImage>
+                                </Compare>
+                            </Condition>
+                            <Condition>
+                                <Expressions>
+                                    <Expression name="minutewide">[CONFIGURATION.markerSet] == "wide"</Expression>
+                                </Expressions>
+                                <Compare expression="minutewide">
+                                    <PartImage height="450" tintColor="[CONFIGURATION.minuteMarkerColor.0]" width="450" x="0" y="0">
+                                        <Variant mode="AMBIENT" target="alpha" value="110"/>
+                                        <Image resource="vigil_minutemarkers_wide"/>
+                                    </PartImage>
+                                </Compare>
+                            </Condition>
+                        </Compare>
+                    </Condition>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="hourVisible">[CONFIGURATION.showHourMarkers] == "TRUE"</Expression>
+                        </Expressions>
+                        <Compare expression="hourVisible">
+                            <Condition>
+                                <Expressions>
+                                    <Expression name="hourclose">[CONFIGURATION.markerSet] == "close"</Expression>
+                                </Expressions>
+                                <Compare expression="hourclose">
+                                    <PartImage height="450" tintColor="[CONFIGURATION.hourMarkerColor.0]" width="450" x="0" y="0">
+                                        <Variant mode="AMBIENT" target="alpha" value="110"/>
+                                        <Image resource="vigil_hourmarkers_close"/>
+                                    </PartImage>
+                                </Compare>
+                            </Condition>
+                            <Condition>
+                                <Expressions>
+                                    <Expression name="hourwide">[CONFIGURATION.markerSet] == "wide"</Expression>
+                                </Expressions>
+                                <Compare expression="hourwide">
+                                    <PartImage height="450" tintColor="[CONFIGURATION.hourMarkerColor.0]" width="450" x="0" y="0">
+                                        <Variant mode="AMBIENT" target="alpha" value="110"/>
+                                        <Image resource="vigil_hourmarkers_wide"/>
+                                    </PartImage>
+                                </Compare>
+                            </Condition>
+                        </Compare>
+                    </Condition>
+                </Compare>
+            </Condition>
+        </Group>
+        <ComplicationSlot displayName="Vigil glucose" height="108" isCustomizable="FALSE" slotId="0" supportedTypes="SMALL_IMAGE EMPTY" width="340" x="90" y="28">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchHeaderComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="108" width="340" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <Condition>
+                    <Expressions>
+                        <Expression name="digitalLayout">[CONFIGURATION.showHands] == "FALSE"</Expression>
+                    </Expressions>
+                    <Compare expression="digitalLayout">
+                        <PartImage height="108" width="340" x="0" y="0">
+                            <Variant mode="AMBIENT" target="alpha" value="0"/>
+                            <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                        </PartImage>
+                        <PartImage alpha="0" height="108" width="340" x="0" y="0">
+                            <Variant mode="AMBIENT" target="alpha" value="255"/>
+                            <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/>
+                        </PartImage>
+                    </Compare>
+                </Condition>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <ComplicationSlot displayName="Vigil glucose graph" height="285" isCustomizable="FALSE" slotId="1" supportedTypes="SMALL_IMAGE EMPTY" width="450" x="0" y="140">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchGraphComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="285" width="450" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <PartImage height="285" width="450" x="0" y="0">
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                </PartImage>
+                <PartImage alpha="0" height="285" width="450" x="0" y="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255"/>
+                    <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/>
+                </PartImage>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <ComplicationSlot displayName="Vigil scale and age" height="34" isCustomizable="FALSE" slotId="2" supportedTypes="SMALL_IMAGE EMPTY" width="180" x="40" y="146">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchStatusComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="34" width="180" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <PartImage height="34" width="180" x="0" y="0">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <ComplicationSlot displayName="Vigil clock" height="78" isCustomizable="FALSE" slotId="5" supportedTypes="SMALL_IMAGE EMPTY" width="270" x="90" y="347">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchClockComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="78" width="270" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <Condition>
+                    <Expressions>
+                        <Expression name="digitalTimeVisible">[CONFIGURATION.showDigitalTime] == "TRUE" &amp;&amp; [CONFIGURATION.showHands] == "FALSE"</Expression>
+                    </Expressions>
+                    <Compare expression="digitalTimeVisible">
+                        <Group height="78" name="vigil-digital-time" width="270" x="0" y="0">
+                            <PartImage height="78" width="270" x="0" y="0">
+                                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                            </PartImage>
+                            <PartImage alpha="0" height="78" width="270" x="0" y="0">
+                                <Variant mode="AMBIENT" target="alpha" value="255"/>
+                                <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/>
+                            </PartImage>
+                        </Group>
+                    </Compare>
+                </Condition>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <ComplicationSlot displayName="Vigil analog glucose" height="450" isCustomizable="FALSE" slotId="9" supportedTypes="SMALL_IMAGE EMPTY" width="450" x="0" y="0">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchAnalogHeaderComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="450" width="450" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <Condition>
+                    <Expressions>
+                        <Expression name="analogLayout">[CONFIGURATION.showHands] == "TRUE"</Expression>
+                    </Expressions>
+                    <Compare expression="analogLayout">
+                        <Condition>
+                            <Expressions>
+                                <Expression name="analogclose">[CONFIGURATION.markerSet] == "close"</Expression>
+                            </Expressions>
+                            <Compare expression="analogclose">
+                                <PartImage alpha="255" height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                                </PartImage>
+                                <PartImage alpha="0" height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="255"/>
+                                    <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/>
+                                </PartImage>
+                            </Compare>
+                        </Condition>
+                        <Condition>
+                            <Expressions>
+                                <Expression name="analogwide">[CONFIGURATION.markerSet] == "wide"</Expression>
+                            </Expressions>
+                            <Compare expression="analogwide">
+                                <PartImage alpha="255" height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                                </PartImage>
+                                <PartImage alpha="0" height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="255"/>
+                                    <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/>
+                                </PartImage>
+                            </Compare>
+                        </Condition>
+                    </Compare>
+                </Condition>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <ComplicationSlot displayName="Vigil hands" height="450" isCustomizable="FALSE" slotId="7" supportedTypes="SMALL_IMAGE EMPTY" width="450" x="0" y="0">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchHandsComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="450" width="450" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <Group height="450" name="vigil-hands-visibility" width="450" x="0" y="0">
+                    <Condition>
+                        <Expressions>
+                            <Expression name="handsVisible">[CONFIGURATION.showHands] == "TRUE"</Expression>
+                        </Expressions>
+                        <Compare expression="handsVisible">
+                            <Group height="450" name="vigil-native-hands" width="450" x="0" y="0">
+                                <Variant mode="AMBIENT" target="alpha" value="160"/>
+                                <PartImage height="450" renderMode="MASK" width="450" x="0" y="0">
+                                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                                </PartImage><Condition><Expressions><Expression name="vigil_transparent_hands">[CONFIGURATION.handStyle] == "1"</Expression><Expression name="vigil_orbit_hands">[CONFIGURATION.handStyle] == "3"</Expression></Expressions><Compare expression="vigil_transparent_hands"><Group height="450" name="vigil-transparent-hands" width="450" x="0" y="0">
+                                <AnalogClock height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                                    <HourHand height="450" pivotX="0.5" pivotY="0.5" resource="hour_hand_transparent" tintColor="#A0000000" width="450" x="2" y="3"/>
+                                    <MinuteHand height="450" pivotX="0.5" pivotY="0.5" resource="minute_hand_transparent" tintColor="#A0000000" width="450" x="2" y="3"/>
+                                </AnalogClock>
+                                <AnalogClock height="450" width="450" x="0" y="0">
+                                    <HourHand height="450" pivotX="0.5" pivotY="0.5" resource="hour_hand_transparent" width="450" x="0" y="0"/>
+                                    <MinuteHand height="450" pivotX="0.5" pivotY="0.5" resource="minute_hand_transparent" width="450" x="0" y="0"/>
+                                </AnalogClock>
+                                <PartImage height="22" name="transparent-center-grey" width="22" x="214" y="214"><Transform target="alpha" value="[CONFIGURATION.showSecondHand] != &quot;TRUE&quot; ? 0 : 255"/><Variant mode="AMBIENT" target="alpha" value="0"/><Image resource="grey_dot"/></PartImage>
+                                <PartImage height="22" name="transparent-center-white" tintColor="#FFFFFFFF" width="22" x="214" y="214"><Transform target="alpha" value="[CONFIGURATION.showSecondHand] != &quot;TRUE&quot; ? 255 : 0"/><Variant mode="AMBIENT" target="alpha" value="255"/><Image resource="grey_dot"/></PartImage>
+                                <PartImage height="12" name="transparent-center-black" width="12" x="219" y="219"><Image resource="black_dot"/></PartImage>
+                                <Condition>
+                                    <Expressions>
+                                        <Expression name="secondsVisible">[CONFIGURATION.showSecondHand] == "TRUE"</Expression>
+                                    </Expressions>
+                                    <Compare expression="secondsVisible">
+                                <AnalogClock height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                                    <SecondHand height="450" pivotX="0.5" pivotY="0.5" resource="second_hand_transparent" tintColor="#A0000000" width="450" x="2" y="3">
+                                        <Sweep frequency="SYNC_TO_DEVICE"/>
+                                    </SecondHand>
+                                </AnalogClock>
+                                <AnalogClock height="450" width="450" x="0" y="0">
+                                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                                    <SecondHand height="450" pivotX="0.5" pivotY="0.5" resource="second_hand_transparent" tintColor="[CONFIGURATION.secondColor.0]" width="450" x="0" y="0">
+                                        <Sweep frequency="SYNC_TO_DEVICE"/>
+                                    </SecondHand>
+                                </AnalogClock>
+                                    </Compare>
+                                </Condition><PartDraw height="450" name="transparent-second-hand-black-dot" width="450" x="0" y="0"><Transform target="alpha" value="[CONFIGURATION.showSecondHand] == &quot;TRUE&quot; ? 255 : 0"/><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse height="8.78906" width="8.78906" x="220.605" y="220.605"><Fill color="#FF000000"/></Ellipse></PartDraw>
+                            </Group></Compare><Compare expression="vigil_orbit_hands"><Group height="450" name="vigil-orbit-hands" width="450" x="0" y="0"><AnalogClock height="450" width="450" x="0" y="0"><HourHand height="450" pivotX="0.5" pivotY="0.5" resource="orbit_custom_hour_4" width="450" x="0" y="0"/><MinuteHand height="450" pivotX="0.5" pivotY="0.5" resource="orbit_custom_minute_4" width="450" x="0" y="0"/></AnalogClock><Condition><Expressions><Expression name="orbit_custom_seconds_0">[CONFIGURATION.showSecondHand] == "TRUE"</Expression></Expressions><Compare expression="orbit_custom_seconds_0"><Group height="450" name="orbit-custom-seconds-0" width="450" x="0" y="0"><AnalogClock height="450" width="450" x="0" y="0"><SecondHand height="450" pivotX="0.5" pivotY="0.5" resource="orbit_custom_second_4" tintColor="[CONFIGURATION.secondColor.0]" width="450" x="0" y="0"><Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="SYNC_TO_DEVICE"/></SecondHand></AnalogClock></Group></Compare></Condition><PartImage height="450" width="450" x="0" y="0"><Image resource="orbit_custom_hub_4"/></PartImage></Group></Compare></Condition></Group>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <ComplicationSlot displayName="Vigil graph action" height="205" isCustomizable="FALSE" slotId="10" supportedTypes="SMALL_IMAGE EMPTY" width="450" x="0" y="140">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchGraphActionComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingBox height="205" width="450" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <PartImage alpha="0" height="205" width="450" x="0" y="0">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                </PartImage>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+        <Group height="56" name="vigil-open-sensor" width="240" x="105" y="358">
+            <Launch target="app.sugarlicious/app.sugarlicious.wear.WearActivity"/>
+        </Group>
+        <Group height="108" name="vigil-open-sugarwear" width="300" x="75" y="28">
+            <Launch target="app.sugarlicious/app.sugarlicious.wear.WearActivity"/>
+        </Group>
+        <ComplicationSlot displayName="Vigil center tap" height="50" isCustomizable="FALSE" slotId="8" supportedTypes="SMALL_IMAGE EMPTY" width="50" x="200" y="200">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.DirectToWatchHandsToggleComplication" primaryProviderType="SMALL_IMAGE"/>
+            <BoundingOval height="50" width="50" x="0" y="0"/>
+            <Complication type="SMALL_IMAGE">
+                <Group height="50" name="vigil-center-visibility" width="50" x="0" y="0">
+                    <Condition>
+                        <Expressions>
+                            <Expression name="handsVisible">[CONFIGURATION.showHands] == "TRUE"</Expression>
+                        </Expressions>
+                        <Compare expression="handsVisible">
+                            <PartImage alpha="0" height="50" width="50" x="0" y="0">
+                                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                            </PartImage>
+                        </Compare>
+                    </Condition>
+                </Group>
+            </Complication>
+            <Complication type="EMPTY"/>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>

@@ -42,7 +42,7 @@ internal fun recordReachableWatchCount(
                             .filter(String::isNotBlank)
                             .distinct()
                             .sorted()
-                            .joinToString(" � "),
+                            .joinToString(" · "),
                     )
                 }
             }

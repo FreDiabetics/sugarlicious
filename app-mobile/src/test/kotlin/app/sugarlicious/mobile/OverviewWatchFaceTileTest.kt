@@ -78,12 +78,12 @@ class OverviewWatchFaceTileTest {
 
     @Test
     fun `carousel skips the retired face while preserving Orbit ID`() {
-        assertEquals(listOf(0, 2, 0, 2), (200..203).map(::watchFaceIdForCarouselPage))
+        assertEquals(listOf(0, 2, 20, 21), (0..3).map(::watchFaceIdForCarouselPage))
     }
 
     @Test
     fun `watch menu lists every installable Sugarlicious face as a card`() {
-        assertEquals(listOf("ApeX", "Orbit"), sugarliciousWatchFaceCards.values.map { it.name })
+        assertEquals(listOf("ApeX Classic", "Orbit Classic", "ApeX", "Orbit", "Vigil", "Axis", "Pulse", "Atlas", "Aktiv", "Tinte", "Einfach Ultra", "AAPS V4"), sugarliciousWatchFaceCards.values.map { it.name })
         assertTrue(sugarliciousWatchFaceCards.values.all { it.slots > 0 && "AOD" in it.features })
     }
 

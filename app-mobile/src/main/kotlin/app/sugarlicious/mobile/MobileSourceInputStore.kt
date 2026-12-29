@@ -3,6 +3,7 @@ package app.sugarlicious.mobile
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.sugarlicious.model.DataSourceId
@@ -51,14 +52,56 @@ internal class MobileSourceInputStore(
                     if (activeIdentity != null && incoming.sourceVersion != activeIdentity) return@edit
                 }
                 val previous = decode(values)[source]
+                if (source == DataSourceId.SUGARWEAR) {
+                    val configuration = MobileSourceConfigurationStore.read(app)
+                    if (MobileGlucoseSource.SUGARWEAR !in configuration.enabledGlucoseSources ||
+                        configuration.sugarWearSubscription == null ||
+                        incoming.sourceVersion != configuration.sugarWearSubscription
+                    ) {
+                        return@edit
+                    }
+                    if (previous != null && previous.sourceVersion == incoming.sourceVersion && incoming.receivedAtEpochMs <= previous.receivedAtEpochMs) return@edit
+                    val live = incoming.glucose
+                    val old = previous?.glucose
+                    val lastMeasured = longPreferencesKey("latest.${source.name}")
+                    if (live != null && live.measuredAtEpochMs < (values[lastMeasured] ?: 0L)) return@edit
+                    if (live != null && live.measuredAtEpochMs == values[lastMeasured] && old == null) return@edit
+                    if (live == null) {
+                        values[stateKey(source)] = json.encodeToString(incoming.copy(glucoseHistory = previous?.glucoseHistory.orEmpty()))
+                        return@edit
+                    }
+                    if (old != null &&
+                        live.measuredAtEpochMs <= old.measuredAtEpochMs &&
+                        (
+                            live.measuredAtEpochMs != old.measuredAtEpochMs ||
+                                live.valueMgDl != old.valueMgDl ||
+                                live.sensorId != old.sensorId ||
+                                live.sessionId != old.sessionId ||
+                                live.sequenceNumber != old.sequenceNumber
+                        )
+                    ) {
+                        return@edit
+                    }
+                }
                 val retired = values[retiredKey(source)]?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }.orEmpty()
                 val session = incoming.glucose?.sessionId
                 if (session != null && session in retired) return@edit
-                val oldSession = previous?.glucose?.sessionId
+                val oldSession =
+                    previous?.glucose?.sessionId
+                        ?: values[stringPreferencesKey("latest.session.${source.name}")]
                 val changesSession = session != null && oldSession != null && session != oldSession
-                if (changesSession && incoming.glucose!!.measuredAtEpochMs < previous.glucose!!.measuredAtEpochMs) return@edit
+                if (changesSession &&
+                    previous?.glucose != null &&
+                    incoming.glucose!!.measuredAtEpochMs < requireNotNull(previous.glucose).measuredAtEpochMs
+                ) {
+                    return@edit
+                }
                 if (changesSession) values[retiredKey(source)] = json.encodeToString((retired + oldSession).distinct().takeLast(64))
                 val merged = mergeMobileSourceInput(previous, incoming, now)
+                if (source == DataSourceId.SUGARWEAR && incoming.glucose != null) {
+                    values[longPreferencesKey("latest.${source.name}")] = requireNotNull(incoming.glucose).measuredAtEpochMs
+                    if (session != null) values[stringPreferencesKey("latest.session.${source.name}")] = session
+                }
                 values[stateKey(source)] = json.encodeToString(merged)
             }
         return decode(updated)
@@ -107,6 +150,8 @@ internal class MobileSourceInputStore(
         app.mobileSourceInputs.edit { values ->
             values.remove(stateKey(source))
             values.remove(retiredKey(source))
+            values.remove(longPreferencesKey("latest.${source.name}"))
+            values.remove(stringPreferencesKey("latest.session.${source.name}"))
         }
     }
 }

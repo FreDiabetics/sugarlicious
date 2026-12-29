@@ -60,7 +60,7 @@ internal class DashboardNavigation(
         isVisible = screen != DashboardScreen.SETTINGS || settingsIsRoot
         if (!isVisible) return
         val light = SugarliciousColors.palette.isLight
-        val backgroundColor = if (light) Color.WHITE else 0xFF353535.toInt()
+        val backgroundColor = if (light) Color.WHITE else 0xFF26272A.toInt()
         val scheme =
             app.sugarlicious.mobile.ui.theme
                 .mobileMenuScheme(context, !light)

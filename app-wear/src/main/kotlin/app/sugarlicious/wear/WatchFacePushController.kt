@@ -48,18 +48,26 @@ internal object SugarliciousWatchFacePush {
 
     internal val activeFaceSpecs =
         listOf(
-            FaceSpec(
-                0,
-                "app.sugarlicious.watchfacepush.apex",
-                "watchfaces/sugarlicious_analog.apk",
-                "watchfaces/sugarlicious_analog_token.txt",
-            ),
-            FaceSpec(
-                2,
-                "app.sugarlicious.watchfacepush.orbit",
-                "watchfaces/sugarlicious_orbit.apk",
-                "watchfaces/sugarlicious_orbit_token.txt",
-            ),
+            face(0, "apex", "sugarlicious_analog"),
+            face(2, "orbit", "sugarlicious_orbit"),
+            face(20, "apex2", "sugarlicious_apex2"),
+            face(21, "orbit2", "sugarlicious_orbit2"),
+            face(22, "vigil", "sugarlicious_vigil"),
+            face(23, "axis", "sugarlicious_axis"),
+            face(24, "pulse", "sugarlicious_pulse"),
+            face(25, "atlas", "sugarlicious_atlas"),
+            face(26, "aktiv", "sugarlicious_aktiv"),
+            face(27, "tinte", "sugarlicious_tinte"),
+            face(28, "simpleultra", "sugarlicious_simpleultra"),
+            face(29, "aapsv4", "sugarlicious_aapsv4"),
+        )
+
+    private fun face(index: Int, packageSuffix: String, asset: String) =
+        FaceSpec(
+            index,
+            "app.sugarlicious.watchfacepush.$packageSuffix",
+            "watchfaces/$asset.apk",
+            "watchfaces/${asset}_token.txt",
         )
 
     private val faces = activeFaceSpecs

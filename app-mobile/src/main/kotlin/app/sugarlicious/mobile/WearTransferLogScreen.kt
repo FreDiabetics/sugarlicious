@@ -96,8 +96,8 @@ internal fun WearTransferLogScreen(
                 )
             }
             items(filtered, key = DiagnosticEvent::id) { event ->
-                Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(event.metadata["category"].orEmpty(), color = OneUiWidgetStyle.accent, fontWeight = FontWeight.Bold)
                         Text(SimpleDateFormat("dd.MM.yyyy HH:mm:ss.SSS", locale).format(Date(event.occurredAtEpochMs)), color = OneUiWidgetStyle.secondary, style = oneUiMenuTypography.bodyMedium)
                         Text(event.message, color = OneUiWidgetStyle.primary)

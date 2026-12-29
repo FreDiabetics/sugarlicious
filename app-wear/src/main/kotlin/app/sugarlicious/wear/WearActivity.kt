@@ -447,6 +447,7 @@ class WearActivity : ComponentActivity() {
                     DataSourceId.NIGHTSCOUT -> "Nightscout"
                     DataSourceId.XDRIP_PLUS -> "xDrip+"
                     DataSourceId.LIBRE_PATCHED -> "Libre patched app"
+                    DataSourceId.SUGARWEAR -> "SugarWear"
                     DataSourceId.OTHER -> "Other"
                     DataSourceId.DEXCOM_G7_WATCH, null -> "Datenquelle nicht verfügbar"
                 }

@@ -59,10 +59,10 @@ internal fun measuredSettingsExpandedTitleHeightDp(title: String): Float {
     val measured =
         rememberTextMeasurer().measure(
             title,
-            style = oneUiMenuTypography.headlineLarge.copy(fontSize = 34.sp),
+            style = oneUiMenuTypography.headlineLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            constraints = Constraints(maxWidth = with(density) { (settingsWindowWidthDp() - 32f).coerceAtLeast(1f).dp.roundToPx() }),
+            constraints = Constraints(maxWidth = with(density) { (settingsWindowWidthDp() - 48f).coerceAtLeast(1f).dp.roundToPx() }),
         )
     return with(density) {
         measured.size.height
@@ -99,9 +99,9 @@ internal fun OneUiCompactSettingsHeader(onBack: () -> Unit, modifier: Modifier =
             Icon(painterResource(R.drawable.ic_oneui_back), "Zurück", tint = OneUiWidgetStyle.primary, modifier = Modifier.size(20.dp))
         }
         Text(
-            brandedSettingsTitleText(title),
+            title,
             color = OneUiWidgetStyle.primary,
-            fontSize = 20.sp,
+            style = oneUiMenuTypography.headlineSmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier =

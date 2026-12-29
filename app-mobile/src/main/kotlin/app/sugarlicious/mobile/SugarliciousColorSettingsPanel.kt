@@ -69,10 +69,10 @@ internal fun MobileSettingsObjectCard(title: String, content: @Composable Column
             .fillMaxWidth()
             .settingsSnapHeading(title)
             .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-            .padding(18.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(title, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(title, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.titleMedium, fontWeight = FontWeight.SemiBold)
         Box(Modifier.fillMaxWidth().height(1.dp).background(OneUiWidgetStyle.secondary.copy(alpha = 0.16f)))
         content()
     }
@@ -172,7 +172,7 @@ internal fun SugarliciousColorSettingsPanel(
                         contentColor = OneUiWidgetStyle.primary,
                     ),
             ) {
-                Text("AN WATCH SENDEN", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("An Watch senden", fontWeight = FontWeight.SemiBold, style = oneUiMenuTypography.labelLarge)
             }
             watchSyncStatus?.let { status ->
                 Text(status, color = OneUiWidgetStyle.secondary, style = oneUiMenuTypography.bodyMedium)
@@ -180,14 +180,6 @@ internal fun SugarliciousColorSettingsPanel(
         }
         if (showCgmGraph) {
             MobileSettingsObjectCard("CGM-Punkte") {
-                Text(
-                    text = "CGM-PUNKTE",
-                    color = OneUiWidgetStyle.secondary,
-                    style = oneUiMenuTypography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-
                 SugarliciousSettingSlider(
                     title = "Punktgröße",
                     description = "Größe der CGM-Dots im Glukosegraph",
@@ -447,9 +439,8 @@ private fun WidgetColorSettingRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-                .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .oneUiPress(RoundedCornerShape(16.dp), onClick = onEdit)
+                .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -487,8 +478,7 @@ private fun GraphSettingSwitch(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -515,8 +505,7 @@ internal fun SugarliciousSettingSlider(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -527,12 +516,12 @@ internal fun SugarliciousSettingSlider(
             Text(
                 valueText,
                 color = OneUiWidgetStyle.primary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                style = oneUiMenuTypography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
                 modifier =
                     Modifier
-                        .background(OneUiWidgetStyle.action, RoundedCornerShape(10.dp))
-                        .oneUiPress(RoundedCornerShape(10.dp)) { editor.open(value) }
+                        .background(OneUiWidgetStyle.action, RoundedCornerShape(16.dp))
+                        .oneUiPress(RoundedCornerShape(16.dp)) { editor.open(value) }
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
             )
@@ -557,7 +546,7 @@ internal fun SugarliciousSettingSlider(
             confirmButton = {
                 WidgetSettingsActionPill(
                     onCancel = editor::dismiss,
-                    saveLabel = "ÜBERNEHMEN",
+                    saveLabel = "Übernehmen",
                     onSave = {
                         editor.confirm(valueRange)?.let {
                             onValueChange(it)
@@ -581,9 +570,8 @@ private fun ColorSettingRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(OneUiWidgetStyle.card, RoundedCornerShape(28.dp))
-                .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .oneUiPress(RoundedCornerShape(16.dp), onClick = onEdit)
+                .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

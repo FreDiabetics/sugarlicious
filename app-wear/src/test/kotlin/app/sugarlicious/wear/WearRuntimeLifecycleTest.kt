@@ -63,7 +63,7 @@ class WearRuntimeLifecycleTest {
         }
     }
 
-    @Test fun `Sugarlicious Wear has no collector reading receiver or permissions`() {
+    @Test fun `Sugarlicious Wear reads SugarWear only through the protected provider`() {
         val application = ApplicationProvider.getApplicationContext<android.content.Context>()
         val packageManager = application.packageManager
         val receiver = ComponentName(application, "app.sugarlicious.wear.CgmReadingUpdateReceiver")
@@ -71,7 +71,9 @@ class WearRuntimeLifecycleTest {
             packageManager.getReceiverInfo(receiver, PackageManager.ComponentInfoFlags.of(0L))
         }
         val packageInfo = packageManager.getPackageInfo(application.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()))
-        assertFalse(packageInfo.requestedPermissions.orEmpty().any { it.startsWith("app.sugarwear.") })
+        val sugarWearPermissions = packageInfo.requestedPermissions.orEmpty().filter { it.startsWith("app.sugarwear.") }
+        assertEquals(listOf("app.sugarwear.permission.READ_G7_DATA"), sugarWearPermissions)
+        assertFalse(packageInfo.requestedPermissions.orEmpty().any { it.startsWith("android.permission.BLUETOOTH_") })
     }
 
     @Test fun `runtime restores after boot and package replacement only`() {

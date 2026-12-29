@@ -3,14 +3,14 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repoRoot 'tools/watchface-catalog.ps1')
 
-$expectedProducts = @('sugarlicious-analog', 'sugarlicious-orbit')
+$expectedProducts = @('sugarlicious-analog', 'sugarlicious-orbit', 'sugarlicious-apex2', 'sugarlicious-orbit2', 'sugarlicious-vigil', 'sugarlicious-axis', 'sugarlicious-pulse', 'sugarlicious-atlas', 'sugarlicious-aktiv', 'sugarlicious-tinte', 'sugarlicious-simpleultra', 'sugarlicious-aapsv4')
 $actualProducts = @($ACTIVE_WATCHFACES.Module)
 if (Compare-Object $expectedProducts $actualProducts) {
     throw "Active product watchfaces differ: $($actualProducts -join ', ')"
 }
 
-if (Compare-Object @('sugarlicious-analog', 'sugarlicious-orbit') @($SUGARLICIOUS_WATCHFACES.Module)) {
-    throw 'Sugarlicious Push catalog must contain only ApeX and Orbit.'
+if (Compare-Object $expectedProducts @($SUGARLICIOUS_WATCHFACES.Module)) {
+    throw 'Sugarlicious Push catalog does not match the product matrix.'
 }
 $pushPreparation = Get-Content (Join-Path $repoRoot 'tools/watchface-push/Prepare-WatchFacePushAssets.ps1') -Raw
 if ($pushPreparation -match '\$ACTIVE_WATCHFACES' -or $pushPreparation -notmatch '\$SUGARLICIOUS_WATCHFACES') {
@@ -54,8 +54,8 @@ if ($screen -match 'LegacyWatchFaceCard|legacyWatchFaceCards') {
 }
 
 $controller = Get-Content (Join-Path $repoRoot 'app-wear/src/main/kotlin/app/sugarlicious/wear/WatchFacePushController.kt') -Raw
-if ($controller -match 'legacyFaceSpecs|watchfacepush\.aaps|watchfacepush\.aimico') {
+if ($controller -match 'legacyFaceSpecs|watchfacepush\.aimico') {
     throw 'Retired watchface deployment metadata remains in the Wear runtime.'
 }
 
-Write-Host 'PASS: product watchface matrix contains ApeX, Orbit, and the validator fixture.'
+Write-Host 'PASS: product watchface matrix contains the active products and the validator fixture.'

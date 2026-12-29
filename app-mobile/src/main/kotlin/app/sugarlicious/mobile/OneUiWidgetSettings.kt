@@ -79,13 +79,13 @@ import androidx.compose.ui.graphics.Color as UiColor
 internal fun oneUiButtonContentColor(background: UiColor): UiColor = if (background.luminance() > .179f) UiColor.Black else UiColor.White
 
 internal data class OneUiWidgetSettingsColors(
-    val page: UiColor = UiColor.Black,
-    val card: UiColor = UiColor(0xFF1C1C1C),
-    val primary: UiColor = UiColor.White,
-    val secondary: UiColor = UiColor.White,
+    val page: UiColor = UiColor(MobileSettingsStyle.page(false)),
+    val card: UiColor = UiColor(MobileSettingsStyle.card(false)),
+    val primary: UiColor = UiColor(MobileSettingsStyle.text(false)),
+    val secondary: UiColor = UiColor(MobileSettingsStyle.secondary(false)),
     val accent: UiColor = UiColor(0xFFCCE4DF),
-    val link: UiColor = UiColor.White,
-    val action: UiColor = UiColor(0xFF1C1C1C),
+    val link: UiColor = primary,
+    val action: UiColor = UiColor(MobileSettingsStyle.action(false)),
 )
 
 internal val LocalWidgetHeaderExpansionDp = staticCompositionLocalOf { 0f }
@@ -123,27 +123,16 @@ internal fun OneUiWidgetSettingsTheme(dark: Boolean = isSystemInDarkTheme(), con
     val context = LocalContext.current
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val menu = rememberMobileMenuScheme(dark)
-    val scheme =
-        menu.scheme.copy(
-            background = UiColor(MobileSettingsStyle.page(!dark)),
-            surface = if (dark) UiColor(0xFF1C1C1C) else UiColor.White,
-            onSurface = if (dark) UiColor.White else UiColor(0xFF252525),
-            onSurfaceVariant = if (dark) UiColor.White else UiColor(0xFF666666),
-        )
+    val scheme = menu.scheme
     val colors =
-        if (dark) {
-            OneUiWidgetSettingsColors(accent = scheme.primary)
-        } else {
-            OneUiWidgetSettingsColors(
-                page = UiColor(0xFFF2F2F2),
-                card = UiColor.White,
-                primary = UiColor(0xFF252525),
-                secondary = UiColor(0xFF666666),
-                link = UiColor(0xFF252525),
-                action = UiColor(0xFFE7E7E7),
-                accent = scheme.primary,
-            )
-        }
+        OneUiWidgetSettingsColors(
+            page = scheme.background,
+            card = scheme.surface,
+            primary = scheme.onSurface,
+            secondary = scheme.onSurfaceVariant,
+            accent = scheme.primary,
+            action = scheme.surfaceContainerHigh,
+        )
     val controlContext = remember(context, configuration, dark, scheme.primary) { mobileSettingsControlContext(context, dark) }
     CompositionLocalProvider(LocalSystemAccentEnabled provides menu.systemAccent, LocalOneUiWidgetSettingsColors provides colors, LocalContext provides controlContext, LocalContentColor provides colors.primary) {
         OneUiPressFeedback(dark) {
@@ -274,13 +263,13 @@ internal fun OneUiWidgetSettingsSurface(scroll: androidx.compose.foundation.Scro
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            brandedSettingsTitleText(title),
+                            title,
                             color = OneUiWidgetStyle.primary,
-                            style = oneUiMenuTypography.headlineLarge.copy(fontSize = 34.sp),
+                            style = oneUiMenuTypography.headlineLarge,
                             maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 16.dp).graphicsLayer { alpha = headerState.expandedTitleAlpha },
+                            modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = headerState.expandedTitleAlpha },
                         )
                     }
                 }
@@ -337,7 +326,7 @@ internal fun <T> OneUiWidgetChoiceRow(label: String, value: T, choices: List<T>,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(label, color = colors.primary, fontSize = 16.sp)
-                Text(display(value), color = colors.accent, style = oneUiMenuTypography.bodyMedium)
+                Text(display(value), color = colors.secondary, style = oneUiMenuTypography.bodyMedium)
             }
         }
         DropdownMenu(
@@ -350,7 +339,7 @@ internal fun <T> OneUiWidgetChoiceRow(label: String, value: T, choices: List<T>,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
         ) {
-            val tint = if (colors.page == UiColor.Black) .27f else .19f
+            val tint = if (colors.page.luminance() < .5f) .27f else .19f
             val selectedSurface =
                 androidx.compose.ui.graphics
                     .lerp(colors.card, colors.accent, tint)

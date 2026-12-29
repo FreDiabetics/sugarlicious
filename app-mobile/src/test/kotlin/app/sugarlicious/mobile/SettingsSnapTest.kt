@@ -1,10 +1,11 @@
 package app.sugarlicious.mobile
 
-import android.graphics.Color
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,10 +78,14 @@ class SettingsSnapTest {
 
     @Test fun `menu text and neutral surfaces follow the selected appearance`() {
         listOf(false, true).forEach { light ->
-            assertEquals(if (light) Color.rgb(37, 37, 37) else Color.WHITE, MobileSettingsStyle.text(light))
-            assertEquals(if (light) Color.rgb(102, 102, 102) else Color.WHITE, MobileSettingsStyle.secondary(light))
-            assertEquals(if (light) Color.rgb(242, 242, 242) else Color.BLACK, MobileSettingsStyle.page(light))
-            assertEquals(if (light) Color.WHITE else Color.rgb(28, 28, 28), MobileSettingsStyle.card(light))
+            fun expected(role: SugarliciousColorRole) = if (light) role.lightArgb else role.defaultArgb
+            val card = MobileSettingsStyle.card(light)
+            assertEquals(expected(SugarliciousColorRole.TEXT_PRIMARY), MobileSettingsStyle.text(light))
+            assertEquals(expected(SugarliciousColorRole.TEXT_SECONDARY), MobileSettingsStyle.secondary(light))
+            assertEquals(expected(SugarliciousColorRole.BACKGROUND), MobileSettingsStyle.page(light))
+            assertEquals(expected(SugarliciousColorRole.SURFACE), card)
+            assertTrue(ColorUtils.calculateContrast(MobileSettingsStyle.text(light), card) >= 4.5)
+            assertTrue(ColorUtils.calculateContrast(MobileSettingsStyle.secondary(light), card) >= 4.5)
         }
     }
 }

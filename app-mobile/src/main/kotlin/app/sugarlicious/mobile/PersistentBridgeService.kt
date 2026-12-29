@@ -254,6 +254,19 @@ class PersistentBridgeService :
             DashboardUiPreferences.read(uiPreferences).unitFor(latestState),
         )
 
+    private fun sourceBoundary(): Long? {
+        if (composedSourceConfiguration?.enabledGlucoseSources?.contains(MobileGlucoseSource.SUGARWEAR) != true) return null
+        val glucose = latestState?.glucose ?: return null
+        val policy = app.sugarlicious.model.CgmSourcePolicy()
+        val limit =
+            if (glucose.source == app.sugarlicious.model.DataSourceId.SUGARWEAR) {
+                policy.watchFreshAfterMs
+            } else {
+                policy.mobileFailoverAfterMs
+            }
+        return glucose.measuredAtEpochMs + limit + 1L
+    }
+
     private fun scheduleNextFreshnessBoundary(nowEpochMs: Long = System.currentTimeMillis()) {
         freshnessBoundaryJob?.cancel()
         val alarmManager = getSystemService(AlarmManager::class.java)
@@ -263,8 +276,12 @@ class PersistentBridgeService :
             listOfNotNull(
                 nextNotificationFreshnessBoundary(latestState, nowEpochMs),
                 nextNotificationAgeBoundary(latestState, nowEpochMs),
+                sourceBoundary()?.takeIf { it > nowEpochMs },
             ).minOrNull() ?: return
-        nextNotificationSafetyBoundary(latestState, nowEpochMs)?.let { safetyBoundary ->
+        listOfNotNull(
+            nextNotificationSafetyBoundary(latestState, nowEpochMs),
+            sourceBoundary()?.takeIf { it > nowEpochMs },
+        ).minOrNull()?.let { safetyBoundary ->
             val triggerAt = SystemClock.elapsedRealtime() + (safetyBoundary - nowEpochMs).coerceAtLeast(1L)
             if (Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent)
@@ -282,6 +299,9 @@ class PersistentBridgeService :
     private fun reconcileFreshnessBoundary() {
         if (!foregroundStarted) return
         val now = System.currentTimeMillis()
+        if (sourceBoundary()?.let { it <= now } == true) {
+            scope.launch(Dispatchers.IO) { MobileCanonicalStateCoordinator.recompose(applicationContext) }
+        }
         val nowBarAppearanceChanged = postedNowBarForeground?.let { it != hasDarkNowBarSurface() } == true
         if (currentPresentationRevision(now) != notifiedPresentationRevision || nowBarAppearanceChanged) {
             notifyUpdated()

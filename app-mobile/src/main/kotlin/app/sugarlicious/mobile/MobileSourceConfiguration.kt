@@ -15,6 +15,7 @@ internal enum class MobileGlucoseSource(
     NIGHTSCOUT(DataSourceId.NIGHTSCOUT, "Nightscout"),
     XDRIP_PLUS(DataSourceId.XDRIP_PLUS, "xDrip+"),
     LIBRE_PATCHED(DataSourceId.LIBRE_PATCHED, "Libre patched app"),
+    SUGARWEAR(DataSourceId.SUGARWEAR, "SugarWear"),
 }
 
 internal data class MobileSourceConfiguration(
@@ -25,6 +26,8 @@ internal data class MobileSourceConfiguration(
     val enabledGlucoseSources: Set<MobileGlucoseSource> = setOf(glucoseSource).filter { it != MobileGlucoseSource.NONE }.toSet(),
     val cloudEndpointRevision: Long = 0L,
     val therapyBridgePredictionsEnabled: Boolean = therapyBridgeTherapyEnabled,
+    val sugarWearSubscription: String? = null,
+    val sendSugarWearToAndroidAps: Boolean = false,
 )
 
 internal object MobileSourceConfigurationStore {
@@ -45,6 +48,8 @@ internal object MobileSourceConfigurationStore {
             ).let { sources ->
                 if (sources.containsAll(DEXCOM_SOURCES)) sources - MobileGlucoseSource.DEXCOM_BROADCAST else sources
             },
+            sugarWearSubscription = prefs.getString("source.sugarwear.subscription", null),
+            sendSugarWearToAndroidAps = prefs.getBoolean("source.sugarwear.export", false),
             cloudEndpointRevision = prefs.getLong("source.nightscout.revision", 0L),
             therapyBridgePredictionsEnabled = prefs.getBoolean("source.aaps.predictions", prefs.getBoolean("source.aaps.therapy", true)),
         )
@@ -54,8 +59,30 @@ internal object MobileSourceConfigurationStore {
         require(source != MobileGlucoseSource.NONE)
         val current = read(context).enabledGlucoseSources
         val next = if (enabled) current + source else current - source
-        preferences(context).edit { putStringSet("source.glucose.enabled", next.map { it.name }.toSet()) }
+        preferences(context).edit {
+            putStringSet("source.glucose.enabled", next.map { it.name }.toSet())
+            if (source == MobileGlucoseSource.SUGARWEAR && current != next) {
+                if (enabled) {
+                    putString(
+                        "source.sugarwear.subscription",
+                        java.util.UUID
+                            .randomUUID()
+                            .toString(),
+                    )
+                } else {
+                    remove("source.sugarwear.subscription")
+                }
+                remove("source.sugarwear.export")
+                context.getSharedPreferences("source_diagnostics", Context.MODE_PRIVATE).edit { remove("sugarwear") }
+            }
+        }
         PersistentBridgeService.start(context)
+    }
+
+    fun setSugarWearExport(context: Context, enabled: Boolean) {
+        preferences(context).edit {
+            putBoolean("source.sugarwear.export", enabled && MobileGlucoseSource.SUGARWEAR in read(context).enabledGlucoseSources)
+        }
     }
 
     fun preferredManufacturer(context: Context): MobileGlucoseSource {

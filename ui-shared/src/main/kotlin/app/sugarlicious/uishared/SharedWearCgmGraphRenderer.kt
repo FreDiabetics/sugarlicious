@@ -135,7 +135,7 @@ object WearCgmGraphScale {
         )
 
     /** Pad the visible readings and configured guides, then round outward to a 20 mg/dL interval. */
-    internal fun complicationAxis(visibleSamples: List<GlucoseSample>, thresholds: CgmThresholds): GraphAxisScale {
+    fun complicationAxis(visibleSamples: List<GlucoseSample>, thresholds: CgmThresholds): GraphAxisScale {
         val lowest = minOf(thresholds.lowMgDl, visibleSamples.minOfOrNull(GlucoseSample::valueMgDl) ?: thresholds.lowMgDl)
         val highest = maxOf(thresholds.highMgDl, visibleSamples.maxOfOrNull(GlucoseSample::valueMgDl) ?: thresholds.highMgDl)
         val step = COMPLICATION_RANGE_STEP_MG_DL

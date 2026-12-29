@@ -183,6 +183,7 @@ data class WatchConfig(
     val uiColors: WatchUiColors = WatchUiColors(),
     val cgmThresholds: CgmThresholds = CgmThresholds.DEFAULT,
     val sentAtEpochMs: Long = 0L,
+    val sugarWearSubscription: String? = null,
 ) {
     companion object {
         const val CURRENT_SCHEMA = 10

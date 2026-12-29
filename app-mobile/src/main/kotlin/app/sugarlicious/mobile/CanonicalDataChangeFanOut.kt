@@ -2,6 +2,7 @@ package app.sugarlicious.mobile
 
 import android.content.Context
 import androidx.core.content.edit
+import app.sugarlicious.model.DataSourceId
 import app.sugarlicious.model.DiagnosticSeverity
 import app.sugarlicious.model.TherapyDisplayState
 import kotlinx.coroutines.async
@@ -33,6 +34,9 @@ internal suspend fun dispatchCanonicalDataChanged(
     val diagnostics = app.getSharedPreferences("diagnostics", Context.MODE_PRIVATE)
     diagnostics.edit { putLong("canonicalCommittedAt", System.currentTimeMillis()) }
 
+    if (state.source == DataSourceId.SUGARWEAR) {
+        AndroidApsGlucoseBroadcast.send(app, state)
+    }
     CanonicalDataChangeFanOut.dispatch(
         updateWidgets = {
             runCatching { SugarliciousWidgets.update(app, state) }

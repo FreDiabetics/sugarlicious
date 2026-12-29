@@ -25,9 +25,13 @@ internal fun OverviewProgressCard(state: TherapyDisplayState?, preferences: Dash
         val fontScale = density.fontScale
         val columnWidth =
             with(density) {
-                overviewProgressColumnWidthPx(constraints.maxWidth, 12.dp.roundToPx(), (104.dp * fontScale).roundToPx()).toDp().value
+                overviewProgressColumnWidthPx(constraints.maxWidth, 12.dp.roundToPx(), (82.dp * fontScale).roundToPx()).toDp().value
             }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             indicators.forEach { indicator ->
                 Column(Modifier.width(columnWidth.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TherapyCircularIndicator(indicator.copy(secondary = null), Modifier, minOf(82f * fontScale, columnWidth))

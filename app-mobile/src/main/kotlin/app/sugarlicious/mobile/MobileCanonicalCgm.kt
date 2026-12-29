@@ -3,8 +3,10 @@ package app.sugarlicious.mobile
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import androidx.core.content.edit
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import app.sugarlicious.model.CgmResolverMemory
 import app.sugarlicious.model.DataCapability
 import app.sugarlicious.model.DataSourceId
 import app.sugarlicious.model.GlucoseSample
@@ -21,7 +23,7 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Legacy Mobile store kept only to delete data written by the short-lived Watch-backfill bridge.
- * SugarWear history is collector-local and must never be a Sugarlicious Mobile input.
+ * Only the new opt-in SUGARWEAR source accepts signed provider snapshots.
  */
 private val Context.mobileCgmHistoryDataStore by preferencesDataStore("mobile_g7_backfill")
 
@@ -69,7 +71,7 @@ internal object MobileWatchCgmMigration {
     }
 }
 
-/** Sugarlicious Mobile canonical CGM is phone-source only. */
+/** Legacy direct-watch entries are excluded from the canonical Mobile sources. */
 internal object MobileCanonicalCgmResolver {
     suspend fun resolve(
         context: Context,
@@ -148,7 +150,28 @@ internal object MobileCanonicalStateCoordinator {
     }
 
     private suspend fun commitComposition(context: Context, inputs: Map<DataSourceId, TherapyDisplayState>, nowEpochMs: Long): Pair<TherapyDisplayState, Boolean> {
-        var mergedPhone = MobileSourceComposition.compose(inputs, MobileSourceConfigurationStore.read(context), nowEpochMs)
+        val configuration = MobileSourceConfigurationStore.read(context)
+        val resolver = context.getSharedPreferences("mobile_canonical_cgm_resolver", Context.MODE_PRIVATE)
+        val previousMemory =
+            if (resolver.getString("subscription", null) == configuration.sugarWearSubscription) {
+                CgmResolverMemory(
+                    recoveryRequired = resolver.getBoolean("recovery", false),
+                    recoveryReadingCount = resolver.getInt("count", 0),
+                    lastRecoveryMobileTimestampEpochMs = resolver.getLong("last", 0L).takeIf { it > 0L },
+                )
+            } else {
+                CgmResolverMemory()
+            }
+        var memory = previousMemory
+        var mergedPhone = MobileSourceComposition.compose(inputs, configuration, nowEpochMs, previousMemory) { memory = it }
+        if (memory != previousMemory || resolver.getString("subscription", null) != configuration.sugarWearSubscription) {
+            resolver.edit {
+                putString("subscription", configuration.sugarWearSubscription)
+                putBoolean("recovery", memory.recoveryRequired)
+                putInt("count", memory.recoveryReadingCount)
+                putLong("last", memory.lastRecoveryMobileTimestampEpochMs ?: 0L)
+            }
+        }
         val glucose = mergedPhone.glucose
         if (mergedPhone.source == DataSourceId.ANDROID_APS && glucose != null && (glucose.deltaMgDl?.isFinite() == true || glucose.trend == Trend.UNKNOWN)) {
             val resolution =

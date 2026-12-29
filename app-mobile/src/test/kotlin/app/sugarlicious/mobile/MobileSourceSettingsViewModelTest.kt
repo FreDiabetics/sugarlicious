@@ -48,6 +48,8 @@ class MobileSourceSettingsViewModelTest {
 
         override fun setTherapy(enabled: Boolean) = Unit
 
+        override fun setSugarWearExport(enabled: Boolean) = Unit
+
         override fun setCloudEndpoint(enabled: Boolean) = Unit
 
         override fun setCloudEndpointTherapy(enabled: Boolean) = Unit

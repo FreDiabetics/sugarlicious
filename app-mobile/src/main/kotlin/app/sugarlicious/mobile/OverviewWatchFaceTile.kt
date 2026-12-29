@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,9 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -68,17 +71,14 @@ internal fun watchFaceIdForCarouselPage(page: Int): Int = sugarliciousWatchFaceI
 private const val carouselPages = 400
 
 internal object OverviewWatchHeroLayout {
-    const val FRAME_HEIGHT_DP = 224
+    const val FRAME_HEIGHT_DP = 272
     const val GAP_DP = 3
     const val MODEL_HEIGHT_DP = 24
     const val PILL_ICON_SIZE_DP = 14
     const val PILL_VERTICAL_PADDING_DP = 6
 }
 
-private val carouselHeight = OverviewWatchHeroLayout.FRAME_HEIGHT_DP.dp
-private val carouselFaceSize = 135.dp
 private val carouselPageSpacing = 8.dp
-private val carouselFaceVerticalOffset = (-7).dp
 
 private object GalaxyWatchUltraFrameLoader {
     private val mutex = Mutex()
@@ -170,7 +170,6 @@ internal fun OverviewWatchFaceTile(
     onSelectedFace: (Int) -> Unit,
     onEdit: () -> Unit,
     interactive: Boolean = true,
-    compactLayout: Boolean = false,
     highlightedSlot: NativeWatchSlot? = null,
     slotAssignments: Map<Int, Int> = emptyMap(),
     editableSlots: List<NativeWatchSlot> = emptyList(),
@@ -183,24 +182,12 @@ internal fun OverviewWatchFaceTile(
         runCatching { requestWatchRuntimeStatus(appContext) }
     }
 
-    val selected = SugarliciousWatchFaceSelectionStore.read(appContext, selectedFaceIndex)
+    val selected = supportedSugarliciousFaceIndex(selectedFaceIndex)
     val selectedPageOffset = sugarliciousWatchFaceIds.indexOf(selected)
-    val faceSize =
-        if (constrainedLayout) {
-            101.dp
-        } else if (compactLayout) {
-            135.dp
-        } else {
-            carouselFaceSize
-        }
-    val frameHeight =
-        if (constrainedLayout) {
-            150.dp
-        } else if (compactLayout) {
-            200.dp
-        } else {
-            carouselHeight
-        }
+    val maximumHeight = if (constrainedLayout) 208.dp else OverviewWatchHeroLayout.FRAME_HEIGHT_DP.dp
+    val host = androidx.compose.ui.platform.LocalView.current
+    val model = diagnostics.connectedWatchModels.takeIf { isWatchConnected(diagnostics.reachableWatches) && it.isNotBlank() }
+    val faceName = sugarliciousWatchFaceCards.getValue(selected).name
     val midpoint = carouselPages / 2
     val aligned = midpoint - midpoint % sugarliciousWatchFaceIds.size
     val pager =
@@ -217,7 +204,6 @@ internal fun OverviewWatchFaceTile(
     LaunchedEffect(pager.settledPage) {
         val index = watchFaceIdForCarouselPage(pager.settledPage)
         if (index != selected) {
-            SugarliciousWatchFaceSelectionStore.write(appContext, index)
             onSelectedFace(index)
         }
     }
@@ -228,7 +214,12 @@ internal fun OverviewWatchFaceTile(
         verticalArrangement = Arrangement.spacedBy(OverviewWatchHeroLayout.GAP_DP.dp),
     ) {
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().height(frameHeight).clipToBounds(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maximumHeight)
+                    .aspectRatio(1.5f)
+                    .clipToBounds(),
             contentAlignment = Alignment.Center,
         ) {
             val oneStepSwipe =
@@ -249,6 +240,8 @@ internal fun OverviewWatchFaceTile(
                         onDragCancel = { dragDistance = 0f },
                     )
                 }
+            val actualHeight = minOf(maxHeight, maxWidth / 1.5f)
+            val faceSize = actualHeight * .603f
             val centeredPadding = ((maxWidth - faceSize) / 2).coerceAtLeast(0.dp)
 
             GalaxyWatchUltraFrame()
@@ -266,7 +259,7 @@ internal fun OverviewWatchFaceTile(
                 Box(
                     modifier =
                         Modifier
-                            .offset(y = carouselFaceVerticalOffset)
+                            .offset(y = actualHeight * -.031f)
                             .graphicsLayer {
                                 val rawDistance = abs((pager.currentPage - page) + pager.currentPageOffsetFraction)
                                 val distance = rawDistance.coerceIn(0f, 1f)
@@ -289,14 +282,24 @@ internal fun OverviewWatchFaceTile(
                     modifier =
                         Modifier
                             .matchParentSize()
-                            .then(oneStepSwipe)
+                            .pointerInput(host) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    host.parent?.requestDisallowInterceptTouchEvent(true)
+                                    try {
+                                        waitForUpOrCancellation()
+                                    } finally {
+                                        host.parent?.requestDisallowInterceptTouchEvent(false)
+                                    }
+                                }
+                            }.then(oneStepSwipe)
                             .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit),
                 )
             }
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().offset(y = (-18).dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(OverviewWatchHeroLayout.GAP_DP.dp),
         ) {
@@ -305,13 +308,16 @@ internal fun OverviewWatchFaceTile(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Galaxy Watch Ultra",
+                    text = faceName,
                     color = OneUiWidgetStyle.primary,
-                    fontSize = 20.sp,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
 
+            model?.let {
+                Text(it, color = OneUiWidgetStyle.secondary, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
             if (showConnection) WatchConnectionPill(diagnostics)
         }
     }
@@ -344,9 +350,9 @@ internal fun FaceDial(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.clip(CircleShape)) {
-        if (assignments.isEmpty()) {
+        if (assignments.isEmpty() || index !in setOf(0, 2)) {
             Image(
-                painter = painterResource(if (index == 2) R.drawable.orbit_catalog_preview else R.drawable.apex_catalog_preview),
+                painter = painterResource(sugarliciousWatchFaceCards.getValue(index).preview),
                 contentDescription = "${sugarliciousWatchFaceCards.getValue(index).name} · Vorschau",
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Fit,
@@ -381,19 +387,30 @@ internal fun WatchConnectionPill(diagnostics: DiagnosticsSnapshot, compact: Bool
     val syncStatus = diagnostics.syncStatus
     val connected = isWatchConnected(diagnostics.reachableWatches)
     val pending = !connected && syncStatus == "pending"
-    val error = syncStatus !in listOf(null, "ok", "pending")
+
     val statusColor =
         when {
-            connected -> SugarliciousColors.Primary
-            pending -> SugarliciousColors.Yellow
-            error -> SugarliciousColors.Red
-            else -> SugarliciousColors.Red
+            connected ->
+                if (SugarliciousColors.palette.isLight) {
+                    androidx.compose.ui.graphics
+                        .Color(0xFF25684E)
+                } else {
+                    androidx.compose.ui.graphics
+                        .Color(0xFFA8DFBF)
+                }
+            else -> OneUiWidgetStyle.secondary
         }
     val statusText =
         when {
-            connected -> "Verbunden"
-            pending -> "Verbindung wird geprüft"
-            else -> "Nicht verbunden"
+            connected ->
+                androidx.compose.ui.res
+                    .stringResource(R.string.watch_connected)
+            pending ->
+                androidx.compose.ui.res
+                    .stringResource(R.string.watch_pending)
+            else ->
+                androidx.compose.ui.res
+                    .stringResource(R.string.watch_offline)
         }
 
     Surface(
@@ -419,7 +436,7 @@ internal fun WatchConnectionPill(diagnostics: DiagnosticsSnapshot, compact: Bool
             Text(
                 text = statusText,
                 color = statusColor,
-                fontSize = 10.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
             )
         }

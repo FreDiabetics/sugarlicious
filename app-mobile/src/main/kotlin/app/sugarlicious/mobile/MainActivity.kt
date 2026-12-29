@@ -38,7 +38,6 @@ import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.mobile.ui.theme.SystemAccentObserver
-import app.sugarlicious.mobile.ui.theme.mobileMenuAccentArgb
 import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import app.sugarlicious.model.SettingsSchemaVersions
 import app.sugarlicious.storage.ensureSettingsSchema
@@ -372,7 +371,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         var swipeTarget: DashboardScreen? = null
 
-        if (screen == DashboardScreen.SETTINGS) {
+        if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     // A settings slider drag is not a Back gesture. Reserve only the edge.
@@ -494,8 +493,7 @@ class MainActivity : ComponentActivity() {
                 SugarliciousColorRole.TEXT_PRIMARY,
             )
 
-        findViewById<View>(R.id.root)
-            .setBackgroundColor(backgroundColor)
+        findViewById<DashboardRoot>(R.id.root).render(screen, factory.settingsIsRoot, backgroundColor, SugarliciousColors.palette.isLight)
         scroll.menuBackground = backgroundColor
         window.statusBarColor = backgroundColor
         window.navigationBarColor = backgroundColor
@@ -521,35 +519,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun bindTopNavigation() {
+        findViewById<DashboardRoot>(R.id.root).navigate = ::navigate
         findViewById<DashboardNavigation>(R.id.bottom_navigation).bind(::navigate)
         findViewById<View>(R.id.top_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        findViewById<View>(R.id.watch_open).setOnClickListener {
-            val launch = listOf("com.samsung.android.app.watchmanager", "com.google.android.apps.wear.companion").firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
-            if (launch != null) {
-                runCatching { startActivity(launch) }
-            } else {
-                android.widget.Toast
-                    .makeText(this, "Bitte den Watchface-Editor auf der Uhr \u00f6ffnen", android.widget.Toast.LENGTH_SHORT)
-                    .show()
-            }
-        }
-        findViewById<View>(R.id.watch_send).setOnClickListener {
-            scope.launch {
-                val face = SugarliciousWatchFaceSelectionStore.read(applicationContext, 0)
-                val slots = WatchFacePresetStore.readSlots(applicationContext, face)
-                val ids = slots.values.distinct().ifEmpty { WatchFacePresetStore.read(applicationContext, face) }
-                runCatching { syncComplicationPreset(applicationContext, ids) }
-                    .onSuccess {
-                        android.widget.Toast
-                            .makeText(this@MainActivity, "An Watch gesendet \u00b7 Provider-Zuweisung in der Watch App", android.widget.Toast.LENGTH_LONG)
-                            .show()
-                    }.onFailure {
-                        android.widget.Toast
-                            .makeText(this@MainActivity, "Watch nicht erreichbar", android.widget.Toast.LENGTH_SHORT)
-                            .show()
-                    }
-            }
-        }
     }
 
     private fun navigate(target: DashboardScreen) {
@@ -570,22 +542,6 @@ class MainActivity : ComponentActivity() {
     private fun updateTopBar() {
         val navigation = findViewById<DashboardNavigation>(R.id.bottom_navigation)
         navigation.render(screen, factory.settingsIsRoot)
-        listOf(R.id.watch_open, R.id.watch_send).forEach { id ->
-            findViewById<android.widget.ImageButton>(id).apply {
-                visibility = if (screen == DashboardScreen.WATCH) View.VISIBLE else View.GONE
-                oneUiPressFeedback(24f)
-                imageTintList =
-                    ColorStateList.valueOf(
-                        if (systemAccentEnabled()) {
-                            mobileMenuAccentArgb(context, !SugarliciousColors.palette.isLight)
-                        } else if (SugarliciousColors.palette.isLight) {
-                            0xFF6D6D72.toInt()
-                        } else {
-                            0xFFB5B5BA.toInt()
-                        },
-                    )
-            }
-        }
         val bar = findViewById<View>(R.id.top_app_bar)
         bar.translationY = 0f
         if (screen == DashboardScreen.WATCH) {
@@ -624,13 +580,14 @@ class MainActivity : ComponentActivity() {
                 back.visibility = View.VISIBLE
                 title.text =
                     if (screen == DashboardScreen.WATCH) {
-                        "Watch"
+                        getString(R.string.screen_watch)
                     } else if (!factory.settingsIsRoot) {
                         factory.settingsTitle
                     } else {
                         ""
                     }
-                title.text = brandedSettingsTitle(title.text.toString())
+                title.gravity = android.view.Gravity.CENTER
+                title.setPadding(0, 0, 48.dp, 0)
                 title.textSize = 20f
                 title.typeface = android.graphics.Typeface.DEFAULT
                 title.setTextColor(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
@@ -657,8 +614,8 @@ class MainActivity : ComponentActivity() {
         scroll.titleStopPx = 0
         scroll.footerClearance = if (navigation.isVisible) resources.dashboardNavigationClearance else 0
         val horizontalPadding =
-            if (screen == DashboardScreen.SETTINGS) {
-                maxOf(12.dp, (resources.configuration.screenWidthDp.dp - 720.dp) / 2)
+            if (screen != DashboardScreen.OVERVIEW) {
+                maxOf(16.dp, (resources.configuration.screenWidthDp.dp - 720.dp) / 2)
             } else {
                 12.dp
             }
@@ -746,8 +703,8 @@ class MainActivity : ComponentActivity() {
                     addView(
                         TextView(this@MainActivity).apply {
                             alpha = 0f
-                            text = brandedSettingsTitle(factory.settingsTitle)
-                            textSize = 34f
+                            text = factory.settingsTitle
+                            textSize = 32f
                             maxLines = 2
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             typeface = android.graphics.Typeface.DEFAULT
@@ -800,7 +757,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateSettingsScrollHeader(scrollY: Int) {
-        if (screen == DashboardScreen.OVERVIEW) return
+        if (screen != DashboardScreen.SETTINGS) return
         if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
             val density = resources.displayMetrics.density
             val heading = submenuExpandedTitleView()
@@ -881,7 +838,7 @@ class MainActivity : ComponentActivity() {
             val textWidth = layout?.let { lines -> (0 until lines.lineCount).maxOfOrNull { lines.getLineWidth(it) } } ?: paint.measureText(text.toString())
             val originalLeft = ((width - textWidth) / 2f).coerceAtLeast(0f)
             val centeredLeft = (width - textWidth * state.titleScale) / 2f
-            val targetLeft = centeredLeft * (1f - state.collapseFraction) + titleStart * state.collapseFraction
+            val targetLeft = centeredLeft
             translationX = (targetLeft - originalLeft * state.titleScale) * if (rtl) -1f else 1f
         }
         settingsBackCircle.setColor(SugarliciousColors.argb(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.SURFACE))

@@ -219,7 +219,7 @@ private fun DiagnosticScreen(
             item {
                 Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp)) {
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -293,7 +293,7 @@ private fun DiagnosticEventCard(event: DiagnosticEvent) {
         shape = RoundedCornerShape(24.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(event.code, color = OneUiWidgetStyle.primary, fontWeight = FontWeight.Bold)
                 Text(event.severity.name, color = accent, style = oneUiMenuTypography.bodyMedium, fontWeight = FontWeight.Bold)

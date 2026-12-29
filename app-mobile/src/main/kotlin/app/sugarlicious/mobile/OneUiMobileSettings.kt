@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.widget.Switch
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.mobileMenuScheme
 import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import kotlin.math.roundToInt
@@ -153,13 +154,18 @@ internal class SettingsSliderInteraction(
 }
 
 internal object MobileSettingsStyle {
-    fun page(light: Boolean): Int = if (light) Color.rgb(242, 242, 242) else Color.BLACK
+    // Keep settings readable even when the user customizes the dashboard palette.
+    private fun color(role: SugarliciousColorRole, light: Boolean): Int = if (light) role.lightArgb else role.defaultArgb
 
-    fun card(light: Boolean): Int = if (light) Color.WHITE else Color.rgb(28, 28, 28)
+    fun page(light: Boolean): Int = color(SugarliciousColorRole.BACKGROUND, light)
 
-    fun text(light: Boolean): Int = if (light) Color.rgb(37, 37, 37) else Color.WHITE
+    fun card(light: Boolean): Int = color(SugarliciousColorRole.SURFACE, light)
 
-    fun secondary(light: Boolean): Int = if (light) Color.rgb(102, 102, 102) else Color.WHITE
+    fun action(light: Boolean): Int = color(SugarliciousColorRole.SURFACE_HIGH, light)
 
-    fun divider(light: Boolean): Int = if (light) Color.rgb(224, 224, 224) else Color.rgb(52, 52, 52)
+    fun text(light: Boolean): Int = color(SugarliciousColorRole.TEXT_PRIMARY, light)
+
+    fun secondary(light: Boolean): Int = color(SugarliciousColorRole.TEXT_SECONDARY, light)
+
+    fun divider(light: Boolean): Int = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(secondary(light), 41), card(light))
 }

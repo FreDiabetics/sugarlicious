@@ -99,7 +99,7 @@ internal fun SystemAccentPreference(onChanged: (Boolean) -> Unit) {
     val view = androidx.compose.ui.platform.LocalView.current
     val label = "Systemakzent verwenden"
     val colors = MaterialTheme.colorScheme
-    val inactive = if (OneUiWidgetStyle.page == Color.Black) Color(0xFF646464) else Color(0xFFB5B5B5)
+    val inactive = colors.outline
     val track by animateColorAsState(if (checked) colors.primary else inactive, label = "System accent track")
     val position by animateFloatAsState(if (checked) 1f else 0f, label = "System accent thumb")
     HorizontalDivider(color = OneUiWidgetStyle.secondary.copy(alpha = .16f))
@@ -126,12 +126,12 @@ internal fun SystemAccentPreference(onChanged: (Boolean) -> Unit) {
                 style = oneUiMenuTypography.bodyMedium,
             )
         }
-        Box(Modifier.padding(end = 12.dp).width(52.dp).height(48.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(36.dp, 20.dp)) {
+        Box(Modifier.width(64.dp).height(48.dp).padding(end = 10.dp), contentAlignment = Alignment.CenterEnd) {
+            Canvas(Modifier.size(32.dp, 20.dp)) {
                 drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
                 val fraction = if (layoutDirection == LayoutDirection.Ltr) position else 1f - position
                 val radius = size.height / 2
-                drawCircle(Color.White, 7.75.dp.toPx(), Offset(radius + (size.width - size.height) * fraction, radius))
+                drawCircle(Color.White, 8.dp.toPx(), Offset(radius + (size.width - size.height) * fraction, radius))
             }
         }
     }
@@ -139,8 +139,8 @@ internal fun SystemAccentPreference(onChanged: (Boolean) -> Unit) {
 
 @Composable
 private fun OneUiThemeIllustration(dark: Boolean) {
-    val frame = if (dark) Color(0xFF30353D) else Color(0xFFE7E8EC)
-    val card = if (dark) Color(0xFF1C1C1C) else Color.White
+    val frame = Color(MobileSettingsStyle.page(!dark))
+    val card = Color(MobileSettingsStyle.card(!dark))
     val ink = if (dark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
     Canvas(Modifier.width(86.dp).height(166.dp)) {
         val sx = size.width / 86f

@@ -1,11 +1,16 @@
 package app.sugarlicious.mobile
 
 import app.sugarlicious.model.CanonicalCgmHistory
+import app.sugarlicious.model.CanonicalCgmSourceResolver
 import app.sugarlicious.model.CanonicalDataField
 import app.sugarlicious.model.CanonicalTrendPolicy
+import app.sugarlicious.model.CgmCanonicalSource
+import app.sugarlicious.model.CgmResolverMemory
+import app.sugarlicious.model.CgmSourceCandidate
 import app.sugarlicious.model.DataCapability
 import app.sugarlicious.model.DataSourceId
 import app.sugarlicious.model.GlucoseSample
+import app.sugarlicious.model.GlucoseState
 import app.sugarlicious.model.TherapyDisplayState
 import app.sugarlicious.model.Trend
 import app.sugarlicious.model.TrendRateProfile
@@ -17,14 +22,46 @@ private val GLUCOSE_FIELDS = setOf(CanonicalDataField.GLUCOSE, CanonicalDataFiel
 
 /** Select fields before the one canonical commit; a disabled stream never falls back silently. */
 internal object MobileSourceComposition {
-    fun compose(inputs: Map<DataSourceId, TherapyDisplayState>, configuration: MobileSourceConfiguration, now: Long): TherapyDisplayState {
-        val selected =
+    fun compose(
+        inputs: Map<DataSourceId, TherapyDisplayState>,
+        configuration: MobileSourceConfiguration,
+        now: Long,
+        previous: CgmResolverMemory = CgmResolverMemory(),
+        saveMemory: (CgmResolverMemory) -> Unit = {},
+    ): TherapyDisplayState {
+        val mobile =
             configuration.enabledGlucoseSources
+                .filterNot { it == MobileGlucoseSource.SUGARWEAR }
                 .mapNotNull { it.sourceId }
                 .mapNotNull { source -> inputs[source]?.takeIf { it.source == source } }
                 .filter { state -> state.glucose?.let { it.source == state.source && it.quality == app.sugarlicious.model.CgmQuality.VALID && it.valueMgDl.isFinite() && it.valueMgDl in 20.0..1_000.0 && it.measuredAtEpochMs in (now - 900_000L)..now } == true }
                 .maxWithOrNull(compareBy<TherapyDisplayState> { it.glucose!!.measuredAtEpochMs }.thenBy { -it.source.ordinal })
                 ?.source
+        val selected =
+            if (MobileGlucoseSource.SUGARWEAR in configuration.enabledGlucoseSources) {
+                val watch =
+                    inputs[DataSourceId.SUGARWEAR]
+                        ?.takeIf {
+                            configuration.sugarWearSubscription != null && it.sourceVersion == configuration.sugarWearSubscription
+                        }?.glucose
+                        ?.takeIf { it.source == DataSourceId.SUGARWEAR && it.quality == app.sugarlicious.model.CgmQuality.VALID }
+                val resolution =
+                    CanonicalCgmSourceResolver.resolve(
+                        mobile = inputs[mobile]?.glucose?.candidate(CgmCanonicalSource.MOBILE_AAPS),
+                        watch = watch?.candidate(CgmCanonicalSource.WATCH_G7_DIRECT),
+                        nowEpochMs = now,
+                        previous = previous,
+                    )
+                saveMemory(resolution.memory)
+                when (resolution.canonicalSource) {
+                    CgmCanonicalSource.MOBILE_AAPS -> mobile
+                    CgmCanonicalSource.WATCH_G7_DIRECT -> DataSourceId.SUGARWEAR
+                    CgmCanonicalSource.NONE -> null
+                }
+            } else {
+                saveMemory(CgmResolverMemory())
+                mobile
+            }
         val cgm = inputs[selected]?.takeIf { it.source == selected }
         val therapy = inputs[DataSourceId.ANDROID_APS]?.takeIf { configuration.therapyBridgeTherapyEnabled }
         val glucose = cgm?.glucose
@@ -96,6 +133,17 @@ internal object MobileSourceComposition {
             fieldSources = fields,
         )
     }
+
+    private fun GlucoseState.candidate(origin: CgmCanonicalSource) =
+        CgmSourceCandidate(
+            source = origin,
+            glucoseMgDl = valueMgDl,
+            measuredAtEpochMs = measuredAtEpochMs,
+            receivedAtEpochMs = receivedAtEpochMs ?: measuredAtEpochMs,
+            sensorId = sensorId,
+            sessionId = sessionId,
+            sequenceNumber = sequenceNumber,
+        )
 }
 
 internal fun mergeMobileSourceInput(previous: TherapyDisplayState?, incoming: TherapyDisplayState, now: Long): TherapyDisplayState {

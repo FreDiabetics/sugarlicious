@@ -13,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SugarliciousWatchFaceSelectionStoreTest {
     @Test fun `Mobile watch menu only exposes Sugarlicious faces`() {
-        org.junit.Assert.assertEquals(listOf(0, 2), watchFaceMenuSections.flatMap { it.second })
+        org.junit.Assert.assertEquals(listOf(0, 2) + (20..29), watchFaceMenuSections.flatMap { it.second })
         org.junit.Assert.assertFalse(watchFaceMenuSections.any { it.first.contains("SugarWear") })
     }
 
@@ -56,7 +56,7 @@ class SugarliciousWatchFaceSelectionStoreTest {
 
     @Test
     fun `Orbit appends without moving existing faces and persists independently`() {
-        assertEquals(listOf("ApeX", "Orbit"), sugarliciousWatchFaceCards.values.map { it.name })
+        assertEquals(listOf("ApeX Classic", "Orbit Classic", "ApeX", "Orbit", "Vigil", "Axis", "Pulse", "Atlas", "Aktiv", "Tinte", "Einfach Ultra", "AAPS V4"), sugarliciousWatchFaceCards.values.map { it.name })
         val preferences = context.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
         preferences
             .edit()

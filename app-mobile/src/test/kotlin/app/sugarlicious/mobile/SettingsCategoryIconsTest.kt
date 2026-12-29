@@ -33,7 +33,7 @@ class SettingsCategoryIconsTest {
     }
 
     @Test
-    fun `system accent uses a white settings glyph on the neutral container`() {
+    fun `system accent uses a readable settings glyph on the neutral container`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
         prefs.edit().putBoolean(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY, true).apply()
@@ -42,12 +42,11 @@ class SettingsCategoryIconsTest {
         try {
             drawable.setBounds(0, 0, 66, 66)
             drawable.draw(Canvas(image))
-            assertEquals(Color.WHITE, image.getPixel(34, 19))
-            val surface =
+            val scheme =
                 app.sugarlicious.mobile.ui.theme
                     .mobileMenuScheme(context, !SugarliciousColors.palette.isLight)
-                    .surfaceContainerHighest
-            assertEquals(surface.toArgb(), image.getPixel(12, 33))
+            assertEquals(scheme.onSurface.toArgb(), image.getPixel(34, 19))
+            assertEquals(scheme.surfaceContainerHighest.toArgb(), image.getPixel(12, 33))
         } finally {
             image.recycle()
             prefs.edit().remove(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY).apply()

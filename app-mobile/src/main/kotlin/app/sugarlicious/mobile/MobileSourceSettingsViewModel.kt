@@ -24,6 +24,7 @@ internal data class MobileSourceSettingsSnapshot(
     val cloudEndpoint: CloudEndpointConfiguration = CloudEndpointConfiguration(false, "", CloudEndpointAuthMode.API_SECRET),
     val shareStatus: String = "",
     val cloudEndpointStatus: String = "",
+    val sugarWearStatus: String = "",
     val loaded: Boolean = true,
     val observationError: String = "",
 )
@@ -41,6 +42,8 @@ internal interface MobileSourceSettingsStore {
 
     fun setTherapy(enabled: Boolean)
 
+    fun setSugarWearExport(enabled: Boolean)
+
     fun setCloudEndpoint(enabled: Boolean)
 
     fun setCloudEndpointTherapy(enabled: Boolean)
@@ -55,7 +58,7 @@ internal interface MobileSourceSettingsStore {
 /** Existing stores and service entry points remain authoritative. Listener lifetime follows the feature. */
 internal class MobileSourceSettingsRepository(
     context: Context,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : MobileSourceSettingsStore {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("dashboard_ui", Context.MODE_PRIVATE)
@@ -70,6 +73,7 @@ internal class MobileSourceSettingsRepository(
                     share = CloudShareCredentialsStore.read(app),
                     cloudEndpoint = CloudEndpointConfigurationStore.read(app),
                     shareStatus = diagnostics.getString("dexcom_share", "").orEmpty(),
+                    sugarWearStatus = diagnostics.getString("sugarwear", "").orEmpty(),
                     cloudEndpointStatus = diagnostics.getString("nightscout_cgm", "").orEmpty(),
                 )
             // Preference callbacks may arrive on Main; read encrypted stores only on this IO collector.
@@ -93,13 +97,28 @@ internal class MobileSourceSettingsRepository(
         }.flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.WhileSubscribed(0), MobileSourceSettingsSnapshot(loaded = false))
 
-    override fun setSource(source: MobileGlucoseSource, enabled: Boolean) = MobileSourceConfigurationStore.setGlucoseEnabled(app, source, enabled)
+    override fun setSource(source: MobileGlucoseSource, enabled: Boolean) {
+        MobileSourceConfigurationStore.setGlucoseEnabled(app, source, enabled)
+        if (source == MobileGlucoseSource.SUGARWEAR) {
+            scope.launch(Dispatchers.IO) {
+                try {
+                    publishWatchConfig(app)
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    app.recordMobileDiagnostic("SYNC", "SUGARWEAR-CONFIG-503", "Watch configuration pending", metadata = mapOf("error" to failure.javaClass.simpleName))
+                }
+            }
+        }
+    }
 
     override fun setTherapyBridge(enabled: Boolean) = MobileSourceConfigurationStore.setTherapyBridgeEnabled(app, enabled)
 
     override fun setManufacturer(source: MobileGlucoseSource, enabled: Boolean) = MobileSourceConfigurationStore.setManufacturer(app, source, enabled)
 
     override fun setPredictions(enabled: Boolean) = MobileSourceConfigurationStore.setPredictions(app, enabled)
+
+    override fun setSugarWearExport(enabled: Boolean) = MobileSourceConfigurationStore.setSugarWearExport(app, enabled)
 
     override fun setTherapy(enabled: Boolean) = MobileSourceConfigurationStore.setTherapy(app, enabled)
 
@@ -205,6 +224,8 @@ internal class MobileSourceSettingsViewModel(
     fun setManufacturer(source: MobileGlucoseSource, enabled: Boolean) = command { repository.setManufacturer(source, enabled) }
 
     fun setPredictions(enabled: Boolean) = command { repository.setPredictions(enabled) }
+
+    fun setSugarWearExport(enabled: Boolean) = command { repository.setSugarWearExport(enabled) }
 
     fun setTherapy(enabled: Boolean) = command { repository.setTherapy(enabled) }
 

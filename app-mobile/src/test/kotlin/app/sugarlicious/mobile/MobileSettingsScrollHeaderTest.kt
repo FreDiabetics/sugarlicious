@@ -106,7 +106,7 @@ class MobileSettingsScrollHeaderTest {
         assertEquals(1f, compact.backCircleAlpha, .001f)
         assertEquals(1f, fading.backCircleAlpha, .001f)
         assertEquals(0f, settingsScrollHeaderState(202f, 250f, 250f).titleAlpha, 0f)
-        assertEquals(20f / 34f, compact.titleScale, .001f)
+        assertEquals(20f / 32f, compact.titleScale, .001f)
         assertEquals(97f, compact.titleOffsetDp, .001f)
         assertEquals(1f, compact.titleAlpha, 0f)
         assertEquals(expanded, settingsScrollHeaderState(-10f, 250f, 250f))

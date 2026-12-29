@@ -137,6 +137,7 @@ class StateDataLayerService : WearableListenerService() {
     @javax.inject.Inject internal lateinit var therapyStore: dagger.Lazy<TherapyStateStore>
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stateSyncMutex = Mutex()
+    private lateinit var sugarWearSource: SugarWearSource
     private val pendingStateDeliveries = StateDeliveryInbox()
     private val wallClockReceiver =
         object : BroadcastReceiver() {
@@ -150,6 +151,7 @@ class StateDataLayerService : WearableListenerService() {
 
     override fun onCreate() {
         super.onCreate()
+        sugarWearSource = SugarWearSource(applicationContext, scope)
         ensureRuntimeChannel()
         startForegroundRuntime()
         registerReceiver(
@@ -209,6 +211,7 @@ class StateDataLayerService : WearableListenerService() {
 
     override fun onPeerConnected(peer: Node) {
         super.onPeerConnected(peer)
+        sugarWearSource.refresh()
         scope.launch {
             runCatching { requestLatestState(this@StateDataLayerService, peer.id) }
                 .onSuccess {
@@ -241,6 +244,7 @@ class StateDataLayerService : WearableListenerService() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(wallClockReceiver) }
+        sugarWearSource.close()
         pendingStateDeliveries.close()
         scope.cancel()
         super.onDestroy()
@@ -415,6 +419,7 @@ class StateDataLayerService : WearableListenerService() {
             return
         }
 
+        sugarWearSource.configure(config.sugarWearSubscription, config.sentAtEpochMs)
         WearDisplayPreferences.save(
             this,
             config,

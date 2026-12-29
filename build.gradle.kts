@@ -50,6 +50,16 @@ extra["productWatchApks"] = listOf(
     "app-wear/build/outputs/apk/debug/app-wear-debug.apk",
     "watchfaces/sugarlicious-analog/build/outputs/apk/release/sugarlicious-analog-release.apk",
     "watchfaces/sugarlicious-orbit/build/outputs/apk/release/sugarlicious-orbit-release.apk",
+    "watchfaces/sugarlicious-apex2/build/outputs/apk/release/sugarlicious-apex2-release.apk",
+    "watchfaces/sugarlicious-orbit2/build/outputs/apk/release/sugarlicious-orbit2-release.apk",
+    "watchfaces/sugarlicious-vigil/build/outputs/apk/release/sugarlicious-vigil-release.apk",
+    "watchfaces/sugarlicious-axis/build/outputs/apk/release/sugarlicious-axis-release.apk",
+    "watchfaces/sugarlicious-pulse/build/outputs/apk/release/sugarlicious-pulse-release.apk",
+    "watchfaces/sugarlicious-atlas/build/outputs/apk/release/sugarlicious-atlas-release.apk",
+    "watchfaces/sugarlicious-aktiv/build/outputs/apk/release/sugarlicious-aktiv-release.apk",
+    "watchfaces/sugarlicious-tinte/build/outputs/apk/release/sugarlicious-tinte-release.apk",
+    "watchfaces/sugarlicious-simpleultra/build/outputs/apk/release/sugarlicious-simpleultra-release.apk",
+    "watchfaces/sugarlicious-aapsv4/build/outputs/apk/release/sugarlicious-aapsv4-release.apk",
 )
 apply(from = "gradle/product-installer.gradle")
 tasks.named("installSugarliciousDebug") {
@@ -59,6 +69,16 @@ tasks.named("installSugarliciousDebug") {
         ":app-wear:assembleDebug",
         ":watchfaces:sugarlicious-analog:assembleRelease",
         ":watchfaces:sugarlicious-orbit:assembleRelease",
+        ":watchfaces:sugarlicious-apex2:assembleRelease",
+        ":watchfaces:sugarlicious-orbit2:assembleRelease",
+        ":watchfaces:sugarlicious-vigil:assembleRelease",
+        ":watchfaces:sugarlicious-axis:assembleRelease",
+        ":watchfaces:sugarlicious-pulse:assembleRelease",
+        ":watchfaces:sugarlicious-atlas:assembleRelease",
+        ":watchfaces:sugarlicious-aktiv:assembleRelease",
+        ":watchfaces:sugarlicious-tinte:assembleRelease",
+        ":watchfaces:sugarlicious-simpleultra:assembleRelease",
+        ":watchfaces:sugarlicious-aapsv4:assembleRelease",
     )
 }
 

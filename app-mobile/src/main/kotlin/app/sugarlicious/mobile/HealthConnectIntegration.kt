@@ -555,7 +555,7 @@ internal object HealthConnectIntegration {
                 Metadata.autoRecorded(
                     device =
                         Device(
-                            type = if (sample.source == DataSourceId.DEXCOM_G7_WATCH) Device.TYPE_WATCH else Device.TYPE_PHONE,
+                            type = if (sample.source == DataSourceId.DEXCOM_G7_WATCH || sample.source == DataSourceId.SUGARWEAR) Device.TYPE_WATCH else Device.TYPE_PHONE,
                             manufacturer = android.os.Build.MANUFACTURER,
                             model = android.os.Build.MODEL,
                         ),

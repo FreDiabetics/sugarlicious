@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='utf-8'?>
+<WatchFaces>
+    <WatchFace file="@raw/watchface" height="360" shape="CIRCLE" width="360" />
+</WatchFaces>

@@ -1,0 +1,787 @@
+<?xml version='1.0' encoding='utf-8'?>
+<WatchFace width="480" height="480" clipShape="CIRCLE">
+    <Metadata key="CLOCK_TYPE" value="ANALOG" />
+    <Metadata key="PREVIEW_TIME" value="10:08:32" />
+    <UserConfigurations>
+        <ListConfiguration id="color" displayName="color" defaultValue="color_9">
+            <ListOption id="color_1" displayName="color_color_1" icon="color_color_1" />
+            <ListOption id="color_2" displayName="color_color_2" icon="color_color_2" />
+            <ListOption id="color_3" displayName="color_color_3" icon="color_color_3" />
+            <ListOption id="color_4" displayName="color_color_4" icon="color_color_4" />
+            <ListOption id="color_5" displayName="color_color_5" icon="color_color_5" />
+            <ListOption id="color_6" displayName="color_color_6" icon="color_color_6" />
+            <ListOption id="color_7" displayName="color_color_7" icon="color_color_7" />
+            <ListOption id="color_8" displayName="color_color_8" icon="color_color_8" />
+            <ListOption id="color_9" displayName="color_color_9" icon="color_color_9" />
+            <ListOption id="color_10" displayName="color_color_10" icon="color_color_10" />
+            <ListOption id="color_11" displayName="color_color_11" icon="color_color_11" />
+            <ListOption id="color_12" displayName="color_color_12" icon="color_color_12" />
+            <ListOption id="color_13" displayName="color_color_13" icon="color_color_13" />
+            <ListOption id="color_14" displayName="color_color_14" icon="color_color_14" />
+            <ListOption id="color_15" displayName="color_color_15" icon="color_color_15" />
+            <ListOption id="color_16" displayName="color_color_16" icon="color_color_16" />
+            <ListOption id="color_17" displayName="color_color_17" icon="color_color_17" />
+            <ListOption id="color_18" displayName="color_color_18" icon="color_color_18" />
+        </ListConfiguration>
+    </UserConfigurations>
+    <Scene>
+        <Condition>
+            <Expressions>
+                <Expression name="color_color_1">[CONFIGURATION.color] == "color_1"</Expression>
+                <Expression name="color_color_2">[CONFIGURATION.color] == "color_2"</Expression>
+                <Expression name="color_color_3">[CONFIGURATION.color] == "color_3"</Expression>
+                <Expression name="color_color_4">[CONFIGURATION.color] == "color_4"</Expression>
+                <Expression name="color_color_5">[CONFIGURATION.color] == "color_5"</Expression>
+                <Expression name="color_color_6">[CONFIGURATION.color] == "color_6"</Expression>
+                <Expression name="color_color_7">[CONFIGURATION.color] == "color_7"</Expression>
+                <Expression name="color_color_8">[CONFIGURATION.color] == "color_8"</Expression>
+                <Expression name="color_color_9">[CONFIGURATION.color] == "color_9"</Expression>
+                <Expression name="color_color_10">[CONFIGURATION.color] == "color_10"</Expression>
+                <Expression name="color_color_11">[CONFIGURATION.color] == "color_11"</Expression>
+                <Expression name="color_color_12">[CONFIGURATION.color] == "color_12"</Expression>
+                <Expression name="color_color_13">[CONFIGURATION.color] == "color_13"</Expression>
+                <Expression name="color_color_14">[CONFIGURATION.color] == "color_14"</Expression>
+                <Expression name="color_color_15">[CONFIGURATION.color] == "color_15"</Expression>
+                <Expression name="color_color_16">[CONFIGURATION.color] == "color_16"</Expression>
+                <Expression name="color_color_17">[CONFIGURATION.color] == "color_17"</Expression>
+            </Expressions>
+            <Compare expression="color_color_1">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_1" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_2">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_2" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_3">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_3" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_4">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_4" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_5">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_5" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_6">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_6" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_7">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_7" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_8">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_8" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_9">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_9" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_10">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_10" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_11">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_11" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_12">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_12" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_13">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_13" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_14">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_14" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_15">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_15" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_16">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_16" />
+                </PartImage>
+            </Compare>
+            <Compare expression="color_color_17">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_17" />
+                </PartImage>
+            </Compare>
+            <Default>
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="background_color_18" />
+                </PartImage>
+            </Default>
+        </Condition>
+        <ComplicationSlot x="86" y="203" width="110" height="110" slotId="101" displayName="slot_1" isCustomizable="TRUE" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.GlucoseTrendComplication" primaryProviderType="SHORT_TEXT" />
+            <BoundingOval x="0" y="0" width="110" height="110" />
+            <Complication type="SHORT_TEXT">
+                <PartImage x="37" y="16" width="36" height="36" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                <Transform target="y" value="([COMPLICATION.TITLE] == &quot;Glukose · Trend&quot; || [COMPLICATION.TITLE] == &quot;mg/dL&quot; || [COMPLICATION.TITLE] == &quot;mmol/L&quot; || [COMPLICATION.TITLE] == &quot;Signalverlust&quot; || (([COMPLICATION.TITLE] == null || [COMPLICATION.TITLE] == &quot;&quot;) &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; &amp;&amp; [COMPLICATION.TEXT] != null)) ? 57 : (16)" /></PartImage>
+                <PartText x="5" y="48" width="100" height="48">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                <Transform target="y" value="([COMPLICATION.TITLE] == &quot;Glukose · Trend&quot; || [COMPLICATION.TITLE] == &quot;mg/dL&quot; || [COMPLICATION.TITLE] == &quot;mmol/L&quot; || [COMPLICATION.TITLE] == &quot;Signalverlust&quot; || (([COMPLICATION.TITLE] == null || [COMPLICATION.TITLE] == &quot;&quot;) &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; &amp;&amp; [COMPLICATION.TEXT] != null)) ? 15 : (48)" /></PartText>
+            </Complication>
+
+            <Complication type="RANGED_VALUE">
+                <PartImage x="37" y="16" width="36" height="36" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                    <Transform target="y" value="(([COMPLICATION.RANGED_VALUE_MIN] == 40 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] == 400) || ([COMPLICATION.RANGED_VALUE_MIN] &gt; 2 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; 2.3 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &gt; 22 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &lt; 23)) ? 57 : 16" />
+                </PartImage>
+                <PartText x="5" y="48" width="100" height="48">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                    <Transform target="y" value="(([COMPLICATION.RANGED_VALUE_MIN] == 40 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] == 400) || ([COMPLICATION.RANGED_VALUE_MIN] &gt; 2 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; 2.3 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &gt; 22 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &lt; 23)) ? 15 : 48" />
+                </PartText>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="33" y="31" width="44" height="44" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+        <ComplicationSlot x="284" y="203" width="110" height="110" slotId="102" displayName="slot_2" isCustomizable="TRUE" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY">
+            <DefaultProviderPolicy defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingOval x="0" y="0" width="110" height="110" />
+            <Complication type="SHORT_TEXT">
+                <Condition>
+                    <Expressions>
+                        <Expression name="glucose_trend">([COMPLICATION.TITLE] == "Glukose · Trend" || [COMPLICATION.TITLE] == "mg/dL" || [COMPLICATION.TITLE] == "mmol/L" || [COMPLICATION.TITLE] == "Signalverlust" || (([COMPLICATION.TITLE] == null || [COMPLICATION.TITLE] == "") &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != "" &amp;&amp; [COMPLICATION.TEXT] != null))</Expression>
+                    </Expressions>
+                    <Compare expression="glucose_trend">
+                <PartImage x="37" y="57" width="36" height="36" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+</PartImage>
+                <PartText x="5" y="15" width="100" height="48">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+</PartText>
+                    </Compare>
+                    <Default>
+                <Condition>
+                    <Expressions>
+                        <Expression name="glucose_trend">([COMPLICATION.RANGED_VALUE_MIN] == 40 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] == 400) || ([COMPLICATION.RANGED_VALUE_MIN] &gt; 2 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; 2.3 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &gt; 22 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &lt; 23)</Expression>
+                    </Expressions>
+                    <Compare expression="glucose_trend">
+                <PartImage x="37" y="57" width="36" height="36" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+
+                </PartImage>
+                <PartText x="5" y="15" width="100" height="48">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+
+                </PartText>
+                    </Compare>
+                    <Default>
+                <PartText x="5" y="18" width="100" height="34">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="21" color="#FFF26946">
+                            <Upper>
+                                <Template>%s<Parameter expression="subText(icuText(&quot;EEEE&quot;), 0, 3)" />
+                                </Template>
+                            </Upper>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="5" y="48" width="100" height="48">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="icuText(&quot;d&quot;)" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                </PartText>
+                    </Default>
+                </Condition>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="RANGED_VALUE">
+                <PartText x="5" y="18" width="100" height="34">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="21" color="#FFF26946">
+                            <Upper>
+                                <Template>%s<Parameter expression="subText(icuText(&quot;EEEE&quot;), 0, 3)" />
+                                </Template>
+                            </Upper>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="5" y="48" width="100" height="48">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="icuText(&quot;d&quot;)" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="33" y="31" width="44" height="44" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+        <ComplicationSlot x="185" y="284" width="110" height="110" slotId="103" displayName="slot_3" isCustomizable="TRUE" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY">
+            <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingOval x="0" y="0" width="110" height="110" />
+            <Complication type="SHORT_TEXT">
+                <PartImage x="37" y="15" width="36" height="36" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                <Transform target="y" value="([COMPLICATION.TITLE] == &quot;Glukose · Trend&quot; || [COMPLICATION.TITLE] == &quot;mg/dL&quot; || [COMPLICATION.TITLE] == &quot;mmol/L&quot; || [COMPLICATION.TITLE] == &quot;Signalverlust&quot; || (([COMPLICATION.TITLE] == null || [COMPLICATION.TITLE] == &quot;&quot;) &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; &amp;&amp; [COMPLICATION.TEXT] != null)) ? 57 : (15)" /></PartImage>
+                <PartText x="0" y="48" width="110" height="50">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                <Transform target="y" value="([COMPLICATION.TITLE] == &quot;Glukose · Trend&quot; || [COMPLICATION.TITLE] == &quot;mg/dL&quot; || [COMPLICATION.TITLE] == &quot;mmol/L&quot; || [COMPLICATION.TITLE] == &quot;Signalverlust&quot; || (([COMPLICATION.TITLE] == null || [COMPLICATION.TITLE] == &quot;&quot;) &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; &amp;&amp; [COMPLICATION.TEXT] != null)) ? 15 : (48)" /></PartText>
+            </Complication>
+
+            <Complication type="RANGED_VALUE">
+                <PartImage x="37" y="15" width="36" height="36" tintColor="#FFF26946">
+                    <Image resource="steps_icon" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                    <Transform target="y" value="(([COMPLICATION.RANGED_VALUE_MIN] == 40 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] == 400) || ([COMPLICATION.RANGED_VALUE_MIN] &gt; 2 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; 2.3 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &gt; 22 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &lt; 23)) ? 57 : 15" />
+                </PartImage>
+                <PartText x="0" y="48" width="110" height="50">
+                    <Text align="CENTER" isAutoSize="TRUE" maxLines="1">
+                        <Font family="SYNC_TO_DEVICE" weight="BOLD" size="32" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                            </Template>
+                            <Transform target="color" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFC3ABAB : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFBEB29D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFC1BE99 : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFC1C099 : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFB0C1C7 : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFBCC0D6 : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FFBCB9D5 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFCAB3C1 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFEE6666 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFEF8040 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFEAB724 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF809F5C : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF5DB78F : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF7DA2C4 : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF9D7CE0 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FFDB74A7 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF8A8C92 : #FFEDEDED)))))))))))))))))" />
+                        </Font>
+                    </Text>
+                    <Transform target="y" value="(([COMPLICATION.RANGED_VALUE_MIN] == 40 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] == 400) || ([COMPLICATION.RANGED_VALUE_MIN] &gt; 2 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] &lt; 2.3 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &gt; 22 &amp;&amp; [COMPLICATION.RANGED_VALUE_MAX] &lt; 23)) ? 15 : 48" />
+                </PartText>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="33" y="34" width="44" height="44" tintColor="#FFF26946">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    <Transform target="alpha" value="[COMPLICATION.MONOCHROMATIC_IMAGE] != &quot;&quot; ? 255 : 0" />
+                    <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+        <ComplicationSlot x="134" y="129" width="212" height="74" slotId="104" displayName="graph_title" isCustomizable="FALSE" supportedTypes="LONG_TEXT EMPTY" name="axis_graph">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="app.sugarlicious/app.sugarlicious.complications.NativeAxisGraphComplication" primaryProviderType="LONG_TEXT" />
+            <BoundingBox x="0" y="0" width="212" height="74" />
+            <Complication type="LONG_TEXT">
+                <Group name="axis_plot" x="0" y="0" width="212" height="74">
+                    <PartImage x="0" y="0" width="212" height="148">
+                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                    </PartImage>
+                    <PartImage x="0" y="-74" width="212" height="148" tintColor="#FFF26946">
+                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        <Transform target="tintColor" value="([CONFIGURATION.color] == &quot;color_1&quot; ? #FFEE983D : ([CONFIGURATION.color] == &quot;color_2&quot; ? #FFB7CC4D : ([CONFIGURATION.color] == &quot;color_3&quot; ? #FFF1797B : ([CONFIGURATION.color] == &quot;color_4&quot; ? #FFFF7D3C : ([CONFIGURATION.color] == &quot;color_5&quot; ? #FFE997DE : ([CONFIGURATION.color] == &quot;color_6&quot; ? #FFD7D53C : ([CONFIGURATION.color] == &quot;color_7&quot; ? #FF7FC791 : ([CONFIGURATION.color] == &quot;color_8&quot; ? #FFE0AD40 : ([CONFIGURATION.color] == &quot;color_10&quot; ? #FFB53535 : ([CONFIGURATION.color] == &quot;color_11&quot; ? #FFBF5101 : ([CONFIGURATION.color] == &quot;color_12&quot; ? #FFA16600 : ([CONFIGURATION.color] == &quot;color_13&quot; ? #FF4B5E35 : ([CONFIGURATION.color] == &quot;color_14&quot; ? #FF276A46 : ([CONFIGURATION.color] == &quot;color_15&quot; ? #FF3D5E7D : ([CONFIGURATION.color] == &quot;color_16&quot; ? #FF634386 : ([CONFIGURATION.color] == &quot;color_17&quot; ? #FF9C4072 : ([CONFIGURATION.color] == &quot;color_18&quot; ? #FF404348 : #FFF26946)))))))))))))))))" />
+                    </PartImage>
+                    <PartDraw x="0" y="0" width="212" height="74" renderMode="MASK">
+                        <Rectangle x="0" y="0" width="212" height="74">
+                            <Fill color="#FFFFFFFF" />
+                        </Rectangle>
+                    </PartDraw>
+                </Group>
+                <Condition>
+                    <Expressions>
+                        <Expression name="popup_0">[CONFIGURATION.color] == "color_1"</Expression>
+                        <Expression name="popup_1">[CONFIGURATION.color] == "color_2"</Expression>
+                        <Expression name="popup_2">[CONFIGURATION.color] == "color_3"</Expression>
+                        <Expression name="popup_3">[CONFIGURATION.color] == "color_4"</Expression>
+                        <Expression name="popup_4">[CONFIGURATION.color] == "color_5"</Expression>
+                        <Expression name="popup_5">[CONFIGURATION.color] == "color_6"</Expression>
+                        <Expression name="popup_6">[CONFIGURATION.color] == "color_7"</Expression>
+                        <Expression name="popup_7">[CONFIGURATION.color] == "color_8"</Expression>
+                        <Expression name="popup_8">[CONFIGURATION.color] == "color_9"</Expression>
+                        <Expression name="popup_9">[CONFIGURATION.color] == "color_10"</Expression>
+                        <Expression name="popup_10">[CONFIGURATION.color] == "color_11"</Expression>
+                        <Expression name="popup_11">[CONFIGURATION.color] == "color_12"</Expression>
+                        <Expression name="popup_12">[CONFIGURATION.color] == "color_13"</Expression>
+                        <Expression name="popup_13">[CONFIGURATION.color] == "color_14"</Expression>
+                        <Expression name="popup_14">[CONFIGURATION.color] == "color_15"</Expression>
+                        <Expression name="popup_15">[CONFIGURATION.color] == "color_16"</Expression>
+                        <Expression name="popup_16">[CONFIGURATION.color] == "color_17"</Expression>
+                        <Expression name="popup_17">[CONFIGURATION.color] == "color_18"</Expression>
+                    </Expressions>
+                    <Compare expression="popup_0">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFEE983D&amp;background=FF3B2020" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_1">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFB7CC4D&amp;background=FF362C21" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_2">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFF1797B&amp;background=FF42380E" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_3">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFFF7D3C&amp;background=FF2D2F22" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_4">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFE997DE&amp;background=FF203D46" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_5">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFD7D53C&amp;background=FF27304E" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_6">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF7FC791&amp;background=FF312B4A" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_7">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFE0AD40&amp;background=FF3C2331" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_8">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFF26946&amp;background=FF1E1E1E" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_9">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFB53535&amp;background=FFF1BCBC" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_10">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFBF5101&amp;background=FFF4C19B" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_11">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FFA16600&amp;background=FFF0D689" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_12">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF4B5E35&amp;background=FFC1CEA9" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_13">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF276A46&amp;background=FFB2D0C0" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_14">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF3D5E7D&amp;background=FFB5C7D7" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_15">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF634386&amp;background=FFD0C5DC" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_16">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF9C4072&amp;background=FFEBC8DC" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                    <Compare expression="popup_17">
+                        <PartDraw x="0" y="0" width="212" height="74">
+                            <Launch target="app://sugarwear.watchface-graph/axis?color=FF404348&amp;background=FFC0C3C6" />
+                            <Rectangle x="0" y="0" width="212" height="74">
+                                <Fill color="#01000000" />
+                            </Rectangle>
+                        </PartDraw>
+                    </Compare>
+                </Condition>
+            </Complication>
+        </ComplicationSlot>
+        <AnalogClock x="0" y="0" width="480" height="480">
+            <HourHand x="212" y="0" width="56" height="480" resource="dial_hr_shadow" pivotX="0.5" pivotY="0.5">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+            </HourHand>
+            <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min_shadow" pivotX="0.5" pivotY="0.5">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+            </MinuteHand>
+            <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec_shadow" pivotX="0.5" pivotY="0.5">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Sweep frequency="SYNC_TO_DEVICE" />
+            </SecondHand>
+        </AnalogClock>
+        <Condition>
+            <Expressions>
+                <Expression name="color_color_1">[CONFIGURATION.color] == "color_1"</Expression>
+                <Expression name="color_color_2">[CONFIGURATION.color] == "color_2"</Expression>
+                <Expression name="color_color_3">[CONFIGURATION.color] == "color_3"</Expression>
+                <Expression name="color_color_4">[CONFIGURATION.color] == "color_4"</Expression>
+                <Expression name="color_color_5">[CONFIGURATION.color] == "color_5"</Expression>
+                <Expression name="color_color_6">[CONFIGURATION.color] == "color_6"</Expression>
+                <Expression name="color_color_7">[CONFIGURATION.color] == "color_7"</Expression>
+                <Expression name="color_color_8">[CONFIGURATION.color] == "color_8"</Expression>
+                <Expression name="color_color_9">[CONFIGURATION.color] == "color_9"</Expression>
+                <Expression name="color_color_10">[CONFIGURATION.color] == "color_10"</Expression>
+                <Expression name="color_color_11">[CONFIGURATION.color] == "color_11"</Expression>
+                <Expression name="color_color_12">[CONFIGURATION.color] == "color_12"</Expression>
+                <Expression name="color_color_13">[CONFIGURATION.color] == "color_13"</Expression>
+                <Expression name="color_color_14">[CONFIGURATION.color] == "color_14"</Expression>
+                <Expression name="color_color_15">[CONFIGURATION.color] == "color_15"</Expression>
+                <Expression name="color_color_16">[CONFIGURATION.color] == "color_16"</Expression>
+                <Expression name="color_color_17">[CONFIGURATION.color] == "color_17"</Expression>
+                <Expression name="color_color_18">[CONFIGURATION.color] == "color_18"</Expression>
+            </Expressions>
+            <Compare expression="color_color_1">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFC3ABAB">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFC3ABAB">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFEE983D">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_2">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFBEB29D">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFBEB29D">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFB7CC4D">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_3">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFC1BE99">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFC1BE99">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFF1797B">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_4">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFC1C099">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFC1C099">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFFF7D3C">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_5">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFB0C1C7">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFB0C1C7">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFE997DE">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_6">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFBCC0D6">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFBCC0D6">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFD7D53C">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_7">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFBCB9D5">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFBCB9D5">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF7FC791">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_8">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFCAB3C1">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFCAB3C1">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFE0AD40">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_9">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFEDEDED">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFEDEDED">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFF26946">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_10">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFEE6666">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFEE6666">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFB53535">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_11">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFEF8040">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFEF8040">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFBF5101">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_12">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFEAB724">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFEAB724">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FFA16600">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_13">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FF809F5C">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FF809F5C">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF4B5E35">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_14">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FF5DB78F">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FF5DB78F">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF276A46">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_15">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FF7DA2C4">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FF7DA2C4">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF3D5E7D">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_16">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FF9D7CE0">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FF9D7CE0">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF634386">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_17">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FFDB74A7">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FFDB74A7">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF9C4072">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+            <Compare expression="color_color_18">
+                <AnalogClock x="0" y="0" width="480" height="480">
+                    <HourHand x="212" y="0" width="56" height="480" resource="dial_hr" pivotX="0.5" pivotY="0.5" tintColor="#FF777B80">
+                </HourHand>
+                    <MinuteHand x="212" y="0" width="56" height="480" resource="dial_min" pivotX="0.5" pivotY="0.5" tintColor="#FF777B80">
+                </MinuteHand>
+                    <SecondHand x="212" y="0" width="56" height="480" resource="dial_sec" pivotX="0.5" pivotY="0.5" tintColor="#FF404348">
+                        <Variant mode="AMBIENT" target="alpha" value="0" />
+                        <Sweep frequency="SYNC_TO_DEVICE" />
+                    </SecondHand>
+                </AnalogClock>
+            </Compare>
+        </Condition>
+    </Scene>
+</WatchFace>

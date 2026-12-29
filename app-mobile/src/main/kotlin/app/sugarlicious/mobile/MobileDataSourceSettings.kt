@@ -68,7 +68,7 @@ private val legacyPasswordMask = PasswordVisualTransformation()
         if (!snapshot.loaded) return@Column
         if (configuration.enabledGlucoseSources.size > 1) {
             Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(painterResource(app.sugarlicious.uishared.R.drawable.ic_alert), "Warnung", tint = androidx.compose.ui.graphics.Color.Unspecified, modifier = Modifier.size(28.dp))
                     Text("Mehrere Glukosequellen aktiv: " + configuration.enabledGlucoseSources.sortedBy { it.ordinal }.joinToString { it.label } + ". Verwendet wird der frischeste gültige Messwert.", color = OneUiWidgetStyle.primary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 }
@@ -79,6 +79,43 @@ private val legacyPasswordMask = PasswordVisualTransformation()
             WidgetToggleSetting("Glukosewerte", MobileGlucoseSource.ANDROID_APS in configuration.enabledGlucoseSources) { model.setSource(MobileGlucoseSource.ANDROID_APS, it) }
             WidgetToggleSetting("Vorhersagen", configuration.therapyBridgePredictionsEnabled) { model.setPredictions(it) }
             WidgetToggleSetting("Therapiedaten", configuration.therapyBridgeTherapyEnabled) { model.setTherapy(it) }
+        }
+        val sugarWearEnabled = MobileGlucoseSource.SUGARWEAR in configuration.enabledGlucoseSources
+        SourceCard(
+            "SugarWear",
+            sugarWearEnabled,
+            { model.setSource(MobileGlucoseSource.SUGARWEAR, it) },
+            expandedCards,
+            settings::expandSource,
+            icon = {
+                val icon = remember(context) { ContextCompat.getDrawable(context, R.mipmap.ic_sugarwear_source) }
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { android.widget.ImageView(it).apply { setImageDrawable(icon) } },
+                    modifier = Modifier.size(32.dp),
+                )
+            },
+        ) {
+            Text(
+                if (sugarWearEnabled) {
+                    snapshot.sugarWearStatus.ifBlank { "Warte auf die Uhr" }
+                } else {
+                    "SugarWear und Sugarlicious müssen auf der Uhr installiert und gleich signiert sein."
+                },
+                color = OneUiWidgetStyle.secondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            WidgetToggleSetting(
+                "An AndroidAPS senden",
+                configuration.sendSugarWearToAndroidAps,
+                enabled = sugarWearEnabled,
+            ) { model.setSugarWearExport(it) }
+            Text(
+                "Nur aktuelle SugarWear-Werte. AndroidAPS benötigt die passende Datenquelle und dieselbe Signatur.",
+                color = OneUiWidgetStyle.secondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
         }
         val manufacturer = snapshot.preferredManufacturer
         val manufacturerActive = configuration.enabledGlucoseSources.any { it == MobileGlucoseSource.DEXCOM_BROADCAST || it == MobileGlucoseSource.DEXCOM_SHARE }
@@ -133,12 +170,12 @@ private val legacyPasswordMask = PasswordVisualTransformation()
     }
 }
 
-@Composable private fun SourceCard(title: String, active: Boolean, onActive: (Boolean) -> Unit, expandedCards: Map<String, Boolean>, onExpanded: (String, Boolean) -> Unit, content: (@Composable () -> Unit)? = null) {
+@Composable private fun SourceCard(title: String, active: Boolean, onActive: (Boolean) -> Unit, expandedCards: Map<String, Boolean>, onExpanded: (String, Boolean) -> Unit, icon: @Composable () -> Unit = { SourceBrandIcon(28.dp) }, content: (@Composable () -> Unit)? = null) {
     val expanded = expandedCards[title] == true
     val host = androidx.compose.ui.platform.LocalView.current
     var bounds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     Surface(color = OneUiWidgetStyle.card, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth().onGloballyPositioned { bounds = it }) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier
@@ -152,9 +189,9 @@ private val legacyPasswordMask = PasswordVisualTransformation()
                         ) { onExpanded(title, !expanded) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SourceBrandIcon(28.dp)
+                    icon()
                     Spacer(Modifier.width(12.dp))
-                    Text(title, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.bodyLarge)
+                    Text(title, color = OneUiWidgetStyle.primary, style = oneUiMenuTypography.bodyLarge, fontSize = 16.sp, lineHeight = 22.sp)
                 }
                 WidgetSettingsToggle(active, {
                     onExpanded(title, it)

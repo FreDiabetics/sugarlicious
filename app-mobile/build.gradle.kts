@@ -8,6 +8,29 @@ plugins {
 
 val generatedAnalogPreviewRes = layout.buildDirectory.dir("generated/sugarliciousAnalogPreviewRes")
 val generatedOrbitPreviewRes = layout.buildDirectory.dir("generated/orbitPreviewRes")
+val generatedFacePreviews = layout.buildDirectory.dir("generated/watchFacePreviews")
+val syncFacePreviews =
+    tasks.register<Sync>("syncFacePreviews") {
+        val sources =
+            mapOf(
+                "sugarlicious-apex2" to "apex_catalog_preview.png",
+                "sugarlicious-orbit2" to "orbit_catalog_preview.png",
+                "sugarlicious-vigil" to "preview.png",
+                "sugarlicious-axis" to "preview.png",
+                "sugarlicious-pulse" to "preview.png",
+                "sugarlicious-atlas" to "preview.png",
+                "sugarlicious-aktiv" to "preview.png",
+                "sugarlicious-tinte" to "preview.png",
+                "sugarlicious-simpleultra" to "preview.png",
+                "sugarlicious-aapsv4" to "preview.png",
+            )
+        sources.forEach { (module, preview) ->
+            from(rootProject.file("watchfaces/$module/src/main/res/drawable-nodpi/$preview")) {
+                rename { "face_${module.removePrefix("sugarlicious-")}_preview.png" }
+            }
+        }
+        into(generatedFacePreviews.map { it.dir("drawable-nodpi") })
+    }
 val generatedNativeSlotRes = layout.buildDirectory.dir("generated/nativeWatchSlotRes")
 val nativeSlotSources =
     mapOf(
@@ -145,12 +168,14 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
     sourceSets["main"].res.directories.add(generatedAnalogPreviewRes.get().asFile.path)
     sourceSets["main"].res.directories.add(generatedOrbitPreviewRes.get().asFile.path)
+    sourceSets["main"].res.directories.add(generatedFacePreviews.get().asFile.path)
     sourceSets["main"].res.directories.add(generatedNativeSlotRes.get().asFile.path)
 }
 
 tasks.matching { task -> task.name == "preBuild" }.configureEach {
     dependsOn(syncSugarliciousAnalogPreviewAssets)
     dependsOn(syncOrbitPreviewAsset)
+    dependsOn(syncFacePreviews)
     dependsOn(syncNativeWatchSlots)
 }
 

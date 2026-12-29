@@ -134,10 +134,10 @@ class WatchFacePushControllerTest {
         }
 
     @Test
-    fun `ApeX and Orbit align with the visible selection cards`() {
+    fun `Watchfaces align with the visible selection cards`() {
         val active = SugarliciousWatchFacePush.activeFaceSpecs
 
-        assertEquals(listOf(0, 2), active.map { it.index })
+        assertEquals(listOf(0, 2) + (20..29), active.map { it.index })
         assertTrue(
             context.assets
                 .list("watchfaces")
@@ -148,6 +148,16 @@ class WatchFacePushControllerTest {
             listOf(
                 "app.sugarlicious.watchfacepush.apex",
                 "app.sugarlicious.watchfacepush.orbit",
+                "app.sugarlicious.watchfacepush.apex2",
+                "app.sugarlicious.watchfacepush.orbit2",
+                "app.sugarlicious.watchfacepush.vigil",
+                "app.sugarlicious.watchfacepush.axis",
+                "app.sugarlicious.watchfacepush.pulse",
+                "app.sugarlicious.watchfacepush.atlas",
+                "app.sugarlicious.watchfacepush.aktiv",
+                "app.sugarlicious.watchfacepush.tinte",
+                "app.sugarlicious.watchfacepush.simpleultra",
+                "app.sugarlicious.watchfacepush.aapsv4",
             ),
             active.map { it.packageName },
         )

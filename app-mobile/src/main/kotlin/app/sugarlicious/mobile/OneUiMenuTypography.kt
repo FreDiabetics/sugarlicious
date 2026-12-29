@@ -23,6 +23,7 @@ internal val oneUiMenuTypography =
         val secondary = row.copy(fontSize = 13.sp, lineHeight = 18.sp)
         val title = row.copy(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal)
         base.copy(
+            headlineLarge = row.copy(fontSize = 32.sp, lineHeight = 40.sp),
             headlineSmall = title,
             titleLarge = title,
             titleMedium = row,

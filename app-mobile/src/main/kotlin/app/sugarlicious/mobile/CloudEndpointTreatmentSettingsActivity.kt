@@ -91,12 +91,14 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                         intArrayOf(accent, scheme.outline.toArgb()),
                     )
             }
-            listOf(test, save).forEach { button ->
-                button.backgroundTintList =
-                    android.content.res.ColorStateList
-                        .valueOf(accent)
-                button.setTextColor(scheme.onPrimary.toArgb())
-            }
+            test.backgroundTintList =
+                android.content.res.ColorStateList
+                    .valueOf(scheme.surfaceContainerHigh.toArgb())
+            test.setTextColor(scheme.onSurface.toArgb())
+            save.backgroundTintList =
+                android.content.res.ColorStateList
+                    .valueOf(accent)
+            save.setTextColor(scheme.onPrimary.toArgb())
         }
 
         fun render(state: CloudEndpointTreatmentSettingsState) {
@@ -114,7 +116,7 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
 
     private fun createControls(initial: CloudEndpointTreatmentSettingsState): Controls {
         val light = app.sugarlicious.mobile.ui.theme.SugarliciousColors.palette.isLight
-        val padding = (16 * resources.displayMetrics.density).toInt()
+        val padding = 16.dp
         val themed = mobileSettingsControlContext(this)
         val content =
             LinearLayout(this).apply {
@@ -173,7 +175,8 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
         val status =
             TextView(this).apply {
                 text = initial.status
-                setTextColor(MobileSettingsStyle.text(light))
+                textSize = 13f
+                setTextColor(MobileSettingsStyle.secondary(light))
                 setPadding(0, padding, 0, padding)
             }
 
@@ -191,6 +194,11 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
             Button(themed).apply {
                 textSize = 17f
                 setAllCaps(false)
+                background =
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 18.dp.toFloat()
+                        setColor(android.graphics.Color.WHITE)
+                    }
                 minHeight = 52.dp
                 oneUiPressFeedback(18f)
                 text = "Verbindung testen und Treatments laden"
@@ -200,6 +208,11 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
             Button(themed).apply {
                 textSize = 17f
                 setAllCaps(false)
+                background =
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 18.dp.toFloat()
+                        setColor(android.graphics.Color.WHITE)
+                    }
                 minHeight = 52.dp
                 oneUiPressFeedback(18f)
                 text = "Speichern"
@@ -209,7 +222,7 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
         fun card(vararg views: android.view.View) =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(padding, padding / 2, padding, padding / 2)
+                setPadding(24.dp, 8.dp, 24.dp, 8.dp)
                 background =
                     android.graphics.drawable.GradientDrawable().apply {
                         setColor(MobileSettingsStyle.card(light))
@@ -241,6 +254,7 @@ class CloudEndpointTreatmentSettingsActivity : ComponentActivity() {
                 text =
                     "Nightscout erg\u00e4nzt ausschlie\u00dflich fehlende Bolus- und Carb-Marker. CGM, IOB- und COB-Kurven bleiben AndroidAPS-Daten."
                 gravity = Gravity.CENTER
+                textSize = 13f
                 setTextColor(MobileSettingsStyle.secondary(light))
                 setPadding(0, padding, 0, padding)
             },

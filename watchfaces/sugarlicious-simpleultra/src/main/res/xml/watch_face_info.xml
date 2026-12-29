@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<WatchFaceInfo>
+    <Preview value="@drawable/preview" />
+    <Category value="empty_category_meta" />
+    <AvailableInRetail value="false" />
+    <MultipleInstancesAllowed value="true" />
+    <FlavorsSupported value="true" />
+    <Editable value="true" />
+</WatchFaceInfo>

@@ -26,13 +26,14 @@ internal fun settingsCategoryIcon(context: Context, key: String, title: String):
             else -> return null
         }
     val system = context.systemAccentEnabled()
+    val scheme = if (system) mobileMenuScheme(context, !SugarliciousColors.palette.isLight) else null
     val background =
         GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (system) mobileMenuScheme(context, !SugarliciousColors.palette.isLight).surfaceContainerHighest.toArgb() else SugarliciousColors.argb(role))
+            setColor(scheme?.surfaceContainerHighest?.toArgb() ?: SugarliciousColors.argb(role))
         }
     val foreground = checkNotNull(ContextCompat.getDrawable(context, asset)).mutate()
-    if (system) foreground.setTint(android.graphics.Color.WHITE)
+    if (scheme != null) foreground.setTint(scheme.onSurface.toArgb())
     return ImageView(context).apply {
         contentDescription = title
         setImageDrawable(LayerDrawable(arrayOf(background, foreground)))

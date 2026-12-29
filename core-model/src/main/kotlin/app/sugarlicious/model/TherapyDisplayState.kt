@@ -10,7 +10,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 @Serializable(with = DataSourceIdSerializer::class)
-enum class DataSourceId { DEXCOM_G7_WATCH, ANDROID_APS, DEXCOM_G7_APP, DEXCOM_SHARE, NIGHTSCOUT, OTHER, XDRIP_PLUS, LIBRE_PATCHED }
+enum class DataSourceId { DEXCOM_G7_WATCH, ANDROID_APS, DEXCOM_G7_APP, DEXCOM_SHARE, NIGHTSCOUT, OTHER, XDRIP_PLUS, LIBRE_PATCHED, SUGARWEAR }
 
 object DataSourceIdSerializer : KSerializer<DataSourceId> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("DataSourceId", PrimitiveKind.STRING)

@@ -1,5 +1,6 @@
 <manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.type.watch" android:required="true" />
+    <uses-permission android:name="app.sugarwear.permission.READ_G7_DATA" />
     <permission android:name="app.sugarlicious.permission.READ_THERAPY" android:protectionLevel="signature" />
     <uses-permission android:name="app.sugarlicious.permission.READ_THERAPY" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -12,6 +13,7 @@
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
     <uses-permission android:name="com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE" />
     <queries>
+        <package android:name="app.sugarwear" />
         <intent tools:ignore="BatteryLife"><action android:name="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" /><data android:scheme="package" /></intent>
         <intent><action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" /></intent>
         <intent><action android:name="android.settings.APPLICATION_DETAILS_SETTINGS" /><data android:scheme="package" /></intent>
@@ -54,6 +56,73 @@
         <service android:name="app.sugarlicious.complications.GlucoseTrendDeltaComplication" android:label="Glukose + Trend + Delta" android:icon="@drawable/provider_preview_05" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"><intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter><meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT"/><meta-data android:name="com.google.android.wearable.complications.STATIC_PREVIEW_DATA" android:resource="@xml/complication_preview_05_short"/></service>
         <service android:name="app.sugarlicious.complications.GlucoseTrendDeltaAgeComplication" android:label="Glukose + Trend + Delta + Zeit" android:icon="@drawable/provider_preview_06a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"><intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter><meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT"/><meta-data android:name="com.google.android.wearable.complications.STATIC_PREVIEW_DATA" android:resource="@xml/complication_preview_06a_short"/></service>
         <service android:name="app.sugarlicious.complications.GlucoseTrendDeltaAgeLongTextComplication" android:label="Glukose + Trend + Delta + Zeit · Details" android:icon="@drawable/provider_preview_06b" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"><intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter><meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/><meta-data android:name="com.google.android.wearable.complications.STATIC_PREVIEW_DATA" android:resource="@xml/complication_preview_06b_long"/></service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchHeaderComplication" android:label="Vigil · Glukose" android:icon="@drawable/provider_preview_02c" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchGraphComplication" android:label="Vigil · Graph" android:icon="@drawable/provider_preview_07a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchStatusComplication" android:label="Vigil · Status" android:icon="@drawable/provider_preview_02c" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchClockComplication" android:label="Vigil · Uhrzeit" android:icon="@drawable/ic_clock" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchAnalogHeaderComplication" android:label="Vigil · Glukose analog" android:icon="@drawable/provider_preview_02c" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchHandsComplication" android:label="Vigil · Zeiger" android:icon="@drawable/ic_clock" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchGraphActionComplication" android:label="Vigil · Graphzeitraum" android:icon="@drawable/provider_preview_07a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.DirectToWatchHandsToggleComplication" android:label="Vigil · Zeiger umschalten" android:icon="@drawable/ic_clock" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.NativeAxisGraphComplication" android:label="Axis · Graph" android:icon="@drawable/provider_preview_07a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.NativePulseGraphComplication" android:label="Pulse · Graph" android:icon="@drawable/provider_preview_07a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.TirPairTextComplication" android:label="TIR · Zielbereich" android:icon="@drawable/provider_preview_19d" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.NativeAtlasGraphComplication" android:label="Atlas · Graph" android:icon="@drawable/provider_preview_07a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.NativeSimpleUltraGraphComplication" android:label="Einfach Ultra · Graph" android:icon="@drawable/provider_preview_07a" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>
+        </service>
+        <receiver android:name="app.sugarlicious.complications.DirectToWatchGraphScaleReceiver" android:exported="false"/>
+        <receiver android:name="app.sugarlicious.complications.DirectToWatchSettingsReceiver" android:exported="false"/>
         <service android:name="app.sugarlicious.complications.NativeApexGraphComplication" android:icon="@drawable/provider_preview_07a" android:label="ApeX · Graph" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
             <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
@@ -66,6 +135,12 @@
             <meta-data android:name="com.google.android.wearable.complications.STATIC_PREVIEW_DATA" android:resource="@xml/apex_glucose_range_preview"/>
         </service>
         <service android:name="app.sugarlicious.complications.NativeOrbitLayeredGraphComplication" android:label="Orbit · Graph" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0"/>
+        </service>
+        <service android:name="app.sugarlicious.complications.NativeOrbitTargetGraphComplication" android:label="Orbit · Graph mit Zielbereich" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
             <meta-data android:name="android.support.wearable.complications.HIDDEN" android:value="true"/>
             <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="LONG_TEXT"/>

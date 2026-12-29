@@ -1096,11 +1096,7 @@ internal class DashboardViewFactory(
         isClickable = true
         isFocusable = true
         oneUiPressFeedback(24f)
-        background =
-            roundedBackground(
-                SugarliciousColors.argb(SugarliciousColorRole.SURFACE_HIGH),
-                999,
-            )
+        background = roundedBackground(MobileSettingsStyle.action(SugarliciousColors.palette.isLight), 999)
         setOnClickListener { action() }
         addView(
             sugarliciousIconView(context, icon, label, tintArgb = accent),
@@ -1141,16 +1137,20 @@ internal class DashboardViewFactory(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = 52.dp
-                setPadding(16.dp, 8.dp, 16.dp, 8.dp)
+                setPadding(24.dp, 8.dp, 24.dp, 8.dp)
                 isClickable = true
                 isFocusable = true
                 oneUiPressFeedback(0f)
                 addView(
-                    settingsCategoryIcon(context, key, title)
-                        ?: sugarliciousIconView(context, icon, title, tintArgb = accent),
-                    LinearLayout.LayoutParams(32.dp, 32.dp).apply { marginEnd = 12.dp },
+                    (
+                        settingsCategoryIcon(context, key, title)
+                            ?: sugarliciousIconView(context, icon, title, tintArgb = accent)
+                    ).apply {
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    LinearLayout.LayoutParams(32.dp, 32.dp).apply { marginEnd = 16.dp },
                 )
-                addView(value(title, text, 16f, 2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(value(title, text, 16f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 setOnClickListener {
                     settingsViewModel.open(key, title)
                     onSettingsPageChanged()
@@ -1168,14 +1168,14 @@ internal class DashboardViewFactory(
                 ?: tile(null).also {
                     it.tag = "settings-group-$groupKey"
                     it.setPadding(0, 0, 0, 0)
-                    parent.addView(it, cardParams(top = 20))
+                    parent.addView(it, cardParams(top = if (parent.childCount == 1) 0 else 16))
                 }
         if (group.isNotEmpty()) {
             group.addView(
                 divider(),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dp).apply {
-                    marginStart = 60.dp
-                    marginEnd = 16.dp
+                    marginStart = 72.dp
+                    marginEnd = 24.dp
                 },
             )
         }
@@ -1252,7 +1252,7 @@ internal class DashboardViewFactory(
                             LinearLayout.LayoutParams(27.dp, 27.dp).apply { marginEnd = 9.dp },
                         )
                         addView(
-                            value(item.label, text, 16f, 3),
+                            value(item.label, text, 16f),
                             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
                         )
                         addView(
@@ -1277,11 +1277,8 @@ internal class DashboardViewFactory(
         }
 
     private fun settingsGroupLabel(label: String) =
-        TextView(context).apply {
+        helper(label).apply {
             tag = "settings_snap_heading"
-            text = label
-            textSize = 13f
-            setTextColor(secondary)
             setPadding(0, 12.dp, 0, 8.dp)
         }
 
@@ -1297,7 +1294,7 @@ internal class DashboardViewFactory(
     ) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(0, 5.dp, 0, 5.dp)
-        addView(value(title, text, 16f, 3))
+        addView(value(title, text, 16f))
         addView(chipRow(items))
     }
 
@@ -1309,20 +1306,18 @@ internal class DashboardViewFactory(
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = 52.dp
-        setPadding(0, 5.dp, 0, 5.dp)
+        setPadding(0, 8.dp, 0, 8.dp)
         isClickable = true
         isFocusable = true
         oneUiPressFeedback(0f)
         setOnClickListener { action() }
-        addView(value(title, text, 16f, 3), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(value(title, text, 16f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         valueText?.let {
             addView(
-                TextView(context).apply {
-                    text = it
-                    textSize = 13f
-                    setTextColor(secondary)
+                helper(it).apply {
                     gravity = Gravity.END
-                    setPadding(8.dp, 0, 8.dp, 0)
+                    setPadding(8.dp, 0, 0, 0)
+                    maxWidth = context.resources.configuration.screenWidthDp.dp / 2
                 },
             )
         }
@@ -1334,16 +1329,14 @@ internal class DashboardViewFactory(
     ) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = 44.dp
-        setPadding(0, 3.dp, 0, 3.dp)
-        addView(value(title, text, 16f, 3), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        minimumHeight = 48.dp
+        setPadding(0, 8.dp, 0, 8.dp)
+        addView(value(title, text, 16f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(
-            TextView(context).apply {
-                text = valueText
-                textSize = 13f
-                setTextColor(secondary)
+            helper(valueText).apply {
                 gravity = Gravity.END
                 setPadding(8.dp, 0, 0, 0)
+                maxWidth = context.resources.configuration.screenWidthDp.dp / 2
             },
         )
     }
@@ -1357,14 +1350,22 @@ internal class DashboardViewFactory(
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = 52.dp
-        setPadding(0, 5.dp, 0, 5.dp)
-        addView(value(title, text, 16f, 3), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        addView(
+        setPadding(0, 8.dp, 0, 8.dp)
+        val toggle =
             mobileSettingsSwitch(context, checked, callback).apply {
                 this.id = id
+                contentDescription = title
+            }
+        addView(
+            value(title, text, 16f).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             },
-            LinearLayout.LayoutParams(64.dp, 48.dp),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
+        addView(toggle, LinearLayout.LayoutParams(64.dp, 48.dp).apply { marginEnd = 10.dp })
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        oneUiPressFeedback(0f)
+        setOnClickListener { toggle.performClick() }
     }
 
     // This listener only arbitrates parent interception and returns false so
@@ -1383,12 +1384,11 @@ internal class DashboardViewFactory(
         minimumHeight = 72.dp
         setPadding(0, 12.dp, 0, 12.dp)
         val valueLabel =
-            TextView(context).apply {
-                textSize = 12f
-                gravity = Gravity.END
-                setTextColor(this@DashboardViewFactory.text)
+            helper(valueFormatter(value), color = text).apply {
                 app.sugarlicious.uishared.SystemTypography
                     .apply(this, true)
+                background = roundedBackground(MobileSettingsStyle.action(SugarliciousColors.palette.isLight), 16)
+                setPadding(12.dp, 8.dp, 12.dp, 8.dp)
             }
         val titleRow =
             LinearLayout(context).apply {
@@ -1398,13 +1398,13 @@ internal class DashboardViewFactory(
                     LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(
-                            this@DashboardViewFactory.value(title, text, 16f, 3).apply {
+                            this@DashboardViewFactory.value(title, text, 16f).apply {
                                 app.sugarlicious.uishared.SystemTypography
                                     .apply(this, false)
                             },
                         )
                         if (!description.isNullOrBlank()) {
-                            addView(helper(description, 3).apply { textSize = 13f })
+                            addView(helper(description))
                         }
                     },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
@@ -1417,7 +1417,6 @@ internal class DashboardViewFactory(
         fun progressToValue(progress: Int): Float = minimum + (maximum - minimum) * progress.toFloat() / steps.toFloat()
 
         fun valueToProgress(current: Float): Int = (((current.coerceIn(minimum, maximum) - minimum) / (maximum - minimum)) * steps).toInt().coerceIn(0, steps)
-        valueLabel.text = valueFormatter(value)
         valueLabel.minHeight = 48.dp
         valueLabel.minWidth = 48.dp
         valueLabel.gravity = Gravity.CENTER
@@ -1494,7 +1493,7 @@ internal class DashboardViewFactory(
             val choices = items.map { (label, selected, click) -> chip(label, selected, click) }
             val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
             choices.forEach { it.measure(unspecified, unspecified) }
-            val horizontal = choices.sumOf { it.measuredWidth + 7.dp } <= context.resources.configuration.screenWidthDp.dp - 72.dp
+            val horizontal = choices.sumOf { it.measuredWidth + 7.dp } <= minOf(720, context.resources.configuration.screenWidthDp).dp - 80.dp
             orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.START
             setPadding(0, 7.dp, 0, 4.dp)
@@ -1516,7 +1515,7 @@ internal class DashboardViewFactory(
         click: () -> Unit,
     ) = android.widget.RadioButton(mobileSettingsControlContext(context)).apply {
         text = label
-        textSize = 14f
+        textSize = 16f
         minHeight = 48.dp
         setTextColor(this@DashboardViewFactory.text)
         buttonTintList =
@@ -1548,7 +1547,7 @@ internal class DashboardViewFactory(
         LinearLayout(context).apply {
             tag = "oneui_settings_card"
             orientation = LinearLayout.VERTICAL
-            setPadding(16.dp, 8.dp, 16.dp, 8.dp)
+            setPadding(24.dp, 8.dp, 24.dp, 8.dp)
             background =
                 roundedBackground(
                     MobileSettingsStyle.card(SugarliciousColors.palette.isLight),
@@ -1569,35 +1568,36 @@ internal class DashboardViewFactory(
         }
 
     private fun screenTitle(title: String = "Einstellungen") =
-        value(title, text, 34f, 2).apply {
-            text = brandedSettingsTitle(title)
+        value(title, text, 32f, 2).apply {
             gravity = Gravity.CENTER
             minimumHeight = minOf(250, (context.resources.configuration.screenHeightDp * .28f).toInt()).dp
             setPadding(0, 28.dp, 0, 28.dp)
         }
 
     private fun sectionLabel(label: String) =
-        TextView(context).apply {
+        helper(label).apply {
             tag = "settings_snap_heading"
-            text = label
-            textSize = 12f
-            setTextColor(this@DashboardViewFactory.text)
-            letterSpacing = 0f
+            setPadding(0, 8.dp, 0, 8.dp)
         }
 
     private fun value(
         value: String,
         color: Int,
         size: Float,
-        maxLines: Int = 2,
+        maxLines: Int = Int.MAX_VALUE,
     ) = TextView(context).apply {
         text = value
         textSize = size
         setTextColor(color)
         includeFontPadding = false
         letterSpacing = 0f
-        if (size == 16f || size == 13f) {
-            val lineSp = if (size == 16f) 22f else 18f
+        if (size == 16f || size == 13f || size == 32f) {
+            val lineSp =
+                when (size) {
+                    16f -> 22f
+                    32f -> 40f
+                    else -> 18f
+                }
             androidx.core.widget.TextViewCompat
                 .setLineHeight(this, android.util.TypedValue.COMPLEX_UNIT_SP, lineSp)
         }
@@ -1607,7 +1607,7 @@ internal class DashboardViewFactory(
 
     private fun helper(
         value: String,
-        maxLines: Int = 2,
+        maxLines: Int = Int.MAX_VALUE,
         color: Int = secondary,
     ) = TextView(context).apply {
         text = value
