@@ -34,6 +34,7 @@ internal fun Modifier.menuScroll(
     background: Color = OneUiWidgetStyle.page,
     bottomDepth: Dp = MenuEdgeDepth,
     topDepth: Dp = MenuEdgeDepth,
+    revealTopBackdrop: Boolean = false,
 ): Modifier {
     val stretch =
         rememberMenuOverscroll { direction ->
@@ -46,6 +47,7 @@ internal fun Modifier.menuScroll(
             bottomDepth,
             topDistance = { state.value.toFloat() },
             bottomDistance = { (state.maxValue - state.value).toFloat() },
+            revealTopBackdrop = revealTopBackdrop,
         )
     return with(stretch) { viewport.stretchAtEdge() }.verticalScroll(state, overscrollEffect = null)
 }

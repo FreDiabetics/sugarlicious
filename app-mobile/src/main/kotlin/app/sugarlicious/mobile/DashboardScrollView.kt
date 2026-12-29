@@ -76,14 +76,6 @@ class DashboardScrollView
 
         var sectionSnapEnabled: Boolean = false
         internal var titleStopPx = 0
-        private var gestureStop: Int? = null
-        private var openingTitle = false
-
-        override fun fling(velocityY: Int) {
-            val stop = gestureStop
-            if (stop != null && (velocityY < 0 && scrollY <= stop || velocityY > 0 && scrollY >= stop)) return
-            super.fling(velocityY)
-        }
 
         internal fun revealSection(header: View, section: View) {
             section.post {
@@ -195,23 +187,10 @@ class DashboardScrollView
                 gestureStartX = event.x
                 gestureStartY = event.y
                 gestureStartScrollY = scrollY
-                gestureStop = null
-                openingTitle = false
             }
             velocity?.addMovement(event)
             val before = scrollY
-            if (sectionSnapEnabled && event.actionMasked == MotionEvent.ACTION_MOVE && event.pointerCount == 1 && gestureStop == null) {
-                val dy = event.y - gestureStartY
-                if (kotlin.math.abs(dy) > ViewConfiguration.get(context).scaledTouchSlop && kotlin.math.abs(dy) > kotlin.math.abs(event.x - gestureStartX)) {
-                    gestureStop = settingsTitleStop(gestureStartScrollY, titleStopPx, dy, (2f * density).toInt())
-                    openingTitle = dy > 0 && gestureStartScrollY <= titleStopPx
-                }
-            }
             val handled = super.dispatchTouchEvent(event)
-            val stop = gestureStop
-            if (stop != null && event.actionMasked == MotionEvent.ACTION_MOVE && (gestureStartScrollY < stop && scrollY > stop || gestureStartScrollY > stop && scrollY < stop)) {
-                scrollTo(0, stop)
-            }
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 rebound?.cancel()
                 stretch = 0f
@@ -219,7 +198,6 @@ class DashboardScrollView
             }
             if (isUserScrollEnabled &&
                 isDragging &&
-                gestureStop == null &&
                 !topPullTracking &&
                 event.actionMasked == MotionEvent.ACTION_MOVE &&
                 event.pointerCount == 1 &&
@@ -239,12 +217,11 @@ class DashboardScrollView
                 val dx = kotlin.math.abs(event.x - gestureStartX)
                 val dy = kotlin.math.abs(event.y - gestureStartY)
                 if (event.actionMasked == MotionEvent.ACTION_UP && sectionSnapEnabled && titleStopPx > 0 && scrollY in 1 until titleStopPx && scrollY != gestureStartScrollY) {
-                    animateHeading(if (openingTitle) 0 else titleStopPx, 320L)
+                    animateHeading(if (event.y > gestureStartY) 0 else titleStopPx, 320L)
                 } else if (event.actionMasked == MotionEvent.ACTION_UP && sectionSnapEnabled && scrollY != gestureStartScrollY && dy > ViewConfiguration.get(context).scaledTouchSlop && dy > dx && kotlin.math.abs(speed) <= 600f) {
                     settleScrollY = scrollY
                     postDelayed(settleHeading, 90L)
                 }
-                gestureStop = null
                 velocity?.recycle()
                 velocity = null
             }
@@ -276,7 +253,7 @@ class DashboardScrollView
                     if (event.pointerCount > 1) return false
                     val dx = kotlin.math.abs(event.x - downX)
                     val dy = event.y - downY
-                    if (gestureStop == null && topPullEnabled && scrollY == 0 && kotlin.math.abs(dy) > ViewConfiguration.get(context).scaledTouchSlop && kotlin.math.abs(dy) > dx && (dy > 0f || topPullExpanded)) {
+                    if (canPullHeader() && kotlin.math.abs(dy) > ViewConfiguration.get(context).scaledTouchSlop && kotlin.math.abs(dy) > dx && (dy > 0f || topPullExpanded)) {
                         topPullTracking = true
                         return true
                     }
@@ -286,9 +263,11 @@ class DashboardScrollView
             return super.onInterceptTouchEvent(event).also { isDragging = it }
         }
 
+        private fun canPullHeader(): Boolean = topPullEnabled && gestureStartScrollY == 0 && scrollY == 0
+
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (!isUserScrollEnabled) return false
-            if (!topPullTracking && gestureStop == null && topPullEnabled && scrollY == 0 && event.actionMasked == MotionEvent.ACTION_MOVE && event.pointerCount == 1) {
+            if (!topPullTracking && canPullHeader() && event.actionMasked == MotionEvent.ACTION_MOVE && event.pointerCount == 1) {
                 val dy = event.y - downY
                 val dx = kotlin.math.abs(event.x - downX)
                 if (kotlin.math.abs(dy) > ViewConfiguration.get(context).scaledTouchSlop && kotlin.math.abs(dy) > dx && (dy > 0f || topPullExpanded)) topPullTracking = true

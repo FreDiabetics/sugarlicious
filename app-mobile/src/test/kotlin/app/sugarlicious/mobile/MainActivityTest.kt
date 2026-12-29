@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.descendants
 import androidx.test.core.app.ApplicationProvider
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
@@ -275,7 +276,41 @@ class MainActivityTest {
                 image.recycle()
             }
         }
+
+        fun swipeUp(startY: Float, onDown: () -> Unit = {}) {
+            val downTime = android.os.SystemClock.uptimeMillis()
+
+            fun touch(action: Int, y: Float, elapsed: Long) {
+                val event = android.view.MotionEvent.obtain(downTime, downTime + elapsed, action, root.width / 2f, y, 0)
+                try {
+                    root.dispatchTouchEvent(event)
+                } finally {
+                    event.recycle()
+                }
+            }
+            touch(android.view.MotionEvent.ACTION_DOWN, startY, 0)
+            onDown()
+            repeat(10) { step ->
+                touch(android.view.MotionEvent.ACTION_MOVE, startY - root.height * .04f * (step + 1), (step + 1) * 25L)
+                shadowOf(android.os.Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+            }
+            touch(android.view.MotionEvent.ACTION_UP, startY - root.height * .4f, 400)
+        }
+
         capture("Overview")
+        val chart = (root as ViewGroup).descendants.filterIsInstance<GlucoseDashboardChart>().first()
+        val chartLocation = IntArray(2)
+        val rootLocation = IntArray(2)
+        chart.getLocationInWindow(chartLocation)
+        root.getLocationInWindow(rootLocation)
+        val chartTop = chartLocation[1] - rootLocation[1]
+        swipeUp(chartTop + chart.height / 2f) {
+            assertTrue("Swipe must start inside the chart at y=$chartTop, height=${chart.height}", chart.isPressed)
+        }
+        repeat(8) { settleUi(activity) }
+        chart.getLocationInWindow(chartLocation)
+        val movedTop = chartLocation[1] - rootLocation[1]
+        assertTrue("A vertical swipe must move the chart up from $chartTop, got $movedTop", movedTop < chartTop)
         activity.findViewById<View>(R.id.nav_watch).performClick()
         shadowOf(android.os.Looper.getMainLooper()).idleFor(400, TimeUnit.MILLISECONDS)
         repeat(24) {
@@ -284,20 +319,7 @@ class MainActivityTest {
         }
         capture("Watch")
 
-        val downTime = android.os.SystemClock.uptimeMillis()
-
-        fun touch(action: Int, y: Float, elapsed: Long) {
-            val event = android.view.MotionEvent.obtain(downTime, downTime + elapsed, action, root.width / 2f, y, 0)
-            try {
-                root.dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-        }
-        touch(android.view.MotionEvent.ACTION_DOWN, root.height * .7f, 0)
-        touch(android.view.MotionEvent.ACTION_MOVE, root.height * .6f, 50)
-        touch(android.view.MotionEvent.ACTION_MOVE, root.height * .3f, 250)
-        touch(android.view.MotionEvent.ACTION_UP, root.height * .3f, 400)
+        swipeUp(root.height * .7f)
         capture("WatchScrolled")
     }
 

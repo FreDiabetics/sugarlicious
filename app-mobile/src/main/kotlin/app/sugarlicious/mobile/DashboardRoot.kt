@@ -70,23 +70,18 @@ internal class DashboardRoot(
 
     private fun updateLights() {
         if (width == 0 || height == 0) return
-        val tints =
-            if (light) {
-                listOf(0xFF9DC8B4, 0xFFA8C6E3, 0xFFC0C6DB)
-            } else {
-                listOf(0xFF8FBEA5, 0xFF799FC9, 0xFF8790BD)
-            }
-        val strengths = if (light) listOf(90, 128, 88) else listOf(67, 110, 63)
+        val color = if (light) 0xFF9DC8B4.toInt() else 0xFF8FBEA5.toInt()
+        val strength = if (light) 90 else 67
+        val offsets = listOf(.32f, .5f, .68f)
         val center = minOf(height * .24f, 175f * density)
         lightPools.forEachIndexed { index, paint ->
-            val x = width * (index + if (index == 0) .32f else .5f)
-            val color = tints[index].toInt()
+            val x = width * (index + offsets[index])
             paint.shader =
                 RadialGradient(
                     x,
                     center,
                     width * .95f,
-                    intArrayOf(ColorUtils.setAlphaComponent(color, strengths[index]), ColorUtils.setAlphaComponent(color, strengths[index] / 2), Color.TRANSPARENT),
+                    intArrayOf(ColorUtils.setAlphaComponent(color, strength), ColorUtils.setAlphaComponent(color, strength / 2), Color.TRANSPARENT),
                     floatArrayOf(0f, .43f, 1f),
                     Shader.TileMode.CLAMP,
                 )
@@ -98,6 +93,11 @@ internal class DashboardRoot(
         canvas.withTranslation(-position * width, 0f) {
             for (pool in lightPools) drawRect(0f, 0f, width * lightPools.size.toFloat(), height.toFloat(), pool)
         }
+    }
+
+    // A child owns horizontal motion for this touch. Vertical scrolling remains available.
+    fun reserveHorizontalGesture() {
+        tracking = false
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
@@ -113,7 +113,7 @@ internal class DashboardRoot(
                 val dx = event.x - downX
                 val dy = event.y - downY
                 if (abs(dy) > slop && abs(dx) <= abs(dy) * 1.25f) tracking = false
-                if (menuSwipeTarget(page, dx, dy, slop.toFloat()) != null) {
+                if (menuSwipeTarget(page, dx, dy, slop * 1.5f) != null) {
                     dragging = true
                     animation?.cancel()
                     return true

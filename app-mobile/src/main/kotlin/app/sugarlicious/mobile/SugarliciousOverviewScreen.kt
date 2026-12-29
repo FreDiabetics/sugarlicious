@@ -327,14 +327,19 @@ internal fun SugarliciousOverviewScreen(
                     Modifier
                         .weight(0.58f)
                         .fillMaxSize()
-                        .menuScroll(landscapeCardsScroll, SugarliciousColors.Background, bottomDepth = MenuEdgeDepth + navigationClearance)
+                        .menuScroll(landscapeCardsScroll, SugarliciousColors.Background, bottomDepth = MenuEdgeDepth + navigationClearance, revealTopBackdrop = true)
                         .padding(horizontal = 4.dp),
                 ) {
                     Cards()
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().menuScroll(overviewScroll, SugarliciousColors.Background, bottomDepth = MenuEdgeDepth + navigationClearance).padding(horizontal = 4.dp)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .menuScroll(overviewScroll, SugarliciousColors.Background, bottomDepth = MenuEdgeDepth + navigationClearance, revealTopBackdrop = true)
+                    .padding(horizontal = 4.dp),
+            ) {
                 Header()
                 Cards()
             }

@@ -49,14 +49,6 @@ internal fun settingsSubmenuExpansionTarget(expansionDp: Float, initialDp: Float
         else -> initialDp
     }
 
-/** A single gesture stops at the compact title before it can move into the next region. */
-internal fun settingsTitleStop(start: Int, stop: Int, delta: Float, tolerance: Int): Int? =
-    when {
-        delta > 0f && start > stop + tolerance -> stop
-        delta < 0f && start < stop - tolerance -> stop
-        else -> null
-    }
-
 /** Back and compact title travel together just above the first card during expansion. */
 internal fun settingsSubmenuHeaderState(
     scrollDp: Float,

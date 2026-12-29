@@ -110,6 +110,7 @@ class OneUiMobileSettingsTest {
         try {
             fun render(scroll: Int, remaining: Int) {
                 val canvas = Canvas(bitmap)
+                canvas.drawColor(Color.rgb(33, 54, 42))
                 canvas.translate(0f, -scroll.toFloat())
                 backdrop.draw(canvas, 40, 160, scroll, remaining, 0, Color.BLACK) { it.drawColor(Color.WHITE) }
             }
@@ -118,7 +119,8 @@ class OneUiMobileSettingsTest {
             assertEquals(Color.WHITE, bitmap.getPixel(20, 159))
             render(40, 12)
             // The first pixel is sampled at its center, half a pixel into the gradient.
-            assertTrue(Color.red(bitmap.getPixel(20, 0)) <= 3)
+            assertTrue(Color.green(bitmap.getPixel(20, 0)) in 54..57)
+            assertTrue(Color.red(bitmap.getPixel(20, 0)) in 33..36)
             assertEquals(Color.WHITE, bitmap.getPixel(20, 80))
             assertEquals(Color.WHITE, bitmap.getPixel(20, 147))
             assertTrue(Color.red(bitmap.getPixel(20, 159)) in 90..120)

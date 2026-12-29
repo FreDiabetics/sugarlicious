@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -285,12 +284,7 @@ internal fun OverviewWatchFaceTile(
                             .pointerInput(host) {
                                 awaitEachGesture {
                                     awaitFirstDown(requireUnconsumed = false)
-                                    host.parent?.requestDisallowInterceptTouchEvent(true)
-                                    try {
-                                        waitForUpOrCancellation()
-                                    } finally {
-                                        host.parent?.requestDisallowInterceptTouchEvent(false)
-                                    }
+                                    host.rootView.findViewById<DashboardRoot>(R.id.root)?.reserveHorizontalGesture()
                                 }
                             }.then(oneStepSwipe)
                             .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit),

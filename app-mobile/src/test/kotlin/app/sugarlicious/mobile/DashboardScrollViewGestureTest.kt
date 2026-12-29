@@ -13,6 +13,51 @@ import org.robolectric.RobolectricTestRunner
 class DashboardScrollViewGestureTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
+    @Test fun `one continuous swipe scrolls past the compact settings title in both directions`() {
+        val activity =
+            org.robolectric.Robolectric
+                .buildActivity(android.app.Activity::class.java)
+                .setup()
+                .visible()
+                .get()
+        val scroll =
+            DashboardScrollView(activity).apply {
+                sectionSnapEnabled = true
+                titleStopPx = 100
+                addView(
+                    android.widget.LinearLayout(activity).apply {
+                        orientation = android.widget.LinearLayout.VERTICAL
+                        addView(android.widget.Button(activity), android.widget.LinearLayout.LayoutParams(300, 1500))
+                    },
+                )
+                activity.setContentView(this)
+                val size =
+                    android.view.View.MeasureSpec
+                        .makeMeasureSpec(300, android.view.View.MeasureSpec.EXACTLY)
+                measure(size, size)
+                layout(0, 0, 300, 300)
+            }
+
+        fun swipe(start: Float, end: Float) {
+            val positions = listOf(start, start + (end - start) * .2f, end, end)
+            val actions = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
+            positions.forEachIndexed { index, y ->
+                val event = MotionEvent.obtain(0L, index * 100L, actions[index], 150f, y, 0)
+                try {
+                    scroll.dispatchTouchEvent(event)
+                } finally {
+                    event.recycle()
+                }
+            }
+        }
+
+        swipe(280f, 20f)
+        assertTrue("Scroll after upward swipe: ${scroll.scrollY}", scroll.scrollY > scroll.titleStopPx)
+        swipe(20f, 280f)
+        assertTrue("Scroll after downward swipe: ${scroll.scrollY}", scroll.scrollY < scroll.titleStopPx)
+        activity.finish()
+    }
+
     @Test fun `closing header hands movement and release momentum to content`() {
         val activity =
             org.robolectric.Robolectric

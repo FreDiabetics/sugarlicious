@@ -47,14 +47,6 @@ class MobileSettingsScrollHeaderTest {
         assertEquals(0f, settingsSubmenuExpansionTarget(0f, 0f, 220f), 0f)
     }
 
-    @Test fun `returning to the title stops before pulling the menu open`() {
-        assertEquals(194, settingsTitleStop(460, 194, 80f, 2))
-        assertEquals(194, settingsTitleStop(0, 194, -80f, 2))
-        assertNull(settingsTitleStop(194, 194, -80f, 2))
-        assertNull(settingsTitleStop(194, 194, 80f, 2))
-        assertEquals(0, settingsTitleStop(300, 0, 80f, 2))
-    }
-
     @Test fun `submenu back surface appears between six and sixteen dp`() {
         val opened = settingsSubmenuHeaderState(0f, 0f, 160f)
         assertEquals(1f, opened.compactTitleAlpha, 0f)

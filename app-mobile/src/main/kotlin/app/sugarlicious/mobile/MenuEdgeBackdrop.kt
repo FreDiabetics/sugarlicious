@@ -22,6 +22,7 @@ internal class MenuEdgeBackdrop(
     private val density: Float,
 ) {
     private val paint = Paint()
+    private val fadeOut = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     private val ramp = MenuEdgeRamp.value * density
     private val depth = MenuEdgeDepth.value * density
     private val blur = if (Build.VERSION.SDK_INT >= 31) EdgeBlur(10f * density) else null
@@ -46,6 +47,8 @@ internal class MenuEdgeBackdrop(
         }
         val save = canvas.save()
         canvas.translate(0f, scroll.toFloat())
+        // Keep the dashboard glow behind the scrolling settings visible through the top blur.
+        if (topAlpha > 0f) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         val effect = blur?.takeIf { canvas.isHardwareAccelerated }
         if (Build.VERSION.SDK_INT < 31 || effect == null) {
             canvas.translate(0f, -scroll.toFloat())
@@ -72,6 +75,7 @@ internal class MenuEdgeBackdrop(
         val stops = if (top) intArrayOf(color, middle, clear) else intArrayOf(clear, middle, color)
         paint.shader = LinearGradient(0f, start, 0f, end, stops, floatArrayOf(0f, if (top) .46f else .62f, 1f), Shader.TileMode.CLAMP)
         paint.alpha = (alpha * 255).toInt()
+        paint.xfermode = if (top) fadeOut else null
         canvas.drawRect(0f, start, width.toFloat(), end, paint)
     }
 

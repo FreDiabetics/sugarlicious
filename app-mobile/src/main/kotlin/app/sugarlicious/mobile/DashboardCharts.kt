@@ -448,7 +448,7 @@ internal abstract class InteractiveChartView(
         scaleDetector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
+                rootView.findViewById<DashboardRoot>(R.id.root)?.reserveHorizontalGesture()
                 isPressed = true
                 flingScroller.forceFinished(true)
                 touching = true
@@ -480,9 +480,9 @@ internal abstract class InteractiveChartView(
                         tapCandidate = false
                         isPressed = false
                         moving = horizontal > vertical
+                        if (moving) parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     if (moving && abs(delta) > 0.4f) {
-                        parent?.requestDisallowInterceptTouchEvent(true)
                         viewport.pan(delta, width.toFloat())
                     }
                     lastX = event.x

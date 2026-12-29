@@ -16,7 +16,13 @@ internal fun OverviewInlineHeader(
     glucoseContent: @Composable () -> Unit,
 ) {
     Box(
-        modifier.then(if (landscape) Modifier.fillMaxSize().menuScroll(landscapeScroll, app.sugarlicious.mobile.ui.theme.SugarliciousColors.Background) else Modifier.fillMaxWidth()),
+        modifier.then(
+            if (landscape) {
+                Modifier.fillMaxSize().menuScroll(landscapeScroll, app.sugarlicious.mobile.ui.theme.SugarliciousColors.Background, revealTopBackdrop = true)
+            } else {
+                Modifier.fillMaxWidth()
+            },
+        ),
         contentAlignment = if (landscape) Alignment.Center else Alignment.TopCenter,
     ) {
         glucoseContent()
