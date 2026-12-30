@@ -240,6 +240,7 @@ class MainActivity : ComponentActivity() {
                     openDiagnostics = { startActivity(Intent(this, DiagnosticActivity::class.java)) },
                     setThemeMode = { settingsViewModel.setString("themeMode", it.name) },
                     setShowCgmGraph = { settingsViewModel.setBoolean("showCgmGraph", it) },
+                    setGraphHours = settingsViewModel::setGraphHours,
                     setCgmStream = settingsViewModel::setBoolean,
                     setShowMetabolicGraph = { settingsViewModel.setBoolean("showMetabolicGraph", it) },
                     setCompact = { settingsViewModel.setBoolean("compact", it) },

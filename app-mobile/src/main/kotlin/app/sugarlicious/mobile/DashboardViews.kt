@@ -298,6 +298,7 @@ internal class DashboardCallbacks(
     val openDiagnostics: () -> Unit,
     val setThemeMode: (DashboardThemeMode) -> Unit,
     val setShowCgmGraph: (Boolean) -> Unit,
+    val setGraphHours: (Int) -> Unit,
     val setCgmStream: (String, Boolean) -> Unit,
     val setShowMetabolicGraph: (Boolean) -> Unit,
     val setCompact: (Boolean) -> Unit,
