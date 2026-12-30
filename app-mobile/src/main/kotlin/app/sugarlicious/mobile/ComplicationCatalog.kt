@@ -256,14 +256,10 @@ internal val SugarliciousComplicationCatalog =
         ),
     )
 
-private fun catalogNumber(entry: ComplicationCatalogEntry): Int = SugarliciousComplicationCatalog.indexOf(entry).coerceAtLeast(0) + 1
-
 internal fun complicationDisplayName(name: String): String = name.replace(Regex("\\s+\\+\\s+"), " · ")
 
 internal val SugarliciousComplicationVariantIds: Set<Int> =
     SugarliciousComplicationCatalog.flatMap { it.variants }.map { it.id }.toSet()
-
-private fun catalogEntryForVariant(id: Int): ComplicationCatalogEntry? = SugarliciousComplicationCatalog.firstOrNull { entry -> entry.variants.any { it.id == id } }
 
 internal fun complicationCatalogColumns(availableWidthDp: Float): Int = ((availableWidthDp + 7f) / 155f).toInt().coerceIn(1, 3)
 
@@ -1093,15 +1089,6 @@ internal fun previewTherapyState(now: Long): TherapyDisplayState =
         loop = app.sugarlicious.model.LoopState(status = "enacted", lastRunAtEpochMs = now - 2 * 60_000L),
         pump = app.sugarlicious.model.PumpState(status = "OK", reservoirUnits = 120.0, batteryPercent = 80),
     )
-
-internal fun complicationPreviewLabel(
-    id: Int,
-    state: TherapyDisplayState?,
-): String {
-    val entry = catalogEntryForVariant(id)
-    val preview = previewFor(id, state)
-    return "${entry?.name ?: "Comp"} ${preview.primary}".take(20)
-}
 
 private fun demoHistory(
     now: Long,

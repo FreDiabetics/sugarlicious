@@ -60,7 +60,7 @@ internal object MobileWatchCgmMigration {
             }
         replacement?.let { CanonicalStateStore(app).commit(it) }
 
-        prefs.edit().putInt(KEY_VERSION, VERSION).apply()
+        prefs.edit { putInt(KEY_VERSION, VERSION) }
         app.recordMobileDiagnostic(
             module = "G7",
             code = "G7-MIGRATE-200",
@@ -68,18 +68,6 @@ internal object MobileWatchCgmMigration {
             metadata = mapOf("migrationVersion" to VERSION),
         )
         return true
-    }
-}
-
-/** Legacy direct-watch entries are excluded from the canonical Mobile sources. */
-internal object MobileCanonicalCgmResolver {
-    suspend fun resolve(
-        context: Context,
-        phoneState: TherapyDisplayState?,
-        nowEpochMs: Long = System.currentTimeMillis(),
-    ): TherapyDisplayState? {
-        MobileWatchCgmMigration.runOnce(context)
-        return phoneState?.mobilePhoneSourcesOnly()
     }
 }
 

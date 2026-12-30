@@ -2,8 +2,6 @@ package app.sugarlicious.mobile
 
 import android.content.Context
 import androidx.core.content.edit
-import app.sugarlicious.model.CanonicalTreatments
-import app.sugarlicious.model.TherapyDisplayState
 import app.sugarlicious.model.TherapyEvent
 import app.sugarlicious.model.TherapyEventKind
 import app.sugarlicious.model.TherapyEventSource
@@ -344,23 +342,4 @@ internal object CloudEndpointTreatmentSync {
     }
 
     private fun encode(value: String) = URLEncoder.encode(value, StandardCharsets.UTF_8.name())
-}
-
-internal fun TherapyDisplayState.withCloudEndpointTreatments(context: Context): TherapyDisplayState {
-    if (!CloudEndpointConfigurationStore.read(context).enabled) {
-        return copy(
-            therapyEvents =
-                therapyEvents.mapNotNull { event ->
-                    when (event.source) {
-                        TherapyEventSource.NIGHTSCOUT_ONLY -> null
-                        TherapyEventSource.AAPS_ENRICHED_BY_NIGHTSCOUT -> event.copy(source = TherapyEventSource.AAPS_ONLY)
-                        TherapyEventSource.AAPS_ONLY -> event
-                    }
-                },
-        )
-    }
-    val enrichment = CloudEndpointTreatmentStore.read(context, receivedAtEpochMs)
-    if (enrichment.isEmpty()) return this
-    val therapyBridge = therapyEvents.filter { it.source != TherapyEventSource.NIGHTSCOUT_ONLY }
-    return copy(therapyEvents = CanonicalTreatments.merge(therapyBridge, enrichment))
 }

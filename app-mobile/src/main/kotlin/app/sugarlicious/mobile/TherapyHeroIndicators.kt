@@ -4,13 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,24 +121,6 @@ internal fun therapyIndicatorSecondaryFontSizeSp(value: String): Int =
         value.length >= 10 -> 8
         else -> 10
     }
-
-@Composable
-internal fun TherapyIndicatorRow(
-    indicators: List<TherapyIndicatorPresentation>,
-    modifier: Modifier = Modifier,
-) {
-    BoxWithConstraints(modifier = modifier.padding(horizontal = 1.dp), contentAlignment = Alignment.Center) {
-        val fontScale = LocalDensity.current.fontScale
-        val spaceForThree = (maxWidth.value - 12f) / 3f
-        val diameter = if (spaceForThree >= 66f * fontScale) minOf(76f * fontScale, spaceForThree) else 76f * fontScale
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-        ) {
-            indicators.forEach { indicator -> TherapyCircularIndicator(indicator, Modifier, diameter) }
-        }
-    }
-}
 
 @Composable
 internal fun TherapyCircularIndicator(

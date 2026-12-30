@@ -1375,31 +1375,6 @@ internal fun resolveWidgetTherapyLayout(
     }
 }
 
-private fun widgetStatusLine(
-    state: TherapyDisplayState?,
-    freshness: Freshness,
-    now: Long,
-    compact: Boolean,
-): String {
-    val source = TherapyDisplayFormatter.sourceName(state?.source)
-    val age = TherapyDisplayFormatter.ageMinutes(state?.glucose?.measuredAtEpochMs, now).takeUnless { it == "—" }
-    val parts =
-        if (compact) {
-            listOf(
-                source,
-                age.orEmpty(),
-            )
-        } else {
-            listOf(source, age.orEmpty(), TherapyDisplayFormatter.freshnessLabel(freshness))
-        }
-    return parts.filter(String::isNotBlank).joinToString(" · ")
-}
-
-internal fun widgetAge(
-    state: TherapyDisplayState?,
-    now: Long,
-): String = TherapyDisplayFormatter.ageMinutes(state?.glucose?.measuredAtEpochMs, now).takeUnless { it == "—" }.orEmpty()
-
 internal fun widgetFreshnessStatus(freshness: Freshness): String = TherapyDisplayFormatter.freshnessLabel(freshness)
 
 private fun statusColor(

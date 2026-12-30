@@ -7,6 +7,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import androidx.core.net.toUri
 import app.sugarlicious.model.DataSourceId
 import app.sugarlicious.model.TherapyDisplayState
 import app.sugarlicious.protocol.WearProtocol
@@ -45,7 +46,7 @@ class TherapyStateProvider : ContentProvider() {
         throw UnsupportedOperationException()
 
     companion object {
-        private val STATE_URI = Uri.parse("content://app.sugarlicious.therapy/state")
+        private val STATE_URI = "content://app.sugarlicious.therapy/state".toUri()
         private const val PERMISSION = "app.sugarlicious.permission.READ_THERAPY"
 
         internal fun notifyChange(context: Context, old: TherapyDisplayState?, current: TherapyDisplayState) {

@@ -88,6 +88,7 @@ internal object DeviceVendorLiveNotificationAdapter {
         return texts
     }
 
+    @androidx.annotation.RequiresApi(31)
     private fun samsungLiveAccent(context: Context): Int {
         // One UI can overlay the framework palette differently for apps and System UI.
         val systemUiResources =
