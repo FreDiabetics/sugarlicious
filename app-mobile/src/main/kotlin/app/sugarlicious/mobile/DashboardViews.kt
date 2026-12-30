@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.mobile.ui.theme.SugarliciousTheme
-import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import app.sugarlicious.model.CgmGraphScaleMode
 import app.sugarlicious.model.CgmThresholds
 import app.sugarlicious.model.GlucoseTrendSizing
@@ -152,16 +151,18 @@ data class DashboardUiPreferences(
         }
 
     companion object {
-        fun read(preferences: SharedPreferences) =
-            DashboardUiPreferences(
+        fun read(preferences: SharedPreferences): DashboardUiPreferences {
+            val tileMode = legacyGlucoseTileMode(preferences)
+            val graphStyle = readMobileGraphStyle(preferences)
+            return DashboardUiPreferences(
                 unit =
                     runCatching {
                         DisplayUnitPreference.valueOf(preferences.getString("unit", DashboardSystemDefaults.unit.name)!!)
                     }.getOrDefault(DashboardSystemDefaults.unit),
-                glucoseTileDetailMode = legacyGlucoseTileMode(preferences),
-                showTir = preferences.getBoolean("overview.showTir", legacyGlucoseTileMode(preferences) == GlucoseTileDetailMode.TIR),
+                glucoseTileDetailMode = tileMode,
+                showTir = preferences.getBoolean("overview.showTir", tileMode == GlucoseTileDetailMode.TIR),
                 showTitr = preferences.getBoolean("overview.showTitr", false),
-                showTherapyProgress = preferences.getBoolean("overview.showTherapyProgress", legacyGlucoseTileMode(preferences) == GlucoseTileDetailMode.THERAPY),
+                showTherapyProgress = preferences.getBoolean("overview.showTherapyProgress", tileMode == GlucoseTileDetailMode.THERAPY),
                 iobProgressMaximumUnits = preferences.getFloat(IOB_PROGRESS_MAXIMUM_KEY, 10f).coerceIn(0f, 30f),
                 cobProgressMaximumGrams = preferences.getFloat(COB_PROGRESS_MAXIMUM_KEY, DashboardSystemDefaults.COB_PROGRESS_MAXIMUM_GRAMS).coerceIn(10f, 500f),
                 iobGraphMaximumUnits = preferences.getFloat(IOB_GRAPH_MAXIMUM_KEY, 10f).coerceIn(1f, 30f),
@@ -182,12 +183,12 @@ data class DashboardUiPreferences(
                 showSmbMarkers = preferences.getBoolean("treatment.smb", true),
                 showMealCarbMarkers = preferences.getBoolean("treatment.mealCarbs", true),
                 showECarbMarkers = preferences.getBoolean("treatment.eCarbs", true),
-                cgmDotRadiusDp = readMobileGraphStyle(preferences).cgmDotRadiusDp,
-                cgmDotOutlineEnabled = readMobileGraphStyle(preferences).cgmDotOutlineEnabled,
-                cgmDotOutlineWidthDp = readMobileGraphStyle(preferences).cgmDotOutlineWidthDp,
-                cgmHistoricalDotOutlineEnabled = readMobileGraphStyle(preferences).cgmHistoricalDotOutlineEnabled,
-                cgmHistoricalDotOutlineWidthDp = readMobileGraphStyle(preferences).cgmHistoricalDotOutlineWidthDp,
-                cgmCurrentDotOutlineWidthDp = readMobileGraphStyle(preferences).cgmCurrentDotOutlineWidthDp,
+                cgmDotRadiusDp = graphStyle.cgmDotRadiusDp,
+                cgmDotOutlineEnabled = graphStyle.cgmDotOutlineEnabled,
+                cgmDotOutlineWidthDp = graphStyle.cgmDotOutlineWidthDp,
+                cgmHistoricalDotOutlineEnabled = graphStyle.cgmHistoricalDotOutlineEnabled,
+                cgmHistoricalDotOutlineWidthDp = graphStyle.cgmHistoricalDotOutlineWidthDp,
+                cgmCurrentDotOutlineWidthDp = graphStyle.cgmCurrentDotOutlineWidthDp,
                 predictionDotRadiusDp = readMobilePredictionDotRadius(preferences),
                 predictionDotOutlineWidthDp = readMobilePredictionDotOutlineWidth(preferences),
                 compact = preferences.getBoolean("compact", true),
@@ -220,6 +221,7 @@ data class DashboardUiPreferences(
                         .getInt(MOBILE_TREND_SCALE_KEY, DashboardSystemDefaults.TREND_SCALE_PERCENT)
                         .coerceIn(GlucoseTrendSizing.MIN_SCALE_PERCENT, GlucoseTrendSizing.MAX_SCALE_PERCENT),
             )
+        }
 
         private fun legacyGlucoseTileMode(preferences: SharedPreferences): GlucoseTileDetailMode =
             runCatching { GlucoseTileDetailMode.valueOf(preferences.getString(GLUCOSE_TILE_DETAIL_MODE_KEY, DashboardSystemDefaults.glucoseTileDetailMode.name)!!) }
@@ -290,16 +292,13 @@ data class DiagnosticsSnapshot(
     }
 }
 
-data class DashboardCallbacks(
+internal class DashboardCallbacks(
     val setUnit: (DisplayUnitPreference) -> Unit,
-    val setDataSource: (DataSourcePreference) -> Unit,
     val openCloudEndpointTreatments: () -> Unit,
     val openDiagnostics: () -> Unit,
     val setThemeMode: (DashboardThemeMode) -> Unit,
-    val setGlucoseTileDetailMode: (GlucoseTileDetailMode) -> Unit,
     val setShowCgmGraph: (Boolean) -> Unit,
-    val setGraphHours: (Int) -> Unit,
-    val setCgmStream: (String, Boolean) -> Unit = { _, _ -> },
+    val setCgmStream: (String, Boolean) -> Unit,
     val setShowMetabolicGraph: (Boolean) -> Unit,
     val setCompact: (Boolean) -> Unit,
     val setLiveNotification: (Boolean) -> Unit,
@@ -321,7 +320,7 @@ data class DashboardCallbacks(
 internal class DashboardViewFactory(
     private val context: Context,
     private val callbacks: DashboardCallbacks,
-    private val onSettingsPageChanged: () -> Unit = {},
+    private val onSettingsPageChanged: () -> Unit,
     private val dashboardState: StateFlow<DashboardUiState>,
     private val settingsViewModel: MobileSettingsViewModel,
     private val sourceSettingsViewModel: MobileSourceSettingsViewModel,
@@ -334,9 +333,6 @@ internal class DashboardViewFactory(
     val settingsTitle: String get() = settingsState.title
     val settingsIsRoot: Boolean get() = settingsState.category == null
     val settingsCategory: String? get() = settingsState.category
-    private var renderedSettingsPreferences: DashboardUiPreferences? = null
-    var settingsBody: LinearLayout? = null
-        private set
 
     fun clearDataSourceExpansion() = settingsViewModel.clearDataSourceExpansion()
 
@@ -368,7 +364,7 @@ internal class DashboardViewFactory(
     private fun renderOverview(
         parent: LinearLayout,
     ) {
-        collapseSettingsSections()
+        settingsViewModel.collapse()
         if (activeComposeScreen == DashboardScreen.OVERVIEW && activeComposeView?.parent === parent) return
         parent.removeAllViews()
         val composeView =
@@ -399,7 +395,7 @@ internal class DashboardViewFactory(
     private fun renderWatch(
         parent: LinearLayout,
     ) {
-        collapseSettingsSections()
+        settingsViewModel.collapse()
         if (activeComposeScreen == DashboardScreen.WATCH && activeComposeView?.parent === parent) return
         parent.removeAllViews()
         val composeView =
@@ -460,99 +456,15 @@ internal class DashboardViewFactory(
         state: TherapyDisplayState?,
         preferences: DashboardUiPreferences,
     ) {
-        if (activeComposeScreen == DashboardScreen.SETTINGS && activeComposeView?.parent === parent) {
-            settingsBody?.let { renderSettingsControls(it, state, preferences) }
-            return
-        }
-        parent.removeAllViews()
-        val nativeBody =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                clipChildren = false
-                clipToPadding = false
-            }
-        settingsBody = nativeBody
-        renderSettingsControls(nativeBody, state, preferences)
-        val host =
-            androidx.compose.ui.platform.ComposeView(context).apply {
-                setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-                setContent {
-                    val page by settingsViewModel.uiState.collectAsStateWithLifecycle()
-                    val rendered by dashboardState.collectAsStateWithLifecycle()
-                    // Navigation and expansion are retained above the disposable rendering adapters.
-                    androidx.compose.runtime.LaunchedEffect(page.category) { onSettingsPageChanged() }
-                    androidx.compose.ui.viewinterop.AndroidView(
-                        factory = { nativeBody },
-                        update = { body ->
-                            if (renderedSettingsPreferences != rendered.preferences) {
-                                renderSettingsControls(body, rendered.therapy, rendered.preferences)
-                            }
-                        },
-                    )
-                }
-            }
-        parent.addView(host, fullWidth())
-        activeComposeView = host
-        activeComposeScreen = DashboardScreen.SETTINGS
-    }
-
-    private fun renderSettingsControls(parent: LinearLayout, state: TherapyDisplayState?, preferences: DashboardUiPreferences) {
-        renderedSettingsPreferences = preferences
+        activeComposeScreen = null
+        activeComposeView = null
         parent.removeAllViews()
         if (settingsIsRoot) parent.addView(screenTitle("Einstellungen").apply { tag = "settings_scroll_title" })
-
-        val colorContainer =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                val colorSettings =
-                    androidx.compose.ui.platform.ComposeView(context).apply {
-                        setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-                        setContent {
-                            OneUiWidgetSettingsTheme(dark = !SugarliciousColors.palette.isLight) {
-                                SugarliciousColorSettingsPanel(
-                                    showCgmGraph = preferences.showCgmGraph,
-                                    showMetabolicGraph = preferences.showMetabolicGraph,
-                                    themeMode = preferences.themeMode,
-                                    onThemeModeSelected = callbacks.setThemeMode,
-                                    onSystemAccentChanged = settingsViewModel::setSystemAccent,
-                                )
-                            }
-                        }
-                    }
-                addView(colorSettings, fullWidth())
-            }
-        val notificationGraphCustomization =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                visibility = if (notificationGraphSettingsExpanded) View.VISIBLE else View.GONE
-                addView(
-                    tile(null).apply {
-                        addView(
-                            choiceRow(
-                                "Graph-Skalierung",
-                                listOf(
-                                    Triple("1 h", preferences.notificationGraphHours == 1) { callbacks.setNotificationGraphHours(1) },
-                                    Triple("2 h", preferences.notificationGraphHours == 2) { callbacks.setNotificationGraphHours(2) },
-                                    Triple("3 h", preferences.notificationGraphHours == 3) { callbacks.setNotificationGraphHours(3) },
-                                ),
-                            ),
-                        )
-                    },
-                    fullWidth(),
-                )
-                addView(
-                    androidx.compose.ui.platform.ComposeView(context).apply {
-                        setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-                        setContent { OneUiWidgetSettingsTheme(dark = !SugarliciousColors.palette.isLight) { NotificationGraphSettingsPanel() } }
-                    },
-                    fullWidth(),
-                )
-            }
 
         addSettingsCategory(parent, "general", "Datenquellen", R.drawable.ic_settings) {
             addView(composeSettingsControl { MobileDataSourceSettingsPanel(settingsViewModel, sourceSettingsViewModel) }.apply { tag = "mobile-data-sources" }, cardParams(top = 8))
             addView(
-                tile(null).apply {
+                tile().apply {
                     addView(settingsGroupLabel("WATCH-VERBINDUNG"))
                     addView(actionRow("Jetzt synchronisieren", "Jetzt") { callbacks.syncNow() })
                 },
@@ -567,7 +479,7 @@ internal class DashboardViewFactory(
                     GlucoseUnit.MG_DL -> DisplayUnitPreference.MG_DL
                 }
             addView(
-                tile(null).apply {
+                tile().apply {
                     addView(settingsGroupLabel("GLUKOSE-EINHEIT"))
                     addView(composeSettingsControl { OneUiGlucoseUnitSelector(preferences.unit, callbacks.setUnit) }, fullWidth())
                     addView(divider())
@@ -625,9 +537,36 @@ internal class DashboardViewFactory(
         }
 
         addSettingsCategory(parent, "notifications", "Benachrichtigungen und Alarme", R.drawable.ic_notification_outlined) {
+            val notificationGraphCustomization =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    visibility = if (notificationGraphSettingsExpanded) View.VISIBLE else View.GONE
+                    addView(
+                        tile().apply {
+                            addView(
+                                choiceRow(
+                                    "Graph-Skalierung",
+                                    listOf(
+                                        Triple("1 h", preferences.notificationGraphHours == 1) { callbacks.setNotificationGraphHours(1) },
+                                        Triple("2 h", preferences.notificationGraphHours == 2) { callbacks.setNotificationGraphHours(2) },
+                                        Triple("3 h", preferences.notificationGraphHours == 3) { callbacks.setNotificationGraphHours(3) },
+                                    ),
+                                ),
+                            )
+                        },
+                        fullWidth(),
+                    )
+                    addView(
+                        androidx.compose.ui.platform.ComposeView(context).apply {
+                            setViewCompositionStrategy(androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+                            setContent { OneUiWidgetSettingsTheme(dark = !SugarliciousColors.palette.isLight) { NotificationGraphSettingsPanel() } }
+                        },
+                        fullWidth(),
+                    )
+                }
             val liveStatus = liveNotificationStatus(context, preferences.liveNotification)
             addView(
-                tile(null).apply {
+                tile().apply {
                     addView(settingsGroupLabel("LIVE-ANZEIGE"))
                     addView(
                         switchRowCompact(
@@ -677,7 +616,7 @@ internal class DashboardViewFactory(
                 },
                 cardParams(top = 4),
             )
-            addView(notificationGraphCustomization, cardParams(top = 4))
+            if (preferences.notificationGraphEnabled) addView(notificationGraphCustomization, cardParams(top = 4))
         }
 
         addSettingsCategory(parent, "overview_graphs", "Übersicht und Graphen", R.drawable.ic_foreground) {
@@ -687,7 +626,7 @@ internal class DashboardViewFactory(
                     GlucoseUnit.MG_DL -> DisplayUnitPreference.MG_DL
                 }
             addView(
-                tile(null).apply {
+                tile().apply {
                     addView(settingsGroupLabel("ÜBERSICHTSKACHELN"))
                     listOf(
                         Triple("Time in Range", "overview.showTir", preferences.showTir),
@@ -934,13 +873,23 @@ internal class DashboardViewFactory(
         }
 
         addSettingsCategory(parent, "appearance", "Farben & Darstellung", R.drawable.ic_settings) {
-            colorContainer.visibility = View.VISIBLE
-            addView(colorContainer, fullWidth())
+            addView(
+                composeSettingsControl {
+                    SugarliciousColorSettingsPanel(
+                        showCgmGraph = preferences.showCgmGraph,
+                        showMetabolicGraph = preferences.showMetabolicGraph,
+                        themeMode = preferences.themeMode,
+                        onThemeModeSelected = callbacks.setThemeMode,
+                        onSystemAccentChanged = settingsViewModel::setSystemAccent,
+                    )
+                },
+                fullWidth(),
+            )
         }
 
         addSettingsCategory(parent, "data", "Datenverwaltung", R.drawable.ic_health_activity) {
             addView(
-                tile(null).apply {
+                tile().apply {
                     addView(settingsGroupLabel("MOBILE → WEAR"))
                     addView(
                         actionRow("Übertragungsprotokoll", "Öffnen") {
@@ -998,7 +947,7 @@ internal class DashboardViewFactory(
 
         addSettingsCategory(parent, "diagnostics", "Diagnose", R.drawable.ic_watch_status) {
             addView(
-                tile(null).apply {
+                tile().apply {
                     addView(settingsGroupLabel("LOKALE DIAGNOSE"))
                     val provenance =
                         state
@@ -1032,12 +981,8 @@ internal class DashboardViewFactory(
         }
     }
 
-    private fun collapseSettingsSections() {
-        settingsViewModel.collapse()
-    }
-
     private fun aboutCard(): View =
-        tile(null).apply {
+        tile().apply {
             val header =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
@@ -1165,7 +1110,7 @@ internal class DashboardViewFactory(
             }
         val group =
             parent.findViewWithTag<LinearLayout>("settings-group-$groupKey")
-                ?: tile(null).also {
+                ?: tile().also {
                     it.tag = "settings-group-$groupKey"
                     it.setPadding(0, 0, 0, 0)
                     parent.addView(it, cardParams(top = if (parent.childCount == 1) 0 else 16))
@@ -1205,76 +1150,13 @@ internal class DashboardViewFactory(
                             previous.removeViewAt(previous.childCount - 1)
                         }
                     }
-                    card = tile(null)
+                    card = tile()
                     container.addView(card, nextIndex++, cardParams(top = 12))
                 }
                 card.addView(control)
             }
         }
     }
-
-    private data class SourceChoice(
-        val label: String,
-        val icon: Int,
-        val selected: Boolean,
-        val action: () -> Unit,
-    )
-
-    private fun sourceChoiceRow(items: List<SourceChoice>) =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 5.dp, 0, 5.dp)
-            items.forEach { item ->
-                addView(
-                    LinearLayout(context).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        minimumHeight = 56.dp
-                        setPadding(0, 5.dp, 0, 5.dp)
-                        isClickable = true
-                        isFocusable = true
-                        oneUiPressFeedback(0f)
-                        setOnClickListener { item.action() }
-                        addView(
-                            sugarliciousIconView(
-                                context = context,
-                                drawableRes = item.icon,
-                                contentDescription = item.label,
-                                tintArgb =
-                                    if (context.systemAccentEnabled()) {
-                                        accent
-                                    } else if (item.icon == R.drawable.ic_sensor) {
-                                        null
-                                    } else {
-                                        secondary
-                                    },
-                            ),
-                            LinearLayout.LayoutParams(27.dp, 27.dp).apply { marginEnd = 9.dp },
-                        )
-                        addView(
-                            value(item.label, text, 16f),
-                            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
-                        )
-                        addView(
-                            android.widget.RadioButton(mobileSettingsControlContext(context)).apply {
-                                buttonTintList =
-                                    android.content.res.ColorStateList
-                                        .valueOf(if (item.selected) accent else secondary)
-                                isChecked = item.selected
-                                isClickable = false
-                                isFocusable = false
-                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                            },
-                        )
-                    },
-                    LinearLayout
-                        .LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ).apply { topMargin = 6.dp },
-                )
-            }
-        }
 
     private fun settingsGroupLabel(label: String) =
         helper(label).apply {
@@ -1543,7 +1425,7 @@ internal class DashboardViewFactory(
             }
         }
 
-    private fun tile(title: String?): LinearLayout =
+    private fun tile(): LinearLayout =
         LinearLayout(context).apply {
             tag = "oneui_settings_card"
             orientation = LinearLayout.VERTICAL
@@ -1554,7 +1436,6 @@ internal class DashboardViewFactory(
                     28,
                 )
             clipToOutline = true
-            title?.let { addView(sectionLabel(it)) }
         }
 
     private fun roundedBackground(
@@ -1572,12 +1453,6 @@ internal class DashboardViewFactory(
             gravity = Gravity.CENTER
             minimumHeight = minOf(250, (context.resources.configuration.screenHeightDp * .28f).toInt()).dp
             setPadding(0, 28.dp, 0, 28.dp)
-        }
-
-    private fun sectionLabel(label: String) =
-        helper(label).apply {
-            tag = "settings_snap_heading"
-            setPadding(0, 8.dp, 0, 8.dp)
         }
 
     private fun value(

@@ -127,7 +127,13 @@ internal class DashboardRoot(
     override fun performClick(): Boolean = super.performClick()
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!dragging) return super.onTouchEvent(event)
+        if (!dragging) {
+            if (event.actionMasked == MotionEvent.ACTION_UP && isClickable && isPressed) {
+                isPressed = false
+                return performClick()
+            }
+            return super.onTouchEvent(event)
+        }
         val dx = event.x - downX
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {

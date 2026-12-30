@@ -12,6 +12,7 @@ import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withTranslation
 import kotlin.math.ceil
 import kotlin.math.min
 
@@ -51,9 +52,7 @@ internal class MenuEdgeBackdrop(
         if (topAlpha > 0f) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         val effect = blur?.takeIf { canvas.isHardwareAccelerated }
         if (Build.VERSION.SDK_INT < 31 || effect == null) {
-            canvas.translate(0f, -scroll.toFloat())
-            content(canvas)
-            canvas.translate(0f, scroll.toFloat())
+            canvas.withTranslation(y = -scroll.toFloat()) { content(this) }
         } else {
             effect.record(canvas, width, height, scroll, content)
         }

@@ -64,7 +64,7 @@ class MobileSettingsViewModelTest {
     @Test fun `sync without a canonical value does not call publisher`() {
         val model = MobileSettingsViewModel(Store())
         model.syncNow(null)
-        assertEquals("Noch keine gï¿½ltigen AndroidAPS-Daten vorhanden", model.uiState.value.message)
+        assertEquals("Noch keine gültigen AndroidAPS-Daten vorhanden", model.uiState.value.message)
         assertFalse(model.uiState.value.busy)
         model.clearMessage()
         assertNull(model.uiState.value.message)
@@ -107,6 +107,6 @@ class MobileSettingsViewModelTest {
             release.complete(Unit)
             runCurrent()
             assertFalse(model.uiState.value.busy)
-            assertEquals("An Watch ï¿½bertragen", model.uiState.value.message)
+            assertEquals("An Watch übertragen", model.uiState.value.message)
         }
 }

@@ -58,6 +58,33 @@ class DashboardScrollViewGestureTest {
         activity.finish()
     }
 
+    @Test fun `a fast release inside the title does not force the list to the compact header`() {
+        val scroll =
+            DashboardScrollView(context).apply {
+                sectionSnapEnabled = true
+                titleStopPx = 300
+                addView(android.widget.Button(context), android.widget.FrameLayout.LayoutParams(300, 1500))
+                val size =
+                    android.view.View.MeasureSpec
+                        .makeMeasureSpec(300, android.view.View.MeasureSpec.EXACTLY)
+                measure(size, size)
+                layout(0, 0, 300, 300)
+            }
+        listOf(MotionEvent.ACTION_DOWN to 220f, MotionEvent.ACTION_MOVE to 165f, MotionEvent.ACTION_MOVE to 120f, MotionEvent.ACTION_UP to 90f).forEachIndexed { index, (action, y) ->
+            val event = MotionEvent.obtain(0L, index * 16L, action, 150f, y, 0)
+            try {
+                scroll.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+        assertTrue(scroll.scrollY in 1 until scroll.titleStopPx)
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idleFor(java.time.Duration.ofMillis(400))
+        assertTrue("Unexpected header snap at ${scroll.scrollY}", scroll.scrollY < scroll.titleStopPx)
+    }
+
     @Test fun `closing header hands movement and release momentum to content`() {
         val activity =
             org.robolectric.Robolectric

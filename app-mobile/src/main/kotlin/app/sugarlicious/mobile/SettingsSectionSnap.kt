@@ -1,8 +1,6 @@
 package app.sugarlicious.mobile
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -74,36 +72,6 @@ internal fun rememberSettingsSnapConnection(registry: SettingsHeadingRegistry?):
                                 .tween(320, easing = menuDeceleration),
                         )
                     }
-                }
-                return Velocity.Zero
-            }
-        }
-    }
-}
-
-@Composable
-internal fun rememberWatchSectionSnap(state: LazyListState, headerIndices: Set<Int>): NestedScrollConnection {
-    val density = LocalDensity.current.density
-    return remember(state, headerIndices, density) {
-        object : NestedScrollConnection {
-            private var releaseSpeed = 0f
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                releaseSpeed = available.y / density
-                return Velocity.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                val offsets =
-                    state.layoutInfo.visibleItemsInfo
-                        .filter { it.index in headerIndices }
-                        .map { it.offset }
-                settingsSnapOffset(offsets, releaseSpeed, density)?.let {
-                    state.animateScrollBy(
-                        it.toFloat(),
-                        androidx.compose.animation.core
-                            .tween(320, easing = menuDeceleration),
-                    )
                 }
                 return Velocity.Zero
             }

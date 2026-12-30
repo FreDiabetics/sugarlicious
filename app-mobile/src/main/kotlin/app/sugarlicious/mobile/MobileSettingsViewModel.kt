@@ -105,13 +105,13 @@ internal class MobileSettingsRepository(
 
     override suspend fun export(uri: Uri) {
         app.contentResolver.openOutputStream(uri, "wt")?.use { SettingsBackup.write(app, it) }
-            ?: error("Die Datei konnte nicht geï¿½ffnet werden")
+            ?: error("Die Datei konnte nicht geöffnet werden")
     }
 
     override suspend fun restore(uri: Uri): SettingsRestoreResult {
         val restored =
             app.contentResolver.openInputStream(uri)?.use { SettingsBackup.restore(app, it) }
-                ?: error("Die Datei konnte nicht geï¿½ffnet werden")
+                ?: error("Die Datei konnte nicht geöffnet werden")
         // A local restore remains successful if the watch is unreachable; surface the partial result.
         var watchUnavailable = false
         try {
@@ -221,10 +221,10 @@ internal class MobileSettingsViewModel(
 
     fun syncNow(therapy: TherapyDisplayState?) {
         if (therapy == null) {
-            mutableState.update { it.copy(message = "Noch keine gï¿½ltigen AndroidAPS-Daten vorhanden") }
+            mutableState.update { it.copy(message = "Noch keine gültigen AndroidAPS-Daten vorhanden") }
             return
         }
-        operation(success = { "An Watch ï¿½bertragen" }, failure = { "Keine Watch erreichbar" }) { repository.sync(therapy) }
+        operation(success = { "An Watch übertragen" }, failure = { "Keine Watch erreichbar" }) { repository.sync(therapy) }
     }
 
     fun syncHealthConnect() =
@@ -234,11 +234,11 @@ internal class MobileSettingsViewModel(
                     "Health-Connect-Zugriff fehlt"
                 } else {
                     when (synced.glucoseExport.state) {
-                        HealthConnectExportState.SUCCESS -> "Aktualisiert ï¿½ ${synced.glucoseExport.acceptedCount} BZ-Werte ï¿½bertragen"
-                        HealthConnectExportState.NO_DATA -> "Aktualisiert ï¿½ kein neuer BZ-Wert"
-                        HealthConnectExportState.PERMISSION_MISSING -> "Aktualisiert ï¿½ BZ-Schreibrecht fehlt"
-                        HealthConnectExportState.FAILED -> "BZ-Export fehlgeschlagen ï¿½ ${synced.glucoseExport.errorCode}"
-                        HealthConnectExportState.UNAVAILABLE -> "Health Connect nicht verfï¿½gbar"
+                        HealthConnectExportState.SUCCESS -> "Aktualisiert · ${synced.glucoseExport.acceptedCount} BZ-Werte übertragen"
+                        HealthConnectExportState.NO_DATA -> "Aktualisiert · kein neuer BZ-Wert"
+                        HealthConnectExportState.PERMISSION_MISSING -> "Aktualisiert · BZ-Schreibrecht fehlt"
+                        HealthConnectExportState.FAILED -> "BZ-Export fehlgeschlagen · ${synced.glucoseExport.errorCode}"
+                        HealthConnectExportState.UNAVAILABLE -> "Health Connect nicht verfügbar"
                     }
                 }
             },
@@ -253,9 +253,9 @@ internal class MobileSettingsViewModel(
         operation(
             success = { result: HealthConnectSyncResult? ->
                 when {
-                    HealthConnectIntegration.glucoseWritePermission !in granted -> "Verbunden ï¿½ BZ-Schreibrecht fehlt"
-                    result?.glucoseExport?.state == HealthConnectExportState.SUCCESS -> "Verbunden ï¿½ ${result.glucoseExport.acceptedCount} BZ-Werte ï¿½bertragen"
-                    result?.glucoseExport?.state == HealthConnectExportState.FAILED -> "Verbunden ï¿½ BZ-Export ${result.glucoseExport.errorCode}"
+                    HealthConnectIntegration.glucoseWritePermission !in granted -> "Verbunden · BZ-Schreibrecht fehlt"
+                    result?.glucoseExport?.state == HealthConnectExportState.SUCCESS -> "Verbunden · ${result.glucoseExport.acceptedCount} BZ-Werte übertragen"
+                    result?.glucoseExport?.state == HealthConnectExportState.FAILED -> "Verbunden · BZ-Export ${result.glucoseExport.errorCode}"
                     else -> "Health Connect verbunden"
                 }
             },
@@ -272,7 +272,7 @@ internal class MobileSettingsViewModel(
     fun importSettings(uri: Uri) =
         operation(
             success = { "${it.valueCount} Einstellungen wurden wiederhergestellt" },
-            failure = { "Import fehlgeschlagen: ${it.message ?: "ungï¿½ltige Datei"}" },
+            failure = { "Import fehlgeschlagen: ${it.message ?: "ungültige Datei"}" },
         ) { repository.restore(uri) }
 
     private fun <T> operation(success: (T) -> String, failure: (Exception) -> String, action: suspend () -> T) {

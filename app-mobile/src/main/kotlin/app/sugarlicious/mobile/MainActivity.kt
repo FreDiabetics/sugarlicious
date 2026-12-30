@@ -13,9 +13,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageView
@@ -28,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
@@ -201,8 +199,7 @@ class MainActivity : ComponentActivity() {
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     if (screen == DashboardScreen.SETTINGS && factory.backWithinSettings()) {
-                        scroll.scrollTo(0, 0)
-                        refresh(forceSettingsRender = true)
+                        showSettingsPage()
                         return
                     }
                     if (screen != DashboardScreen.OVERVIEW) {
@@ -234,19 +231,15 @@ class MainActivity : ComponentActivity() {
         screen =
             savedInstanceState?.getString("screen")?.let { runCatching { DashboardScreen.valueOf(it) }.getOrNull() }
                 ?: DashboardScreen.OVERVIEW
-        styleTitle()
         factory =
             DashboardViewFactory(
                 this,
                 DashboardCallbacks(
                     setUnit = { settingsViewModel.setString("unit", it.name) },
-                    setDataSource = { settingsViewModel.setString("dataSource", it.name) },
                     openCloudEndpointTreatments = { startActivity(Intent(this, CloudEndpointTreatmentSettingsActivity::class.java)) },
                     openDiagnostics = { startActivity(Intent(this, DiagnosticActivity::class.java)) },
                     setThemeMode = { settingsViewModel.setString("themeMode", it.name) },
-                    setGlucoseTileDetailMode = { settingsViewModel.setString(DashboardUiPreferences.GLUCOSE_TILE_DETAIL_MODE_KEY, it.name) },
                     setShowCgmGraph = { settingsViewModel.setBoolean("showCgmGraph", it) },
-                    setGraphHours = settingsViewModel::setGraphHours,
                     setCgmStream = settingsViewModel::setBoolean,
                     setShowMetabolicGraph = { settingsViewModel.setBoolean("showMetabolicGraph", it) },
                     setCompact = { settingsViewModel.setBoolean("compact", it) },
@@ -271,10 +264,7 @@ class MainActivity : ComponentActivity() {
                 dashboardState = dashboardViewModel.uiState,
                 settingsViewModel = settingsViewModel,
                 sourceSettingsViewModel = sourceSettingsViewModel,
-                onSettingsPageChanged = {
-                    scroll.scrollTo(0, 0)
-                    refresh(forceSettingsRender = true)
-                },
+                onSettingsPageChanged = ::showSettingsPage,
             )
         savedInstanceState?.getString("settingsCategory")?.let { category ->
             if (factory.settingsCategory == null) {
@@ -295,7 +285,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 dashboardViewModel.uiState.collectLatest {
-                    refresh()
+                    if (screen != DashboardScreen.SETTINGS) refresh()
                 }
             }
         }
@@ -476,7 +466,6 @@ class MainActivity : ComponentActivity() {
         if (screen != DashboardScreen.SETTINGS || forceSettingsRender) {
             factory.render(content, screen, dashboardViewModel.uiState.value.therapy, uiState)
         }
-        renderFixedWatchHeader()
         updateTopBar()
     }
 
@@ -522,6 +511,11 @@ class MainActivity : ComponentActivity() {
         findViewById<DashboardRoot>(R.id.root).navigate = ::navigate
         findViewById<DashboardNavigation>(R.id.bottom_navigation).bind(::navigate)
         findViewById<View>(R.id.top_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+    }
+
+    private fun showSettingsPage() {
+        scroll.scrollTo(0, 0)
+        refresh(forceSettingsRender = true)
     }
 
     private fun navigate(target: DashboardScreen) {
@@ -636,7 +630,11 @@ class MainActivity : ComponentActivity() {
             },
         )
         configureSubmenuExpansion()
-        if (screen != DashboardScreen.OVERVIEW) content.post { updateSettingsScrollHeader(scroll.scrollY) }
+        if (screen == DashboardScreen.SETTINGS) {
+            val heading = content.findViewWithTag<TextView>("settings_scroll_title")
+            heading?.doOnLayout { measureSettingsHeader(heading) }
+            content.post { updateSettingsScrollHeader(scroll.scrollY) }
+        }
     }
 
     private fun submenuCompactHeightPx(): Int {
@@ -651,9 +649,7 @@ class MainActivity : ComponentActivity() {
         return maxOf(56.dp, layout.height + 16.dp)
     }
 
-    private val settingsContent: LinearLayout get() = factory.settingsBody ?: content
-
-    private fun submenuExpansionView(): android.widget.FrameLayout? = settingsContent.findViewWithTag("settings_submenu_expansion")
+    private fun submenuExpansionView(): android.widget.FrameLayout? = content.findViewWithTag("settings_submenu_expansion")
 
     private fun submenuExpandedTitleView(): TextView? = submenuExpansionView()?.getChildAt(0) as? TextView
 
@@ -695,7 +691,7 @@ class MainActivity : ComponentActivity() {
         }
         scroll.topPullExpanded = submenuExpansionPx > 0f
         if (submenuExpansionView() == null) {
-            settingsContent.addView(
+            content.addView(
                 android.widget.FrameLayout(this).apply {
                     tag = "settings_submenu_expansion"
                     clipChildren = false
@@ -756,9 +752,36 @@ class MainActivity : ComponentActivity() {
         updateSettingsScrollHeader(scroll.scrollY)
     }
 
+    private fun measureSettingsHeader(heading: TextView) {
+        val density = resources.displayMetrics.density
+        val compactTextPaint =
+            android.text.TextPaint(heading.paint).apply {
+                textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
+            }
+        val titleStart = 64.dp - content.paddingLeft
+        val compactWidth = settingsCompactTitleLayout(heading.width / density, 0f, titleStart / density).widthDp
+        val compactText = heading.text
+        val compactTextHeight =
+            android.text.StaticLayout.Builder
+                .obtain(compactText, 0, compactText.length, compactTextPaint, (compactWidth * density).toInt().coerceAtLeast(1))
+                .setMaxLines(2)
+                .build()
+                .height / density
+        val compact = settingsCompactTitleLayout(heading.width / density, compactTextHeight, titleStart / density)
+        val bar = findViewById<View>(R.id.top_app_bar)
+        (bar.layoutParams as android.widget.LinearLayout.LayoutParams).also {
+            val heightPx = (compact.heightDp * density).toInt()
+            if (it.height != heightPx || it.bottomMargin != -heightPx) {
+                it.height = heightPx
+                it.bottomMargin = -heightPx
+                bar.layoutParams = it
+            }
+        }
+    }
+
     private fun updateSettingsScrollHeader(scrollY: Int) {
         if (screen != DashboardScreen.SETTINGS) return
-        if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
+        if (!factory.settingsIsRoot) {
             val density = resources.displayMetrics.density
             val heading = submenuExpandedTitleView()
             val back = findViewById<View>(R.id.top_back)
@@ -796,35 +819,11 @@ class MainActivity : ComponentActivity() {
         }
         val density = resources.displayMetrics.density
         val heading = content.findViewWithTag<View>("settings_scroll_title") ?: return
-        val titleView = heading as? TextView
-        val compactTextPaint =
-            android.text.TextPaint(titleView?.paint).apply {
-                textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
-            }
-        val titleStart = 64.dp - content.paddingLeft
-        val compactWidth = settingsCompactTitleLayout(heading.width / density, 0f, titleStart / density).widthDp
-        val compactText = titleView?.text ?: ""
-        val compactTextHeight =
-            android.text.StaticLayout.Builder
-                .obtain(compactText, 0, compactText.length, compactTextPaint, (compactWidth * density).toInt().coerceAtLeast(1))
-                .setMaxLines(2)
-                .build()
-                .height / density
-        val compact = settingsCompactTitleLayout(heading.width / density, compactTextHeight, titleStart / density)
         val bar = findViewById<View>(R.id.top_app_bar)
-        (bar.layoutParams as android.widget.LinearLayout.LayoutParams).also {
-            val heightPx = (compact.heightDp * density).toInt()
-            if (it.height != heightPx || it.bottomMargin != -heightPx) {
-                it.height = heightPx
-                it.bottomMargin = -heightPx
-                bar.layoutParams = it
-            }
-        }
-        if (screen == DashboardScreen.SETTINGS && factory.settingsIsRoot) {
-            bar.translationY = (heading.bottom + content.paddingTop - scrollY - bar.height - 8.dp).coerceAtLeast(0).toFloat()
-        }
+        val compactHeightDp = bar.layoutParams.height / density
+        bar.translationY = (heading.bottom + content.paddingTop - scrollY - bar.height - 8.dp).coerceAtLeast(0).toFloat()
         scroll.titleStopPx = (heading.height - bar.height).coerceAtLeast(0)
-        val state = settingsScrollHeaderState(scrollY / density, heading.height / density, (heading.bottom + content.paddingTop) / density, compact.heightDp)
+        val state = settingsScrollHeaderState(scrollY / density, heading.height / density, (heading.bottom + content.paddingTop) / density, compactHeightDp)
         heading.alpha = state.titleAlpha
         heading.translationY = state.titleOffsetDp * density
         (heading as? TextView)?.apply {
@@ -846,21 +845,6 @@ class MainActivity : ComponentActivity() {
         settingsBackCircle.alpha = (state.backCircleAlpha * 255).toInt()
         findViewById<View>(R.id.top_back).background = settingsBackCircle
         bar.setBackgroundColor(Color.TRANSPARENT)
-    }
-
-    private fun renderFixedWatchHeader() {
-        findViewById<View>(R.id.watch_fixed_header).visibility = View.GONE
-    }
-
-    private fun styleTitle() {
-        val value = SpannableString(getString(R.string.app_name))
-        value.setSpan(
-            ForegroundColorSpan(SugarliciousColors.argb(SugarliciousColorRole.PRIMARY)),
-            5,
-            value.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-        )
-        findViewById<TextView>(R.id.app_title).text = value
     }
 
     private fun syncNow() {

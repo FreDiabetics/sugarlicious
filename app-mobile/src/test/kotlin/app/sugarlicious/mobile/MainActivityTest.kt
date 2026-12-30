@@ -416,6 +416,16 @@ class MainActivityTest {
         controller.pause().stop().destroy()
     }
 
+    @Test fun `opening settings keeps the original category rows attached after composition`() {
+        val activity = createActivity().get()
+        activity.findViewById<View>(R.id.nav_settings).performClick()
+        val content = activity.findViewById<ViewGroup>(R.id.dashboard_content)
+        val row = content.findViewWithTag<View>("settings-category-general")
+        assertNotNull(row)
+        repeat(3) { settleUi(activity) }
+        assertSame(row, content.findViewWithTag<View>("settings-category-general"))
+    }
+
     @Test fun `settings category rows match DeviceVendor compact height`() {
         val controller = createActivity()
         val activity = controller.get()

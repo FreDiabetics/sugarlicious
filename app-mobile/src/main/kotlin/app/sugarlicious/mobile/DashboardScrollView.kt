@@ -8,7 +8,8 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ScrollView
-import androidx.core.view.isNotEmpty
+import androidx.core.graphics.withClip
+import androidx.core.view.isEmpty
 
 internal fun View.dashboardScroller(): DashboardScrollView? =
     generateSequence(parent) { it.parent }.filterIsInstance<DashboardScrollView>().firstOrNull()
@@ -40,7 +41,7 @@ class DashboardScrollView
             }
 
         override fun dispatchDraw(canvas: android.graphics.Canvas) {
-            if (!isUserScrollEnabled || childCount == 0) {
+            if (!isUserScrollEnabled || isEmpty()) {
                 super.dispatchDraw(canvas)
                 return
             }
@@ -49,12 +50,11 @@ class DashboardScrollView
                 if (stretch == 0f || height <= 0) {
                     super.dispatchDraw(target)
                 } else {
-                    val save = target.save()
-                    target.clipRect(0, scrollY, width, scrollY + height)
-                    val scale = 1f + (kotlin.math.abs(stretch) / height).coerceAtMost(.08f)
-                    target.scale(1f, scale, 0f, (scrollY + if (stretch > 0) 0 else height).toFloat())
-                    super.dispatchDraw(target)
-                    target.restoreToCount(save)
+                    target.withClip(0, scrollY, width, scrollY + height) {
+                        val scale = 1f + (kotlin.math.abs(stretch) / height).coerceAtMost(.08f)
+                        scale(1f, scale, 0f, (scrollY + if (stretch > 0) 0 else height).toFloat())
+                        super.dispatchDraw(target)
+                    }
                 }
             }
         }
@@ -121,7 +121,6 @@ class DashboardScrollView
         private var gestureStartY = 0f
         private var gestureStartScrollY = 0
         private var velocity: VelocityTracker? = null
-        private var settleScrollY = 0
         private var headingAnimator: android.animation.ValueAnimator? = null
         private val headerScroller = android.widget.OverScroller(context)
         private var pullDistance = 0f
@@ -147,30 +146,31 @@ class DashboardScrollView
             pullDistance = distance
         }
 
-        private val settleHeading: Runnable =
-            Runnable {
-                if (!sectionSnapEnabled || !isUserScrollEnabled) return@Runnable
-                if (scrollY != settleScrollY) {
-                    settleScrollY = scrollY
-                    postDelayed(settleHeading, 90L)
-                    return@Runnable
-                }
-                val headings = mutableListOf<Int>()
+        private fun settleNearbyHeading(speed: Float) {
+            val child = getChildAt(0) ?: return
+            val limit = (child.height - height + paddingTop + paddingBottom).coerceAtLeast(0)
+            val headings = mutableListOf<Int>()
+            if (titleStopPx > 0) {
+                headings += 0
+                headings += titleStopPx
+            } else {
+                val bounds = android.graphics.Rect()
 
                 fun collect(view: View) {
                     if (view.visibility != View.VISIBLE) return
-                    if (view.tag == "settings_scroll_title" || view.tag == "settings_snap_heading") {
-                        val rect = android.graphics.Rect()
-                        view.getDrawingRect(rect)
-                        offsetDescendantRectToMyCoords(view, rect)
-                        headings += rect.top + (if (view.tag == "settings_scroll_title") view.height else 0) - (56 * density).toInt()
+                    if (view.tag == "settings_snap_heading") {
+                        view.getDrawingRect(bounds)
+                        offsetDescendantRectToMyCoords(view, bounds)
+                        headings += bounds.top - (56 * density).toInt()
                     }
-                    if (view is ViewGroup) for (index in 0 until view.childCount) collect(view.getChildAt(index))
+                    if (view is ViewGroup) {
+                        for (index in 0 until view.childCount) collect(view.getChildAt(index))
+                    }
                 }
-                if (isNotEmpty()) collect(getChildAt(0))
-                val limit = ((getChildAt(0)?.height ?: 0) - height + paddingTop + paddingBottom).coerceAtLeast(0)
-                settingsSnapTarget(scrollY, headings, 0f, density, limit)?.let { animateHeading(it, 320L) }
+                collect(child)
             }
+            settingsSnapTarget(scrollY, headings, speed, density, limit)?.let { animateHeading(it, 320L) }
+        }
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -180,7 +180,6 @@ class DashboardScrollView
                     onTopPullFinished?.invoke(0f)
                 }
                 pullDistance = 0f
-                removeCallbacks(settleHeading)
                 headingAnimator?.cancel()
                 velocity?.recycle()
                 velocity = VelocityTracker.obtain()
@@ -216,11 +215,16 @@ class DashboardScrollView
                 val speed = (velocity?.yVelocity ?: 0f) / resources.displayMetrics.density
                 val dx = kotlin.math.abs(event.x - gestureStartX)
                 val dy = kotlin.math.abs(event.y - gestureStartY)
-                if (event.actionMasked == MotionEvent.ACTION_UP && sectionSnapEnabled && titleStopPx > 0 && scrollY in 1 until titleStopPx && scrollY != gestureStartScrollY) {
-                    animateHeading(if (event.y > gestureStartY) 0 else titleStopPx, 320L)
-                } else if (event.actionMasked == MotionEvent.ACTION_UP && sectionSnapEnabled && scrollY != gestureStartScrollY && dy > ViewConfiguration.get(context).scaledTouchSlop && dy > dx && kotlin.math.abs(speed) <= 600f) {
-                    settleScrollY = scrollY
-                    postDelayed(settleHeading, 90L)
+                val configuration = ViewConfiguration.get(context)
+                if (event.actionMasked == MotionEvent.ACTION_UP &&
+                    isUserScrollEnabled &&
+                    sectionSnapEnabled &&
+                    scrollY != gestureStartScrollY &&
+                    dy > configuration.scaledTouchSlop &&
+                    dy > dx &&
+                    kotlin.math.abs(speed) * density < configuration.scaledMinimumFlingVelocity
+                ) {
+                    settleNearbyHeading(speed)
                 }
                 velocity?.recycle()
                 velocity = null
@@ -233,7 +237,6 @@ class DashboardScrollView
             stretch = 0f
             headerScroller.forceFinished(true)
             removeCallbacks(continueHeaderFling)
-            removeCallbacks(settleHeading)
             headingAnimator?.cancel()
             velocity?.recycle()
             velocity = null
