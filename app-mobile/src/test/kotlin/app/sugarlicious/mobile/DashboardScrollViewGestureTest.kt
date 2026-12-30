@@ -14,6 +14,28 @@ class DashboardScrollViewGestureTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test fun `one continuous swipe scrolls past the compact settings title in both directions`() {
+        withSettingsScroll(titleStop = 100) { scroll ->
+            fun swipe(start: Float, end: Float) {
+                val positions = listOf(start, start + (end - start) * .2f, end, end)
+                val actions = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
+                positions.forEachIndexed { index, y ->
+                    val event = MotionEvent.obtain(0L, index * 100L, actions[index], 150f, y, 0)
+                    try {
+                        scroll.dispatchTouchEvent(event)
+                    } finally {
+                        event.recycle()
+                    }
+                }
+            }
+
+            swipe(280f, 20f)
+            assertTrue("Scroll after upward swipe: ${scroll.scrollY}", scroll.scrollY > scroll.titleStopPx)
+            swipe(20f, 280f)
+            assertTrue("Scroll after downward swipe: ${scroll.scrollY}", scroll.scrollY < scroll.titleStopPx)
+        }
+    }
+
+    private fun withSettingsScroll(titleStop: Int, test: (DashboardScrollView) -> Unit) {
         val activity =
             org.robolectric.Robolectric
                 .buildActivity(android.app.Activity::class.java)
@@ -23,7 +45,7 @@ class DashboardScrollViewGestureTest {
         val scroll =
             DashboardScrollView(activity).apply {
                 sectionSnapEnabled = true
-                titleStopPx = 100
+                titleStopPx = titleStop
                 addView(
                     android.widget.LinearLayout(activity).apply {
                         orientation = android.widget.LinearLayout.VERTICAL
@@ -37,52 +59,29 @@ class DashboardScrollViewGestureTest {
                 measure(size, size)
                 layout(0, 0, 300, 300)
             }
+        try {
+            test(scroll)
+        } finally {
+            activity.finish()
+        }
+    }
 
-        fun swipe(start: Float, end: Float) {
-            val positions = listOf(start, start + (end - start) * .2f, end, end)
-            val actions = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
-            positions.forEachIndexed { index, y ->
-                val event = MotionEvent.obtain(0L, index * 100L, actions[index], 150f, y, 0)
+    @Test fun `a fast release inside the title does not force the list to the compact header`() {
+        withSettingsScroll(titleStop = 300) { scroll ->
+            listOf(MotionEvent.ACTION_DOWN to 220f, MotionEvent.ACTION_MOVE to 165f, MotionEvent.ACTION_MOVE to 120f, MotionEvent.ACTION_UP to 90f).forEachIndexed { index, (action, y) ->
+                val event = MotionEvent.obtain(0L, index * 16L, action, 150f, y, 0)
                 try {
                     scroll.dispatchTouchEvent(event)
                 } finally {
                     event.recycle()
                 }
             }
+            assertTrue("Release position: ${scroll.scrollY}", scroll.scrollY in 1 until scroll.titleStopPx)
+            org.robolectric.Shadows
+                .shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofMillis(400))
+            assertTrue("Unexpected header snap at ${scroll.scrollY}", scroll.scrollY < scroll.titleStopPx)
         }
-
-        swipe(280f, 20f)
-        assertTrue("Scroll after upward swipe: ${scroll.scrollY}", scroll.scrollY > scroll.titleStopPx)
-        swipe(20f, 280f)
-        assertTrue("Scroll after downward swipe: ${scroll.scrollY}", scroll.scrollY < scroll.titleStopPx)
-        activity.finish()
-    }
-
-    @Test fun `a fast release inside the title does not force the list to the compact header`() {
-        val scroll =
-            DashboardScrollView(context).apply {
-                sectionSnapEnabled = true
-                titleStopPx = 300
-                addView(android.widget.Button(context), android.widget.FrameLayout.LayoutParams(300, 1500))
-                val size =
-                    android.view.View.MeasureSpec
-                        .makeMeasureSpec(300, android.view.View.MeasureSpec.EXACTLY)
-                measure(size, size)
-                layout(0, 0, 300, 300)
-            }
-        listOf(MotionEvent.ACTION_DOWN to 220f, MotionEvent.ACTION_MOVE to 165f, MotionEvent.ACTION_MOVE to 120f, MotionEvent.ACTION_UP to 90f).forEachIndexed { index, (action, y) ->
-            val event = MotionEvent.obtain(0L, index * 16L, action, 150f, y, 0)
-            try {
-                scroll.dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-        }
-        assertTrue(scroll.scrollY in 1 until scroll.titleStopPx)
-        org.robolectric.Shadows
-            .shadowOf(android.os.Looper.getMainLooper())
-            .idleFor(java.time.Duration.ofMillis(400))
-        assertTrue("Unexpected header snap at ${scroll.scrollY}", scroll.scrollY < scroll.titleStopPx)
     }
 
     @Test fun `closing header hands movement and release momentum to content`() {
