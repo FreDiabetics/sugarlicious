@@ -224,28 +224,36 @@ object TherapyBridgePayloadAdapter {
             receivedAtEpochMs = receivedAtEpochMs,
             sourceContract = detectedContract,
             sugarApsStatus = status,
-            glucoseHistory = status?.history?.glucose.orEmpty().map { GlucoseSample(it.mgdl, it.time) },
+            glucoseHistory =
+                status
+                    ?.history
+                    ?.glucose
+                    .orEmpty()
+                    .map { GlucoseSample(it.mgdl, it.time) },
             therapyBridgeDisplaySemantics = TherapyBridgeDisplaySemantics(glucoseUnit = unit),
-            glucose = value?.let {
-                GlucoseState(
-                    value,
-                    unit,
-                    trend,
-                    measured,
-                    delta,
-                    averageDelta,
-                    source = DataSourceId.ANDROID_APS,
-                    receivedAtEpochMs = receivedAtEpochMs,
-                    trendOrigin = if (trend == Trend.UNKNOWN) ValueProvenance.UNAVAILABLE else ValueProvenance.SOURCE,
-                )
-            },
-            targetHistory = status?.history?.targets.orEmpty().map {
-                TargetSample((it.low + it.high) / 2, it.time, it.time + it.durationMs, temporary = true)
-            } + targetValue
-                    ?.let { target ->
-                        val observedAt = targetStart ?: suggestedAt ?: enactedAt ?: measured
-                        listOf(TargetSample(target, observedAt, targetEnd ?: observedAt, parsedTarget?.temporary == true || targetStart != null))
-                    }.orEmpty(),
+            glucose =
+                value?.let {
+                    GlucoseState(
+                        value,
+                        unit,
+                        trend,
+                        measured,
+                        delta,
+                        averageDelta,
+                        source = DataSourceId.ANDROID_APS,
+                        receivedAtEpochMs = receivedAtEpochMs,
+                        trendOrigin = if (trend == Trend.UNKNOWN) ValueProvenance.UNAVAILABLE else ValueProvenance.SOURCE,
+                    )
+                },
+            targetHistory =
+                status?.history?.targets.orEmpty().map {
+                    TargetSample((it.low + it.high) / 2, it.time, it.time + it.durationMs, temporary = true)
+                } +
+                    targetValue
+                        ?.let { target ->
+                            val observedAt = targetStart ?: suggestedAt ?: enactedAt ?: measured
+                            listOf(TargetSample(target, observedAt, targetEnd ?: observedAt, parsedTarget?.temporary == true || targetStart != null))
+                        }.orEmpty(),
             glucosePredictions = predictions,
             therapyHistory =
                 if (iob != null || cob != null || baseBasal != null || tempAbsolute != null || insulinActivity != null) {

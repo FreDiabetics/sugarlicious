@@ -11,7 +11,9 @@ internal object SugarApsStatusParser {
 
     fun parse(values: Map<String, Any?>, received: Long): SugarApsStatus? {
         fun number(key: String) = (values[key] as? Number)?.toDouble()?.takeIf { it.isFinite() }
+
         fun time(key: String) = number(key)?.toLong()?.takeIf { it in 1..received + FreshnessPolicy.FUTURE_TOLERANCE_MS }
+
         fun text(key: String) = (values[key] as? String)?.takeIf { it.isNotBlank() }
         if (number("sugarliciousVersion") != 1.0) return null
         val timestamp = time("statusTimestamp") ?: return null
@@ -44,20 +46,21 @@ internal object SugarApsStatusParser {
 
     private fun history(values: Map<String, Any?>, start: Long, now: Long): SugarApsHistory? {
         if (start !in (now - DAY_MS)..now) return null
-        val history = try {
-            SugarApsHistory(
-                start = start,
-                carbs = rows(values, "carbsHistory", 256),
-                boluses = rows(values, "bolusHistory", 512),
-                extendedBoluses = rows(values, "extendedBolusHistory", 128),
-                targets = rows(values, "targetHistory", 128),
-                basals = rows(values, "basalHistory", 512),
-                events = rows(values, "eventHistory", 128),
-                glucose = rows(values, "glucoseHistory", 1440),
-            )
-        } catch (_: SerializationException) {
-            return null
-        }
+        val history =
+            try {
+                SugarApsHistory(
+                    start = start,
+                    carbs = rows(values, "carbsHistory", 256),
+                    boluses = rows(values, "bolusHistory", 512),
+                    extendedBoluses = rows(values, "extendedBolusHistory", 128),
+                    targets = rows(values, "targetHistory", 128),
+                    basals = rows(values, "basalHistory", 512),
+                    events = rows(values, "eventHistory", 128),
+                    glucose = rows(values, "glucoseHistory", 1440),
+                )
+            } catch (_: SerializationException) {
+                return null
+            }
         return history.copy(
             carbs = history.carbs.filter { it.time > 0 && it.durationMs >= 0 && it.time + it.durationMs >= start },
             boluses = history.boluses.filter { it.time in start..now && it.units >= 0 },

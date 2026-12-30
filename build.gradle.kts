@@ -1,4 +1,11 @@
+import com.android.build.api.dsl.ApplicationExtension
+import dev.detekt.gradle.Detekt
+import java.io.ByteArrayOutputStream
 import java.io.File
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFiles
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.file.RegularFileProperty
@@ -21,7 +28,37 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0" apply false
 }
 
-apply(from = "gradle/shared-conventions.gradle")
+subprojects {
+    tasks.withType<Test>().configureEach {
+        jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+    }
+    listOf("org.jetbrains.kotlin.android", "org.jetbrains.kotlin.jvm", "com.android.application", "com.android.library").forEach { pluginId ->
+        pluginManager.withPlugin(pluginId) {
+            pluginManager.apply("dev.detekt")
+            pluginManager.apply("org.jlleitschuh.gradle.ktlint")
+        }
+    }
+    pluginManager.withPlugin("com.android.application") {
+        val isWatchface = path.startsWith(":watchfaces:")
+        extensions.configure<ApplicationExtension> {
+            packaging.jniLibs.keepDebugSymbols.addAll(
+                listOf("**/libandroidx.graphics.path.so", "**/libdatastore_shared_counter.so"),
+            )
+            if (isWatchface) {
+                sourceSets.getByName("main").res.directories.add(rootProject.file("watchfaces/shared-res").absolutePath)
+                // WFF validation and code-free APK checks cover platform-loaded resources.
+                lint.disable.addAll(listOf("UnusedResources", "NotShrinkingResources", "IconLauncherShape", "VectorRaster"))
+            }
+        }
+    }
+    pluginManager.withPlugin("dev.detekt") {
+        tasks.withType<Detekt>().configureEach {
+            jvmTarget.set("17")
+            buildUponDefaultConfig.set(true)
+            config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        }
+    }
+}
 apply(from = "gradle/coverage-conventions.gradle.kts")
 
 // Mobile and Wear deliberately share app.sugarlicious because they are companion variants on
@@ -44,9 +81,7 @@ tasks.register<Copy>("prepareWatchFaceValidatorCli") {
     into(layout.buildDirectory.dir("watchface-push/tools"))
 }
 
-extra["productInstallTaskName"] = "installSugarliciousDebug"
-extra["productPhoneApks"] = listOf("app-mobile/build/outputs/apk/debug/app-mobile-debug.apk")
-extra["productWatchApks"] = listOf(
+val productWatchApks = listOf(
     "app-wear/build/outputs/apk/debug/app-wear-debug.apk",
     "watchfaces/sugarlicious-analog/build/outputs/apk/release/sugarlicious-analog-release.apk",
     "watchfaces/sugarlicious-orbit/build/outputs/apk/release/sugarlicious-orbit-release.apk",
@@ -61,7 +96,89 @@ extra["productWatchApks"] = listOf(
     "watchfaces/sugarlicious-simpleultra/build/outputs/apk/release/sugarlicious-simpleultra-release.apk",
     "watchfaces/sugarlicious-aapsv4/build/outputs/apk/release/sugarlicious-aapsv4-release.apk",
 )
-apply(from = "gradle/product-installer.gradle")
+abstract class ProductInstallerTask : DefaultTask() {
+    @get:InputFiles
+    abstract val phoneApks: ConfigurableFileCollection
+
+    @get:InputFiles
+    abstract val watchApks: ConfigurableFileCollection
+
+    @get:Input
+    abstract val legacyMigration: Property<Boolean>
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun install() {
+        if (legacyMigration.get()) throw GradleException("Legacy migration artifacts are not normal product installers")
+        val devices =
+            adb("devices").lineSequence()
+                .drop(1)
+                .map { it.trim() }
+                .filter { it.endsWith("\tdevice") }
+                .map { it.substringBefore('\t') }
+                .distinctBy { property(it, "ro.serialno").ifEmpty { it } }
+                .toList()
+        val (watches, phones) =
+            devices.partition { serial ->
+                property(serial, "ro.build.characteristics").split(',').any { it.trim().equals("watch", ignoreCase = true) }
+            }
+        val needsPhone = phoneApks.files.isNotEmpty()
+        if (watches.size != 1) throw GradleException("Genau eine Wear-OS-Watch wird erwartet: ${describe(watches)}")
+        if (needsPhone && phones.size != 1) throw GradleException("Genau ein Smartphone wird erwartet: ${describe(phones)}")
+
+        // Validate the entire suite before updating the first device.
+        for (apk in phoneApks.files + watchApks.files) {
+            if (!apk.isFile) throw GradleException("APK fehlt: ${apk.absolutePath}")
+        }
+        if (needsPhone) installApks(phones.single(), phoneApks.files)
+        installApks(watches.single(), watchApks.files)
+    }
+
+    private fun property(serial: String, key: String) = adb("-s", serial, "shell", "getprop", key).trim()
+
+    private fun describe(serials: List<String>) =
+        serials.joinToString { serial ->
+            val model = property(serial, "ro.product.model").ifEmpty { "unbekannt" }
+            "$model [$serial]"
+        }.ifEmpty { "0" }
+
+    private fun installApks(serial: String, files: Set<File>) {
+        val device = describe(listOf(serial))
+        for (apk in files) {
+            logger.lifecycle("Installiere ${apk.name} auf $device")
+            val output = adb("-s", serial, "install", "-r", "-t", apk.absolutePath)
+            if (output.lineSequence().none { it.trim().equals("Success", ignoreCase = true) }) {
+                throw GradleException("ADB bestätigt die Installation nicht: $output")
+            }
+        }
+    }
+
+    private fun adb(vararg arguments: String): String {
+        val name = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "adb.exe" else "adb"
+        val sdk = System.getenv("ANDROID_SDK_ROOT") ?: System.getenv("ANDROID_HOME")
+        val executable = sdk?.let { File(it, "platform-tools/$name") }?.takeIf { it.isFile }?.absolutePath ?: name
+        val stdout = ByteArrayOutputStream()
+        val stderr = ByteArrayOutputStream()
+        val result =
+            execOperations.exec {
+                commandLine(listOf(executable) + arguments)
+                standardOutput = stdout
+                errorOutput = stderr
+                isIgnoreExitValue = true
+            }
+        if (result.exitValue != 0) throw GradleException("ADB fehlgeschlagen (${result.exitValue}): $stderr\n$stdout")
+        return stdout.toString(Charsets.UTF_8)
+    }
+}
+
+tasks.register<ProductInstallerTask>("installSugarliciousDebug") {
+    group = "install"
+    phoneApks.from("app-mobile/build/outputs/apk/debug/app-mobile-debug.apk")
+    watchApks.from(productWatchApks)
+    legacyMigration.set(providers.gradleProperty("legacyProductMigration").map { it == "true" }.orElse(false))
+}
 tasks.named("installSugarliciousDebug") {
     description = "Builds and installs Sugarlicious Mobile, Wear and all Sugarlicious watchfaces."
     dependsOn(

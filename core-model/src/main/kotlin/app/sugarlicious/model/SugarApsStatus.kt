@@ -42,10 +42,48 @@ data class SugarApsHistory(
     val glucose: List<SugarApsGlucose>,
 )
 
-@Serializable data class SugarApsCarbs(val time: Long, val grams: Double, val durationMs: Long)
-@Serializable data class SugarApsBolus(val time: Long, val units: Double, val type: String)
-@Serializable data class SugarApsExtendedBolus(val time: Long, val units: Double, val durationMs: Long)
-@Serializable data class SugarApsTarget(val time: Long, val durationMs: Long, val low: Double, val high: Double, val reason: String)
-@Serializable data class SugarApsBasal(val time: Long, val durationMs: Long, val rate: Double, val absolute: Boolean, val type: String)
-@Serializable data class SugarApsEvent(val time: Long, val type: String, val durationMs: Long)
-@Serializable data class SugarApsGlucose(val time: Long, val mgdl: Double, val trend: String)
+@Serializable data class SugarApsCarbs(
+    val time: Long,
+    val grams: Double,
+    val durationMs: Long,
+)
+
+@Serializable data class SugarApsBolus(
+    val time: Long,
+    val units: Double,
+    val type: String,
+)
+
+@Serializable data class SugarApsExtendedBolus(
+    val time: Long,
+    val units: Double,
+    val durationMs: Long,
+)
+
+@Serializable data class SugarApsTarget(
+    val time: Long,
+    val durationMs: Long,
+    val low: Double,
+    val high: Double,
+    val reason: String,
+)
+
+@Serializable data class SugarApsBasal(
+    val time: Long,
+    val durationMs: Long,
+    val rate: Double,
+    val absolute: Boolean,
+    val type: String,
+)
+
+@Serializable data class SugarApsEvent(
+    val time: Long,
+    val type: String,
+    val durationMs: Long,
+)
+
+@Serializable data class SugarApsGlucose(
+    val time: Long,
+    val mgdl: Double,
+    val trend: String,
+)

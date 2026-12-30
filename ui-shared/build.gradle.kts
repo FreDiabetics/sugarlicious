@@ -12,7 +12,7 @@ android {
 dependencies {
     compileOnly("androidx.annotation:annotation:1.11.0")
     api(project(":core-model"))
-    implementation("androidx.core:core:1.19.1")
+    implementation("androidx.core:core:1.20.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("org.robolectric:robolectric:4.18.1")

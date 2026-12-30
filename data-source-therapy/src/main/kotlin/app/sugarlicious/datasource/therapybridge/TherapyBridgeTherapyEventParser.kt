@@ -47,7 +47,12 @@ object TherapyBridgeTherapyEventParser {
                     originalSourceId = suppliedId,
                     insulinUnits = amount.takeIf { kind in insulinKinds },
                     carbsGrams = amount.takeIf { kind in carbKinds },
-                    durationMinutes = item["durationMinutes"]?.jsonPrimitive?.longOrNull?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt(),
+                    durationMinutes =
+                        item["durationMinutes"]
+                            ?.jsonPrimitive
+                            ?.longOrNull
+                            ?.takeIf { it in 1..Int.MAX_VALUE.toLong() }
+                            ?.toInt(),
                     eventType = item["type"]?.jsonPrimitive?.contentOrNull,
                 )
             }.distinctBy(TherapyEvent::id)
