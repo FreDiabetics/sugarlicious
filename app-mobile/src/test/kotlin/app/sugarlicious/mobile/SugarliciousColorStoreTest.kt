@@ -77,9 +77,9 @@ class SugarliciousColorStoreTest {
         val light = SugarliciousColorStore.load(preferences, AppearanceMode.LIGHT)
 
         mapOf(
-            SugarliciousColorRole.BACKGROUND to 0xFF191919.toInt(),
-            SugarliciousColorRole.SURFACE to 0xFF191919.toInt(),
-            SugarliciousColorRole.GRAPH_BACKGROUND to 0xFF191919.toInt(),
+            SugarliciousColorRole.BACKGROUND to 0xFF090A0B.toInt(),
+            SugarliciousColorRole.SURFACE to 0xFF1C1D1F.toInt(),
+            SugarliciousColorRole.GRAPH_BACKGROUND to 0xFF090A0B.toInt(),
             SugarliciousColorRole.GLUCOSE_LOW to 0xFFF73D45.toInt(),
             SugarliciousColorRole.GLUCOSE_HIGH to 0xFFFCC93B.toInt(),
             SugarliciousColorRole.RANGE_IN_RANGE to 0xFF202020.toInt(),
@@ -95,6 +95,9 @@ class SugarliciousColorStoreTest {
         ).forEach { (role, expected) -> assertEquals("dark ${role.name}", expected, dark.argb(role)) }
 
         mapOf(
+            SugarliciousColorRole.BACKGROUND to 0xFFF2F2F2.toInt(),
+            SugarliciousColorRole.SURFACE to Color.WHITE,
+            SugarliciousColorRole.GRAPH_BACKGROUND to Color.WHITE,
             SugarliciousColorRole.GLUCOSE_IN_RANGE to Color.BLACK,
             SugarliciousColorRole.GLUCOSE_HIGH to 0xFFFCC93B.toInt(),
             SugarliciousColorRole.RANGE_IN_RANGE to 0xFFEDEDED.toInt(),

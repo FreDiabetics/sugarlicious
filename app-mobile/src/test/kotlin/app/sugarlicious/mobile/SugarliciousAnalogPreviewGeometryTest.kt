@@ -847,7 +847,8 @@ class SugarliciousAnalogPreviewGeometryTest {
     @Test
     fun `mobile reuses native template without a duplicate hand renderer`() {
         val source = repoFile("app-mobile/src/main/kotlin/app/sugarlicious/mobile/OverviewWatchFaceTile.kt").readText()
-        assertTrue(source.contains("R.drawable.apex_catalog_preview"))
+        assertEquals(R.drawable.apex_catalog_preview, sugarliciousWatchFaceCards.getValue(0).preview)
+        assertEquals(R.drawable.face_apex2_preview, sugarliciousWatchFaceCards.getValue(20).preview)
         assertTrue(source.contains("ContentScale.Fit"))
         assertFalse(source.contains("AnalogPreviewHand("))
         val preview = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(repoFile("watchfaces/sugarlicious-analog/src/main/res/xml/watch_face_info.xml"))
