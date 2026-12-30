@@ -448,7 +448,6 @@ internal abstract class InteractiveChartView(
         scaleDetector.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                rootView.findViewById<DashboardRoot>(R.id.root)?.reserveHorizontalGesture()
                 isPressed = true
                 flingScroller.forceFinished(true)
                 touching = true

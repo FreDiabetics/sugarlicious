@@ -13,7 +13,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -25,7 +24,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
@@ -36,6 +34,7 @@ import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.mobile.ui.theme.SystemAccentObserver
+import app.sugarlicious.mobile.ui.theme.mobileMenuAccentArgb
 import app.sugarlicious.mobile.ui.theme.systemAccentEnabled
 import app.sugarlicious.model.SettingsSchemaVersions
 import app.sugarlicious.storage.ensureSettingsSchema
@@ -84,9 +83,6 @@ class MainActivity : ComponentActivity() {
 
     private val sourceSettingsViewModel by viewModels<MobileSourceSettingsViewModel>()
 
-    private var settingsSwipeStartX = 0f
-    private var settingsSwipeStartY = 0f
-    private var settingsSwipeTracking = false
     private var deferCloudEndpointSyncForPermissionCheck = false
     private val healthPermissionsLauncher =
         registerForActivityResult(HealthConnectIntegration.permissionContract) { granted -> settingsViewModel.healthPermissionsResult(granted) }
@@ -121,30 +117,24 @@ class MainActivity : ComponentActivity() {
         }
 
     private val systemAccentObserver by lazy {
-        SystemAccentObserver(this) { refreshSystemAccent() }
+        SystemAccentObserver(this) { if (systemAccentEnabled()) refreshSystemAccent() }
     }
 
     private fun refreshSystemAccent() {
-        if (!systemAccentEnabled() || !::factory.isInitialized) return
+        if (!::factory.isInitialized) return
         if (screen == DashboardScreen.SETTINGS && factory.settingsCategory != "appearance") {
             refresh(forceSettingsRender = true)
         } else {
+            applyRuntimeColors()
             updateTopBar()
         }
+        scope.launch(Dispatchers.IO) { runCatching { publishWatchConfig(applicationContext) } }
     }
 
     private val uiListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == SYSTEM_ACCENT_KEY) {
-                runOnUiThread {
-                    if (::factory.isInitialized) {
-                        if (screen == DashboardScreen.SETTINGS && factory.settingsIsRoot) {
-                            refresh(forceSettingsRender = true)
-                        } else {
-                            updateTopBar()
-                        }
-                    }
-                }
+                runOnUiThread(::refreshSystemAccent)
                 return@OnSharedPreferenceChangeListener
             }
             runOnUiThread {
@@ -359,59 +349,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        var swipeTarget: DashboardScreen? = null
-
-        if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    // A settings slider drag is not a Back gesture. Reserve only the edge.
-                    val safeStartArea = 24.dp.toFloat()
-                    settingsSwipeTracking = event.pointerCount == 1 && event.rawX <= safeStartArea
-                    settingsSwipeStartX = event.rawX
-                    settingsSwipeStartY = event.rawY
-                }
-
-                MotionEvent.ACTION_POINTER_DOWN -> {
-                    settingsSwipeTracking = false
-                }
-
-                MotionEvent.ACTION_UP -> {
-                    if (settingsSwipeTracking) {
-                        swipeTarget =
-                            menuSwipeTarget(
-                                screen = screen,
-                                deltaX = event.rawX - settingsSwipeStartX,
-                                deltaY = event.rawY - settingsSwipeStartY,
-                                minimumDistancePx = 72.dp.toFloat(),
-                            )
-                    }
-                    settingsSwipeTracking = false
-                }
-
-                MotionEvent.ACTION_CANCEL -> {
-                    settingsSwipeTracking = false
-                }
-            }
-        } else {
-            settingsSwipeTracking = false
-        }
-
-        if (swipeTarget != null) {
-            val cancel = MotionEvent.obtain(event)
-            cancel.action = MotionEvent.ACTION_CANCEL
-            try {
-                super.dispatchTouchEvent(cancel)
-            } finally {
-                cancel.recycle()
-            }
-            onBackPressedDispatcher.onBackPressed()
-            return true
-        }
-        val handled = super.dispatchTouchEvent(event)
-        return handled
-    }
-
     override fun onStart() {
         super.onStart()
         uiPreferences.registerOnSharedPreferenceChangeListener(uiListener)
@@ -483,11 +420,12 @@ class MainActivity : ComponentActivity() {
                 SugarliciousColorRole.TEXT_PRIMARY,
             )
 
-        findViewById<DashboardRoot>(R.id.root).render(screen, factory.settingsIsRoot, backgroundColor, SugarliciousColors.palette.isLight)
+        val light = SugarliciousColors.palette.isLight
+        val accent = mobileMenuAccentArgb(this, dark = !light)
+        findViewById<DashboardRoot>(R.id.root).render(screen, backgroundColor, light, accent)
         scroll.menuBackground = backgroundColor
         window.statusBarColor = backgroundColor
         window.navigationBarColor = backgroundColor
-        val light = SugarliciousColors.palette.isLight
         if (Build.VERSION.SDK_INT >= 30) {
             val mask =
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
@@ -509,7 +447,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun bindTopNavigation() {
-        findViewById<DashboardRoot>(R.id.root).navigate = ::navigate
         findViewById<DashboardNavigation>(R.id.bottom_navigation).bind(::navigate)
         findViewById<View>(R.id.top_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
     }
@@ -539,69 +476,42 @@ class MainActivity : ComponentActivity() {
         navigation.render(screen, factory.settingsIsRoot)
         val bar = findViewById<View>(R.id.top_app_bar)
         bar.translationY = 0f
-        if (screen == DashboardScreen.WATCH) {
-            bar.layoutParams =
-                bar.layoutParams.apply {
-                    height =
-                        maxOf(
-                            56.dp,
-                            android.util.TypedValue
-                                .applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 28f, resources.displayMetrics)
-                                .toInt(),
-                        )
-                }
-        }
-        val back = findViewById<View>(R.id.top_back)
+        val watch = screen == DashboardScreen.WATCH
+        val submenu = screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot
+        val back = findViewById<ImageView>(R.id.top_back)
         val title = findViewById<TextView>(R.id.app_title)
-        if (screen == DashboardScreen.SETTINGS && !factory.settingsIsRoot) {
-            bar.layoutParams = bar.layoutParams.apply { height = submenuCompactHeightPx() }
-            bar.minimumHeight = 56.dp
+        bar.isVisible = watch || submenu
+        back.isVisible = submenu
+        if (bar.isVisible) {
+            val heightPx = if (watch) compactHeaderHeightPx() else submenuCompactHeightPx()
+            (bar.layoutParams as LinearLayout.LayoutParams).apply {
+                height = heightPx
+                bottomMargin = if (submenu) -heightPx else 0
+                bar.layoutParams = this
+            }
+            bar.translationZ = 8.dp.toFloat()
+            title.text = if (watch) getString(R.string.screen_watch) else factory.settingsTitle
             title.maxLines = 2
             title.ellipsize = android.text.TextUtils.TruncateAt.END
-        } else if (screen == DashboardScreen.SETTINGS) {
-            bar.layoutParams = bar.layoutParams.apply { height = 56.dp }
+            title.alpha = 1f
+            title.gravity = if (watch) android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL else android.view.Gravity.CENTER
+            title.setPadding(if (watch) 8.dp else 0, 0, if (watch) 0 else 48.dp, 0)
+            title.textSize = if (watch) 24f else 20f
+            title.typeface = if (watch) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            title.setTextColor(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
         }
-        (bar.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-            bottomMargin = if (screen == DashboardScreen.SETTINGS) -height else 0
-            bar.layoutParams = this
-        }
-        bar.translationZ = if (screen != DashboardScreen.OVERVIEW) 8.dp.toFloat() else 0f
-        when (screen) {
-            DashboardScreen.OVERVIEW -> {
-                bar.visibility = View.GONE
-            }
-            DashboardScreen.SETTINGS, DashboardScreen.WATCH -> {
-                bar.visibility = View.VISIBLE
-                back.visibility = View.VISIBLE
-                title.text =
-                    if (screen == DashboardScreen.WATCH) {
-                        getString(R.string.screen_watch)
-                    } else if (!factory.settingsIsRoot) {
-                        factory.settingsTitle
-                    } else {
-                        ""
-                    }
-                title.gravity = android.view.Gravity.CENTER
-                title.setPadding(0, 0, 48.dp, 0)
-                title.textSize = 20f
-                title.typeface = android.graphics.Typeface.DEFAULT
-                title.setTextColor(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
-                findViewById<ImageView>(R.id.top_back).apply {
-                    layoutParams =
-                        layoutParams.apply {
-                            width = 48.dp
-                            height = 48.dp
-                            (this as LinearLayout.LayoutParams).also {
-                                it.gravity = android.view.Gravity.CENTER_VERTICAL
-                                it.bottomMargin = 0
-                            }
-                        }
-                    setPadding(14.dp, 14.dp, 14.dp, 14.dp)
-                    oneUiPressFeedback(24f)
-                    setImageResource(R.drawable.ic_oneui_back)
-                    imageTintList = ColorStateList.valueOf(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
+        if (submenu) {
+            back.layoutParams =
+                (back.layoutParams as LinearLayout.LayoutParams).apply {
+                    width = 48.dp
+                    height = 48.dp
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    bottomMargin = 0
                 }
-            }
+            back.setPadding(14.dp, 14.dp, 14.dp, 14.dp)
+            back.oneUiPressFeedback(24f)
+            back.setImageResource(R.drawable.ic_oneui_back)
+            back.imageTintList = ColorStateList.valueOf(MobileSettingsStyle.text(SugarliciousColors.palette.isLight))
         }
 
         scroll.isUserScrollEnabled = screen == DashboardScreen.SETTINGS
@@ -631,12 +541,16 @@ class MainActivity : ComponentActivity() {
             },
         )
         configureSubmenuExpansion()
-        if (screen == DashboardScreen.SETTINGS) {
-            val heading = content.findViewWithTag<TextView>("settings_scroll_title")
-            heading?.doOnLayout { measureSettingsHeader(heading) }
-            content.post { updateSettingsScrollHeader(scroll.scrollY) }
-        }
+        if (screen == DashboardScreen.SETTINGS) content.post { updateSettingsScrollHeader(scroll.scrollY) }
     }
+
+    private fun compactHeaderHeightPx(): Int =
+        maxOf(
+            56.dp,
+            android.util.TypedValue
+                .applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 28f, resources.displayMetrics)
+                .toInt(),
+        )
 
     private fun submenuCompactHeightPx(): Int {
         val paint = android.text.TextPaint().apply { textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics) }
@@ -753,31 +667,10 @@ class MainActivity : ComponentActivity() {
         updateSettingsScrollHeader(scroll.scrollY)
     }
 
-    private fun measureSettingsHeader(heading: TextView) {
-        val density = resources.displayMetrics.density
-        val compactTextPaint =
-            android.text.TextPaint(heading.paint).apply {
-                textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
-            }
-        val titleStart = 64.dp - content.paddingLeft
-        val compactWidth = settingsCompactTitleLayout(heading.width / density, 0f, titleStart / density).widthDp
-        val compactText = heading.text
-        val compactTextHeight =
-            android.text.StaticLayout.Builder
-                .obtain(compactText, 0, compactText.length, compactTextPaint, (compactWidth * density).toInt().coerceAtLeast(1))
-                .setMaxLines(2)
-                .build()
-                .height / density
-        val compact = settingsCompactTitleLayout(heading.width / density, compactTextHeight, titleStart / density)
-        val bar = findViewById<View>(R.id.top_app_bar)
-        (bar.layoutParams as android.widget.LinearLayout.LayoutParams).also {
-            val heightPx = (compact.heightDp * density).toInt()
-            if (it.height != heightPx || it.bottomMargin != -heightPx) {
-                it.height = heightPx
-                it.bottomMargin = -heightPx
-                bar.layoutParams = it
-            }
-        }
+    private fun styleSettingsBackCircle() {
+        val card = MobileSettingsStyle.card(SugarliciousColors.palette.isLight)
+        settingsBackCircle.setColor(card)
+        settingsBackCircle.setStroke((FloatingSurfaceOutline.WIDTH_DP * resources.displayMetrics.density).toInt().coerceAtLeast(1), FloatingSurfaceOutline.color(card))
     }
 
     private fun updateSettingsScrollHeader(scrollY: Int) {
@@ -805,29 +698,20 @@ class MainActivity : ComponentActivity() {
                 translationY = state.expandedTitleTopDp * density + scrollY - content.paddingTop
             }
             bar.translationY = state.rowOffsetDp * density
-            settingsBackCircle.setColor(MobileSettingsStyle.card(SugarliciousColors.palette.isLight))
-            settingsBackCircle.setStroke((FloatingSurfaceOutline.WIDTH_DP * density).toInt().coerceAtLeast(1), FloatingSurfaceOutline.color(MobileSettingsStyle.card(SugarliciousColors.palette.isLight)))
+            styleSettingsBackCircle()
             settingsBackCircle.alpha = (state.backCircleAlpha * 255).toInt()
             back.background = settingsBackCircle
             bar.setBackgroundColor(Color.TRANSPARENT)
             return
         }
-        findViewById<TextView>(R.id.app_title).apply {
-            alpha = 1f
-            translationY = 0f
-            scaleX = 1f
-            scaleY = 1f
-        }
         val density = resources.displayMetrics.density
-        val heading = content.findViewWithTag<View>("settings_scroll_title") ?: return
-        val bar = findViewById<View>(R.id.top_app_bar)
-        val compactHeightDp = bar.layoutParams.height / density
-        bar.translationY = (heading.bottom + content.paddingTop - scrollY - bar.height - 8.dp).coerceAtLeast(0).toFloat()
-        scroll.titleStopPx = (heading.height - bar.height).coerceAtLeast(0)
-        val state = settingsScrollHeaderState(scrollY / density, heading.height / density, (heading.bottom + content.paddingTop) / density, compactHeightDp)
+        val heading = content.findViewWithTag<TextView>("settings_scroll_title") ?: return
+        val compactHeight = compactHeaderHeightPx()
+        scroll.titleStopPx = (heading.height - compactHeight).coerceAtLeast(0)
+        val state = settingsScrollHeaderState(scrollY / density, heading.height / density, compactHeight / density)
         heading.alpha = state.titleAlpha
         heading.translationY = state.titleOffsetDp * density
-        (heading as? TextView)?.apply {
+        heading.apply {
             // Keep the scroll child's measured geometry unchanged during a gesture.
             // Text size/padding mutations request layout and let ScrollView re-anchor focus.
             val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -841,11 +725,6 @@ class MainActivity : ComponentActivity() {
             val targetLeft = centeredLeft
             translationX = (targetLeft - originalLeft * state.titleScale) * if (rtl) -1f else 1f
         }
-        settingsBackCircle.setColor(SugarliciousColors.argb(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.SURFACE))
-        settingsBackCircle.setStroke((FloatingSurfaceOutline.WIDTH_DP * density).toInt().coerceAtLeast(1), FloatingSurfaceOutline.color(SugarliciousColors.argb(app.sugarlicious.mobile.ui.theme.SugarliciousColorRole.SURFACE)))
-        settingsBackCircle.alpha = (state.backCircleAlpha * 255).toInt()
-        findViewById<View>(R.id.top_back).background = settingsBackCircle
-        bar.setBackgroundColor(Color.TRANSPARENT)
     }
 
     private fun syncNow() {

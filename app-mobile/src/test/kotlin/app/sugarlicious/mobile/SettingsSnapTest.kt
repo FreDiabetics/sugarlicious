@@ -83,7 +83,7 @@ class SettingsSnapTest {
             assertEquals(expected(SugarliciousColorRole.TEXT_PRIMARY), MobileSettingsStyle.text(light))
             assertEquals(expected(SugarliciousColorRole.TEXT_SECONDARY), MobileSettingsStyle.secondary(light))
             assertEquals(expected(SugarliciousColorRole.BACKGROUND), MobileSettingsStyle.page(light))
-            assertEquals(expected(SugarliciousColorRole.SURFACE), card)
+            assertEquals(if (light) 0xFFFAFCFB.toInt() else 0xFF101213.toInt(), card)
             assertTrue(ColorUtils.calculateContrast(MobileSettingsStyle.text(light), card) >= 4.5)
             assertTrue(ColorUtils.calculateContrast(MobileSettingsStyle.secondary(light), card) >= 4.5)
         }

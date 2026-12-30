@@ -12,6 +12,7 @@ import android.widget.TextView
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
+import app.sugarlicious.mobile.ui.theme.mobileMenuAccentArgb
 
 class HealthConnectRationaleActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,7 +107,12 @@ class HealthConnectRationaleActivity : Activity() {
             setStroke(1.dp, color(SugarliciousColorRole.BORDER))
         }
 
-    private fun color(role: SugarliciousColorRole): Int = SugarliciousColors.argb(role)
+    private fun color(role: SugarliciousColorRole): Int =
+        if (role == SugarliciousColorRole.PRIMARY) {
+            mobileMenuAccentArgb(this, dark = !SugarliciousColors.palette.isLight)
+        } else {
+            SugarliciousColors.argb(role)
+        }
 
     private val Int.dp: Int
         get() = (this * resources.displayMetrics.density).toInt()

@@ -42,11 +42,7 @@ internal object MobileWatchCgmMigration {
         if (prefs.getInt(KEY_VERSION, 0) >= VERSION) return false
 
         clearLegacyMobileCgmHistory(app)
-        app
-            .getSharedPreferences("mobile_canonical_cgm_resolver", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .apply()
+        app.getSharedPreferences("mobile_canonical_cgm_resolver", Context.MODE_PRIVATE).edit { clear() }
 
         val phoneStore = PhoneTherapyStateStore(app)
         val phone = phoneStore.state.first()?.withoutDirectWatchCgm()

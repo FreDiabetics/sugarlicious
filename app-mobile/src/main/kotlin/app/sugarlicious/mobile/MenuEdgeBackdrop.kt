@@ -46,26 +46,25 @@ internal class MenuEdgeBackdrop(
             content(canvas)
             return
         }
-        val save = canvas.save()
-        canvas.translate(0f, scroll.toFloat())
-        // Keep the dashboard glow behind the scrolling settings visible through the top blur.
-        if (topAlpha > 0f) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        val effect = blur?.takeIf { canvas.isHardwareAccelerated }
-        if (Build.VERSION.SDK_INT < 31 || effect == null) {
-            canvas.withTranslation(y = -scroll.toFloat()) { content(this) }
-        } else {
-            effect.record(canvas, width, height, scroll, content)
+        canvas.withTranslation(y = scroll.toFloat()) {
+            // Keep the dashboard glow behind the scrolling settings visible through the top blur.
+            if (topAlpha > 0f) saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+            val effect = blur?.takeIf { isHardwareAccelerated }
+            if (Build.VERSION.SDK_INT < 31 || effect == null) {
+                withTranslation(y = -scroll.toFloat()) { content(this) }
+            } else {
+                effect.record(this, width, height, scroll, content)
+            }
+            if (topAlpha > 0f) {
+                if (Build.VERSION.SDK_INT >= 31) effect?.strip(this, 0f, top, topAlpha, true)
+                scrim(this, width, 0f, top, background, topAlpha, true)
+            }
+            if (bottomAlpha > 0f) {
+                val start = height - bottom
+                if (Build.VERSION.SDK_INT >= 31) effect?.strip(this, start, height.toFloat(), bottomAlpha, false)
+                scrim(this, width, start, height.toFloat(), background, bottomAlpha, false)
+            }
         }
-        if (topAlpha > 0f) {
-            if (Build.VERSION.SDK_INT >= 31) effect?.strip(canvas, 0f, top, topAlpha, true)
-            scrim(canvas, width, 0f, top, background, topAlpha, true)
-        }
-        if (bottomAlpha > 0f) {
-            val start = height - bottom
-            if (Build.VERSION.SDK_INT >= 31) effect?.strip(canvas, start, height.toFloat(), bottomAlpha, false)
-            scrim(canvas, width, start, height.toFloat(), background, bottomAlpha, false)
-        }
-        canvas.restoreToCount(save)
     }
 
     private fun scrim(canvas: Canvas, width: Int, start: Float, end: Float, color: Int, alpha: Float, top: Boolean) {

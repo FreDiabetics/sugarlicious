@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -184,7 +182,6 @@ internal fun OverviewWatchFaceTile(
     val selected = supportedSugarliciousFaceIndex(selectedFaceIndex)
     val selectedPageOffset = sugarliciousWatchFaceIds.indexOf(selected)
     val maximumHeight = if (constrainedLayout) 208.dp else OverviewWatchHeroLayout.FRAME_HEIGHT_DP.dp
-    val host = androidx.compose.ui.platform.LocalView.current
     val model = diagnostics.connectedWatchModels.takeIf { isWatchConnected(diagnostics.reachableWatches) && it.isNotBlank() }
     val faceName = sugarliciousWatchFaceCards.getValue(selected).name
     val midpoint = carouselPages / 2
@@ -281,12 +278,7 @@ internal fun OverviewWatchFaceTile(
                     modifier =
                         Modifier
                             .matchParentSize()
-                            .pointerInput(host) {
-                                awaitEachGesture {
-                                    awaitFirstDown(requireUnconsumed = false)
-                                    host.rootView.findViewById<DashboardRoot>(R.id.root)?.reserveHorizontalGesture()
-                                }
-                            }.then(oneStepSwipe)
+                            .then(oneStepSwipe)
                             .oneUiPress(RoundedCornerShape(28.dp), onClick = onEdit),
                 )
             }

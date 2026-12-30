@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -38,8 +37,8 @@ internal class DashboardNavigation(
     private var selectedButton: View? = null
     private val destinations =
         mapOf(
-            R.id.nav_overview to DashboardScreen.OVERVIEW,
             R.id.nav_watch to DashboardScreen.WATCH,
+            R.id.nav_overview to DashboardScreen.OVERVIEW,
             R.id.nav_settings to DashboardScreen.SETTINGS,
         )
 
@@ -60,18 +59,18 @@ internal class DashboardNavigation(
         isVisible = screen != DashboardScreen.SETTINGS || settingsIsRoot
         if (!isVisible) return
         val light = SugarliciousColors.palette.isLight
-        val backgroundColor = if (light) Color.WHITE else 0xFF26272A.toInt()
+        val backgroundColor = MobileSettingsStyle.navigationFill(light)
         val scheme =
             app.sugarlicious.mobile.ui.theme
                 .mobileMenuScheme(context, !light)
         val system = context.systemAccentEnabled()
-        val accent = if (system) scheme.secondaryContainer else scheme.primary
-        val selectedTint = if (system) scheme.onSecondaryContainer else scheme.onPrimary
+        val accent = scheme.primary
+        val selectedTint = scheme.onPrimary
         val button = children.first { destinations[it.id] == screen }
         val themeChanged = surface.color?.defaultColor != backgroundColor || highlight.color != accent.toArgb()
         if (themeChanged) {
             surface.setColor(backgroundColor)
-            surface.setStroke((FloatingSurfaceOutline.WIDTH_DP * density).roundToInt().coerceAtLeast(1), FloatingSurfaceOutline.color(backgroundColor))
+            surface.setStroke(density.roundToInt().coerceAtLeast(1), MobileSettingsStyle.navigationOutline(light))
             highlight.color = accent.toArgb()
             for (child in children) {
                 child.oneUiPressFeedback(highlightRadius / density)

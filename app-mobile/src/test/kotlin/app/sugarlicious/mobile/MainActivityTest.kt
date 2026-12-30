@@ -81,11 +81,11 @@ class MainActivityTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun `settings overview and submenus both provide back navigation`() {
+    @Test fun `only settings submenus show the back button`() {
         val controller = createActivity()
         val activity = controller.get()
         openSettings(activity)
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.top_back).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.top_back).visibility)
         openSettingsCategory(activity, "general")
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.top_back).visibility)
         controller.pause().stop().destroy()
@@ -181,19 +181,15 @@ class MainActivityTest {
                 val expected = if (enabled) scheme.primary else scheme.onSurfaceVariant
                 assertEquals(expected.toArgb(), nav.imageTintList?.defaultColor)
                 val selected = activity.findViewById<android.widget.ImageButton>(R.id.nav_settings)
-                val selectedTint = if (enabled) scheme.onSecondaryContainer else scheme.onPrimary
+                val selectedTint = scheme.onPrimary
                 assertEquals(selectedTint.toArgb(), selected.imageTintList?.defaultColor)
                 val row = root.findViewWithTag<ViewGroup>("settings-category-general")
+                val card = (row.parent as View).background as android.graphics.drawable.GradientDrawable
+                assertEquals(MobileSettingsStyle.card(mode == "LIGHT"), card.color?.defaultColor)
                 val icon = row.getChildAt(0) as android.widget.ImageView
                 val layers = icon.drawable as android.graphics.drawable.LayerDrawable
                 val circle = layers.getDrawable(0) as android.graphics.drawable.GradientDrawable
-                val expectedCircle =
-                    if (enabled) {
-                        scheme.surfaceContainerHighest.toArgb()
-                    } else {
-                        SugarliciousColors.argb(SugarliciousColorRole.SETTINGS_GENERAL)
-                    }
-                assertEquals(expectedCircle, circle.color?.defaultColor)
+                assertEquals(scheme.primary.toArgb(), circle.color?.defaultColor)
                 val image = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
                 try {
                     root.draw(android.graphics.Canvas(image))
@@ -337,6 +333,7 @@ class MainActivityTest {
             app.sugarlicious.mobile.ui.theme
                 .mobileMenuAccentArgb(activity, !SugarliciousColors.palette.isLight)
         assertEquals(expected, icon.imageTintList?.defaultColor)
+        assertEquals(expected, readWatchConfig(activity).uiColors.accent)
         assertTrue(preferences.getBoolean(app.sugarlicious.mobile.ui.theme.SYSTEM_ACCENT_KEY, false))
         assertEquals(mode, preferences.getString("themeMode", null))
         val reopened = controller.recreate().get()
@@ -347,6 +344,11 @@ class MainActivityTest {
         restoredSettings.setSystemAccent(false)
         settleUi(reopened)
         assertEquals(normalTint, newIcon.imageTintList?.defaultColor)
+        assertEquals(
+            app.sugarlicious.mobile.ui.theme
+                .mobileMenuAccentArgb(reopened, !SugarliciousColors.palette.isLight),
+            readWatchConfig(reopened).uiColors.accent,
+        )
     }
 
     @Test fun `background refresh preserves long submenu position without synthetic scroll padding`() {
@@ -401,18 +403,16 @@ class MainActivityTest {
         val update = MainActivity::class.java.getDeclaredMethod("updateSettingsScrollHeader", Int::class.javaPrimitiveType).apply { isAccessible = true }
         update.invoke(activity, 0)
         layout()
-        val bar = activity.findViewById<View>(R.id.top_app_bar)
-        val initialBackOffset = bar.translationY
-        assertTrue("Overview back button starts above the first card", initialBackOffset > 0f)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.top_back).visibility)
         val heading = activity.findViewById<ViewGroup>(R.id.dashboard_content).findViewWithTag<TextView>("settings_scroll_title")
         val height = heading.height
         update.invoke(activity, (40 * activity.resources.displayMetrics.density).toInt())
         assertFalse("The first drag must not remeasure the scrolling title", heading.isLayoutRequested)
         assertEquals(height, heading.height)
         assertTrue(heading.scaleX < 1f)
-        assertTrue("Back button travels upwards with the first card", bar.translationY < initialBackOffset)
         update.invoke(activity, 10000)
-        assertEquals("Back button stays at the top after scrolling", 0f, bar.translationY, .01f)
+        assertEquals(0f, heading.alpha, .01f)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.top_back).visibility)
         controller.pause().stop().destroy()
     }
 
@@ -843,6 +843,10 @@ class MainActivityTest {
         val root = activity.findViewById<View>(R.id.root)
         root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
         root.layout(0, 0, 1080, 2400)
+        assertTrue(watch.left < overview.left && overview.left < settings.left)
+        val fill = MobileSettingsStyle.navigationFill(SugarliciousColors.palette.isLight)
+        val surface = pill.background as android.graphics.drawable.GradientDrawable
+        assertEquals(fill, surface.color?.defaultColor)
         assertEquals(6f * density, pill.elevation, .01f)
         assertEquals((pill.parent as View).height - pill.bottom, activity.resources.getDimensionPixelSize(R.dimen.dashboard_navigation_margin))
         for (button in listOf(overview, watch, settings)) {
@@ -851,9 +855,11 @@ class MainActivityTest {
         }
         watch.performClick()
         assertTrue(watch.isSelected)
+        assertEquals(fill, surface.color?.defaultColor)
         assertEquals(View.VISIBLE, pill.visibility)
         openSettings(activity)
         assertTrue(settings.isSelected)
+        assertEquals(fill, surface.color?.defaultColor)
         assertEquals(View.VISIBLE, pill.visibility)
         assertEquals(activity.resources.dashboardNavigationClearance, activity.findViewById<View>(R.id.dashboard_content).paddingBottom)
         openSettingsCategory(activity, "general")
@@ -874,7 +880,7 @@ class MainActivityTest {
 
         openSettings(activity)
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.top_app_bar).visibility)
+        assertTrue(activity.findViewById<View>(R.id.nav_settings).isSelected)
 
         activity.onBackPressedDispatcher.onBackPressed()
         shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -940,8 +946,8 @@ class MainActivityTest {
         )
         activity.onBackPressedDispatcher.onBackPressed()
         assertEquals(expected, categories())
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.top_app_bar).visibility)
-        activity.findViewById<View>(R.id.top_back).performClick()
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.top_back).visibility)
+        activity.findViewById<View>(R.id.nav_overview).performClick()
         assertEquals(View.GONE, activity.findViewById<View>(R.id.top_app_bar).visibility)
         openSettings(activity)
         assertEquals(expected, categories())
@@ -949,29 +955,53 @@ class MainActivityTest {
     }
 
     @Test
-    fun `dashboard swipe moves the shared background and settles on the adjacent page`() {
-        val controller = createActivity()
-        val activity = controller.get()
-        val root = activity.findViewById<DashboardRoot>(R.id.root)
-        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 1080, 2400)
-        val scroll = activity.findViewById<View>(R.id.dashboard_scroll)
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun `a single glow spans the watch overview and settings viewports`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-        fun touch(action: Int, x: Float) {
-            val event = android.view.MotionEvent.obtain(0, 10, action, x, 120f, 0)
-            try {
-                root.dispatchTouchEvent(event)
+        fun samples(screen: DashboardScreen): List<Int> {
+            val root = DashboardRoot(context, null)
+            root.render(screen, Color.BLACK, isLight = false, accent = 0xFFCCE4DF.toInt())
+            root.layout(0, 0, 300, 600)
+            val bitmap = android.graphics.Bitmap.createBitmap(300, 600, android.graphics.Bitmap.Config.ARGB_8888)
+            return try {
+                root.draw(android.graphics.Canvas(bitmap))
+                listOf(0, 149, 299).map { Color.green(bitmap.getPixel(it, 300)) }
             } finally {
-                event.recycle()
+                bitmap.recycle()
             }
         }
-        touch(android.view.MotionEvent.ACTION_DOWN, 840f)
-        touch(android.view.MotionEvent.ACTION_MOVE, 700f)
-        touch(android.view.MotionEvent.ACTION_MOVE, 300f)
-        assertTrue(scroll.translationX < 0f)
-        touch(android.view.MotionEvent.ACTION_UP, 300f)
-        assertTrue(activity.findViewById<View>(R.id.nav_watch).isSelected)
-        controller.pause().stop().destroy()
+
+        val watch = samples(DashboardScreen.WATCH)
+        val overview = samples(DashboardScreen.OVERVIEW)
+        val settings = samples(DashboardScreen.SETTINGS)
+        assertTrue(watch.first() < watch.last())
+        assertTrue(settings.first() > settings.last())
+        assertTrue(overview[1] > overview.first() && overview[1] > overview.last())
+        assertEquals(overview.first().toDouble(), watch.last().toDouble(), 1.0)
+        assertEquals(overview.last().toDouble(), settings.first().toDouble(), 1.0)
+    }
+
+    @Test
+    fun `horizontal gestures leave page selection to the navigation buttons`() {
+        val activity = createActivity().get()
+        val root = activity.findViewById<View>(R.id.root)
+        val scroll = activity.findViewById<View>(R.id.dashboard_scroll)
+        val overview = activity.findViewById<View>(R.id.nav_overview)
+        for ((start, end) in listOf(840f to 300f, 300f to 840f)) {
+            val positions = listOf(start, (start + end) / 2, end, end)
+            val actions = listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE, android.view.MotionEvent.ACTION_MOVE, android.view.MotionEvent.ACTION_UP)
+            positions.forEachIndexed { index, x ->
+                val event = android.view.MotionEvent.obtain(0L, index * 32L, actions[index], x, 120f, 0)
+                try {
+                    root.dispatchTouchEvent(event)
+                } finally {
+                    event.recycle()
+                }
+            }
+            assertTrue(overview.isSelected)
+            assertEquals(0f, scroll.translationX, 0f)
+        }
     }
 
     @Test fun `watch menu keeps its header outside the scrolling sections`() {
@@ -999,7 +1029,10 @@ class MainActivityTest {
         assertFalse(scroll.isUserScrollEnabled)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.top_app_bar).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.watch_fixed_header).visibility)
-        assertEquals("Watch", activity.findViewById<TextView>(R.id.app_title).text.toString())
+        val title = activity.findViewById<TextView>(R.id.app_title)
+        assertEquals("Watch", title.text.toString())
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.top_back).visibility)
+        assertEquals(android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, title.gravity)
         controller.pause().stop().destroy()
     }
 

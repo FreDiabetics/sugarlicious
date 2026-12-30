@@ -159,7 +159,11 @@ internal object MobileSettingsStyle {
 
     fun page(light: Boolean): Int = color(SugarliciousColorRole.BACKGROUND, light)
 
-    fun card(light: Boolean): Int = color(SugarliciousColorRole.SURFACE, light)
+    fun card(light: Boolean): Int = if (light) 0xFFFAFCFB.toInt() else 0xFF101213.toInt()
+
+    fun navigationFill(light: Boolean): Int = if (light) 0xFFF9FBFA.toInt() else 0xFF2C322F.toInt()
+
+    fun navigationOutline(light: Boolean): Int = if (light) 0xFFB7C4BD.toInt() else 0xFF59645E.toInt()
 
     fun action(light: Boolean): Int = color(SugarliciousColorRole.SURFACE_HIGH, light)
 

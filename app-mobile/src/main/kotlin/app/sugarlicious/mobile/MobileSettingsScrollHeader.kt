@@ -3,12 +3,10 @@ package app.sugarlicious.mobile
 internal data class SettingsScrollHeaderState(
     val titleAlpha: Float,
     val titleOffsetDp: Float,
-    val backCircleAlpha: Float,
     val titleScale: Float,
-    val collapseFraction: Float,
 )
 
-internal fun settingsScrollHeaderState(scrollDp: Float, titleHeightDp: Float, firstCardTopDp: Float, compactHeightDp: Float = 56f): SettingsScrollHeaderState {
+internal fun settingsScrollHeaderState(scrollDp: Float, titleHeightDp: Float, compactHeightDp: Float = 56f): SettingsScrollHeaderState {
     val scroll = scrollDp.coerceAtLeast(0f)
     val collapseDistance = (titleHeightDp - compactHeightDp).coerceAtLeast(0f)
     val progress = if (collapseDistance > 0f) (scroll / collapseDistance).coerceIn(0f, 1f) else 1f
@@ -16,9 +14,7 @@ internal fun settingsScrollHeaderState(scrollDp: Float, titleHeightDp: Float, fi
     return SettingsScrollHeaderState(
         titleAlpha = (1f - pastHeader / 8f).coerceIn(0f, 1f),
         titleOffsetDp = collapseDistance * .5f * progress,
-        backCircleAlpha = (1f - (firstCardTopDp - compactHeightDp - scroll) / 24f).coerceIn(0f, 1f),
         titleScale = 1f - (1f - 20f / 32f) * progress,
-        collapseFraction = progress,
     )
 }
 

@@ -14,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColors
 import app.sugarlicious.mobile.ui.theme.SugarliciousTheme
 import app.sugarlicious.model.CgmGraphScaleMode
@@ -26,7 +25,7 @@ import app.sugarlicious.model.TherapyDisplayState
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
-enum class DashboardScreen { OVERVIEW, WATCH, SETTINGS }
+enum class DashboardScreen { WATCH, OVERVIEW, SETTINGS }
 
 enum class DisplayUnitPreference { AAPS, MG_DL, MMOL_L }
 
@@ -995,7 +994,7 @@ internal class DashboardViewFactory(
                     context = context,
                     drawableRes = R.drawable.ic_foreground,
                     contentDescription = context.getString(R.string.brand_logo),
-                    tintArgb = SugarliciousColors.argb(SugarliciousColorRole.BRAND_GREEN),
+                    tintArgb = accent,
                 ),
                 LinearLayout.LayoutParams(56.dp, 56.dp),
             )

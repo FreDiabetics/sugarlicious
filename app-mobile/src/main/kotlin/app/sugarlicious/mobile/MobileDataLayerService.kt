@@ -6,6 +6,7 @@ import android.os.Looper
 import android.widget.Toast
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorRole
 import app.sugarlicious.mobile.ui.theme.SugarliciousColorStore
+import app.sugarlicious.mobile.ui.theme.mobileMenuAccentArgb
 import app.sugarlicious.model.AppearanceMode
 import app.sugarlicious.model.DiagnosticSeverity
 import app.sugarlicious.protocol.WatchAppearanceProfile
@@ -226,7 +227,7 @@ internal fun readWatchConfig(context: Context): WatchConfig {
                 textPrimary = palette.argb(SugarliciousColorRole.TEXT_PRIMARY),
                 textSecondary = palette.argb(SugarliciousColorRole.TEXT_SECONDARY),
                 deltaUnit = palette.argb(SugarliciousColorRole.DELTA_UNIT),
-                accent = palette.argb(SugarliciousColorRole.PRIMARY),
+                accent = mobileMenuAccentArgb(context, dark = !palette.isLight),
                 glucoseLow = palette.argb(SugarliciousColorRole.GLUCOSE_LOW),
                 glucoseInRange = palette.argb(SugarliciousColorRole.GLUCOSE_IN_RANGE),
                 glucoseHigh = palette.argb(SugarliciousColorRole.GLUCOSE_HIGH),
@@ -287,7 +288,7 @@ internal fun readWatchAppearanceProfile(
                 textPrimary = palette.argb(SugarliciousColorRole.TEXT_PRIMARY),
                 textSecondary = palette.argb(SugarliciousColorRole.TEXT_SECONDARY),
                 deltaUnit = palette.argb(SugarliciousColorRole.DELTA_UNIT),
-                accent = palette.argb(SugarliciousColorRole.PRIMARY),
+                accent = mobileMenuAccentArgb(context, dark = !palette.isLight),
                 glucoseLow = palette.argb(SugarliciousColorRole.GLUCOSE_LOW),
                 glucoseInRange = palette.argb(SugarliciousColorRole.GLUCOSE_IN_RANGE),
                 glucoseHigh = palette.argb(SugarliciousColorRole.GLUCOSE_HIGH),

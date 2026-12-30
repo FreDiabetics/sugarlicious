@@ -162,14 +162,7 @@ internal fun SugarliciousWatchScreen(
             }
             watchFaceMenuSections.forEach { (sectionTitle, faceIndices) ->
                 item {
-                    Text(
-                        text = sectionTitle,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        color = OneUiWidgetStyle.primary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start,
-                    )
+                    WatchSectionHeader(sectionTitle)
                 }
                 items(faceIndices.chunked(2)) { indices ->
                     Row(
@@ -199,14 +192,7 @@ internal fun SugarliciousWatchScreen(
                         NativeWatchSlotPanel(editingFaceIndex, nativeSlots, selectedSlotId, slotAssignments, constrained) { selectedSlotId = it }
                     }
                 }
-                Text(
-                    text = "Komplikationen",
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    color = OneUiWidgetStyle.primary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Start,
-                )
+                WatchSectionHeader("Komplikationen")
             }
             item {
                 key(editingFaceIndex) {
@@ -230,6 +216,17 @@ internal fun SugarliciousWatchScreen(
             }
         }
     }
+}
+
+@Composable
+private fun WatchSectionHeader(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        color = OneUiWidgetStyle.primary,
+        style = oneUiMenuTypography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+    )
 }
 
 @Composable
@@ -277,7 +274,8 @@ private fun WatchFaceTile(
                     }
                 },
         shape = shape,
-        color = if (selected) watchSelectionColor() else OneUiWidgetStyle.card,
+        color = OneUiWidgetStyle.card,
+        border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, OneUiWidgetStyle.accent) else null,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
